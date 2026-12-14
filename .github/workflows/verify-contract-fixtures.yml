@@ -1,0 +1,39 @@
+name: Verify contract fixtures
+
+on:
+  push:
+    paths:
+      - 'scripts/*contract*.mjs'
+      - 'tests/scripts/*contract*.mjs'
+      - 'tests/Compatibility/Fixtures/**'
+      - '.github/workflows/verify-contract-fixtures.yml'
+  pull_request:
+    paths:
+      - 'scripts/*contract*.mjs'
+      - 'tests/scripts/*contract*.mjs'
+      - 'tests/Compatibility/Fixtures/**'
+      - '.github/workflows/verify-contract-fixtures.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/scripts/verify-contract-fixtures.test.mjs
+      - run: node --check scripts/import-contract-har.mjs
+      - run: node scripts/verify-contract-fixtures.mjs --allow-pending
+  capture-completeness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/verify-contract-fixtures.mjs
