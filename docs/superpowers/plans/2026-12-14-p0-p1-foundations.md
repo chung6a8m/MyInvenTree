@@ -79,17 +79,24 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 **Files:**
 - Create: `docs/compatibility/p0-spike-findings.md`
 - Update: `docs/architecture/adr/0002-compatibility-boundary-and-database.md` hoặc ADR mới nếu quyết định khác.
-- Temporary/uncommitted: `spikes/frontend-compat/` nếu cần prototype throwaway.
+- Isolated spike only: `spikes/frontend-compat/` retained temporarily for reproducible CI, not production source; no P1 scaffold.
+- Create: `scripts/build-aspnet.ps1`, `scripts/test-p0-spike.ps1`, `.github/workflows/p0-aspnet-spike.yml` (user requirement: pwsh, selectable BuildProfile, Linux RID only).
 
 **Interfaces:**
 - Consumes: captured fixtures Task 2, React baseline và thử nghiệm API .NET nhỏ không dùng dữ liệu thật.
 - Produces: bảng `works / fails / unknown` cho bootstrap, login, GET/OPTIONS form, dependent fields, logout/expired session; quyết định auth/CSRF và metadata strategy.
 
-- [ ] **Step 1: Ghi các acceptance smoke cases**: anonymous load, auth flow, form opening, OPTIONS with changed parent value, expired credentials.
-- [ ] **Step 2: Thử với prototype nhỏ** (có thể mock DB; không nhận là sản phẩm), ghi các case thất bại và nguyên nhân.
-- [ ] **Step 3: Sửa prototype vừa đủ** chứng minh feasibility hoặc xác định blocker; lặp lại các smoke cases.
-- [ ] **Step 4: Ghi quyết định**: protocol auth, required bootstrap fields, method-specific OPTIONS, CORS/CSRF, unsupported frontend features và chi phí.
-- [ ] **Step 5: Commit** chỉ spike findings + ADR/compatibility matrix; không mặc định giữ prototype.
+- [x] **Step 1: Ghi các acceptance smoke cases**: anonymous load, auth flow, form opening, OPTIONS with changed parent value, expired credentials.
+- [x] **Step 2: Thử với prototype nhỏ** (có thể mock DB; không nhận là sản phẩm), ghi các case thất bại và nguyên nhân.
+- [x] **Step 3: Sửa prototype vừa đủ** chứng minh feasibility hoặc xác định blocker; lặp lại các smoke cases.
+- [x] **Step 4: Ghi quyết định**: protocol auth, required bootstrap fields, method-specific OPTIONS, CORS/CSRF, unsupported frontend features và chi phí.
+- [x] **Step 5: Commit** spike findings + ADR/compatibility matrix; giữ prototype riêng chỉ để tái lập CI theo yêu cầu. Không đưa prototype vào production; review và gỡ khi không còn cần.
+
+**Tiến độ Task 3:** prototype fixture-backed .NET 10 và PowerShell build (commit `bb9f2a2`), browser smoke + CI (commit `89913c3`). [Spike findings](../../compatibility/p0-spike-findings.md) ghi acceptance, source audit và lịch sử CI. [ADR-0004](../../architecture/adr/0004-p0-react-cookie-and-options-spike.md) Accepted ở mức hướng giao thức P0 trên PR branch, chưa xác nhận production auth/metadata. P1 chưa bắt đầu; Task 4 gate chưa mở. Không đánh dấu Verified hay tự merge.
+
+**First spike CI / fix:** [Run 49266587822](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587822) Release/linux-x64 restore/build/publish PASS, strict 11/11, 5/11 smoke PASS; React actual login/logout PASS, OPTIONS 204 and form tests FAIL. [Baseline PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587791). Step 2 observed failure; Vite 7.3.7 CORS before proxy is the source-supported hypothesis. Disable only spike Vite CORS middleware (same-origin), add direct/proxied regression; Step 3 was confirmed by the final CI below. See findings. No fixture changes or workflow parity upgrade.
+
+**Final Task 3 evidence:** [Run 49290434451](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434451) PASS (code `6e9182a8d5af0bd5a60ff48b73c2e1871cd8465d`; Release/Linux x64 build/publish 0 warnings/errors; strict 11/11 fixtures; 13/13 smoke, failures 0), [Run 49290434436](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434436) PASS. Direct/proxy OPTIONS 401/200/403 and JSON identical, actual React login/form/dependent/logout green. Steps 3–5 completed in this PR (implementation, ADR and documentation); review/merge pending. Remaining P1 gaps: real bootstrap/config/profile/settings response capture, cookie attrs/TLS, TTL expiry, production Identity/permissions/metadata and full selected browser journeys; no full Part CRUD/label printing. Debug build selectable, not executed. [Findings and tentative Task 7–9 effort inputs](../../compatibility/p0-spike-findings.md); Task 4 still open for scope/sign-off/estimate, P1 not started. No fixture changes, no parity promotion.
 
 ## Task 4 — P0: Exit gate và phạm vi chính thức
 
