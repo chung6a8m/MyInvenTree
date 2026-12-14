@@ -58,3 +58,33 @@ class CaptureDiagnosticTests(unittest.TestCase):
         ]:
             with self.subTest(expected=expected):
                 self.assertEqual(core.failure_class(response(status, payload)), expected)
+
+    def test_real_session_followup_requires_auth_and_revocation(self):
+        def session(authenticated):
+            return response(200 if authenticated else 401,
+                            b'{"meta":{"is_authenticated":true}}' if authenticated
+                            else b'{"meta":{"is_authenticated":false}}')
+
+        def scenarios():
+            return [
+                session(True), response(200, b''),
+                response(200, b'{"is_superuser":true,"roles":{"part":["change"]}}'),
+                session(False), session(False),
+            ]
+
+        for index, invalid in [
+            (0, session(False)), (1, response(401, b'')),
+            (2, response(200, b'{"is_superuser":false,"roles":{}}')),
+            (3, session(True)), (4, session(True)),
+        ]:
+            with self.subTest(index=index):
+                results = scenarios()
+                results[index] = invalid
+                with patch.object(core, "exchange", side_effect=[(r, {}) for r in results]):
+                    self.assertFalse(core.verify_real_session_followup(core.client()))
+        with patch.object(core, "exchange", side_effect=[(r, {}) for r in scenarios()]) as exchanges:
+            self.assertTrue(core.verify_real_session_followup(core.client()))
+            self.assertEqual([call.args[1:3] for call in exchanges.call_args_list],
+                             [("GET", core.SESSION), ("GET", "/auth/"),
+                              ("GET", "/api/user/me/?roles=true"), ("DELETE", core.SESSION),
+                              ("GET", core.SESSION)])

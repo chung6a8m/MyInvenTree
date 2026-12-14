@@ -212,6 +212,28 @@ def diagnose_failed_login_flow(admin):
         print("Additional session diagnostic failed; no raw data printed.", flush=True)
 
 
+def verify_real_session_followup(admin):
+    """Check the original real session survives metadata and then is revoked."""
+    session, _ = exchange(admin, "GET", SESSION, trace=True)
+    auth_check, _ = exchange(admin, "GET", "/auth/", trace=True)
+    me, _ = exchange(admin, "GET", "/api/user/me/?roles=true", trace=True)
+    if not (session.status_code == 200 and auth_state(session, True)
+            and auth_check.status_code == 200 and me.status_code == 200):
+        return False
+    try:
+        data = me.json()
+        if not (data.get("is_superuser") is True and "change" in data.get("roles", {}).get("part", [])):
+            return False
+    except (ValueError, TypeError, AttributeError):
+        return False
+    stale = client()
+    stale.cookies.update(admin.cookies)
+    logout, _ = exchange(admin, "DELETE", SESSION, trace=True)
+    revoked, _ = exchange(stale, "GET", SESSION, trace=True)
+    return (logout.status_code == 401 and auth_state(logout, False)
+            and revoked.status_code == 401 and auth_state(revoked, False))
+
+
 def capture():
     admin=client()
     res,e=exchange(admin,"GET","/api/",trace=True)
@@ -235,6 +257,10 @@ def capture():
             login_flow_ok = (roles.status_code==200 and collection.status_code==200
                              and "POST" in collection.json().get("actions",{})
                              and detail.status_code==200 and "PUT" in detail.json().get("actions",{}))
+            if login_flow_ok:
+                login_flow_ok = verify_real_session_followup(admin)
+            if login_flow_ok:
+                print("Verified original HTTP login through roles, Part create/edit OPTIONS, React auth/bootstrap and logout/revocation.", flush=True)
         if not login_flow_ok:
             print("Actual HTTP login-to-Part flow did not pass; independent captures will not replace this evidence.", flush=True)
             diagnose_failed_login_flow(admin)

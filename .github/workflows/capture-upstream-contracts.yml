@@ -57,6 +57,14 @@ jobs:
           invoke update --skip-backup --skip-static --no-frontend
       - name: Test capture diagnostic helpers
         run: python -m unittest discover -s tests/scripts -p 'test_capture_p0_http.py'
+      - name: Initialize upstream MFA setting before creating sessions
+        working-directory: .upstream/inventree/src/backend/InvenTree
+        run: |
+          # In 1.7.6, lazy creation of LOGIN_ENFORCE_MFA calls the after_save
+          # hook that ends all tracked sessions, even at its default value.
+          # Materialize the pinned default on the fresh DB before ANY login.
+          # Never override the value, disable MFA or edit upstream source.
+          python manage.py shell -c 'from common.models import InvenTreeSetting as S; from allauth.usersessions.models import UserSession; key="LOGIN_ENFORCE_MFA"; assert not UserSession.objects.exists(), "Initialize before login"; present=S.objects.filter(key=key).exists(); default=S.get_setting_default(key); obj=S.get_setting_object(key,create=True,cache=False); assert obj is not None and S.objects.filter(key=key).exists(), "MFA setting not persisted"; assert S.get_setting(key,create=False,cache=False) is default, "Unexpected MFA setting value"; print("MFA setting existed before initialization:",present,"; pinned default preserved:",True)'
       - name: Seed synthetic isolated database
         id: seed
         working-directory: .upstream/inventree/src/backend/InvenTree
