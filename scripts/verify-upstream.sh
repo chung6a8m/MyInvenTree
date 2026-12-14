@@ -19,6 +19,12 @@ if [[ ! -d "$CHECKOUT" ]]; then
   exit 1
 fi
 
+# Ignore repository-local Git state inherited from hooks or another checkout.
+GIT_LOCAL_ENV="$(git rev-parse --local-env-vars)"
+while IFS= read -r var; do
+  unset "$var"
+done <<< "$GIT_LOCAL_ENV"
+
 CHECKOUT="$(cd "$CHECKOUT" && pwd -P)"
 if ! GIT_ROOT="$(git -C "$CHECKOUT" rev-parse --show-toplevel 2>/dev/null)"; then
   printf 'ERROR: Not an independent Git checkout: %s\n' "$CHECKOUT" >&2

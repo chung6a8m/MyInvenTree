@@ -32,6 +32,14 @@ expect_failure 'wrong commit SHA' "$TMP_DIR/wrong" 'Upstream SHA mismatch'
 mkdir -p "$TMP_DIR/wrong/nested"
 expect_failure 'nested directory is not checkout root' "$TMP_DIR/wrong/nested" 'Not an independent Git checkout'
 
+# Git hooks and callers can export repository-local environment variables.
+(
+  export GIT_DIR="$TMP_DIR/wrong/.git" GIT_WORK_TREE="$TMP_DIR/not-a-repo"
+  expect_failure 'foreign Git environment' "$TMP_DIR/not-a-repo" 'Not an independent Git checkout'
+)
+git init -q "$TMP_DIR/unborn"
+expect_failure 'unborn HEAD' "$TMP_DIR/unborn" 'Cannot resolve HEAD to a commit'
+
 if [[ -n "${UPSTREAM_TEST_REAL_DIR:-}" ]]; then
   output="$(cd "$TMP_DIR" && UPSTREAM_DIR="$UPSTREAM_TEST_REAL_DIR" bash "$VERIFY_SCRIPT")"
   if ! grep -Fq "$PINNED_SHA" <<< "$output"; then
@@ -39,6 +47,13 @@ if [[ -n "${UPSTREAM_TEST_REAL_DIR:-}" ]]; then
     exit 1
   fi
   printf 'PASS authentic upstream checkout (%s)\n' "$PINNED_SHA"
+  output="$(cd "$TMP_DIR" && GIT_DIR="$TMP_DIR/wrong/.git" GIT_WORK_TREE="$TMP_DIR/wrong" \
+    UPSTREAM_DIR="$UPSTREAM_TEST_REAL_DIR" bash "$VERIFY_SCRIPT")"
+  if ! grep -Fq "$PINNED_SHA" <<< "$output"; then
+    printf 'FAIL authentic upstream checkout with foreign Git environment: %s\n' "$output" >&2
+    exit 1
+  fi
+  printf 'PASS authentic upstream checkout with foreign Git environment\n'
 else
   printf 'SKIP authentic upstream checkout (set UPSTREAM_TEST_REAL_DIR after cloning 1.7.6)\n'
 fi

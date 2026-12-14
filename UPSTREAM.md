@@ -10,9 +10,9 @@ Link tham chiếu:
 - [Release 1.7.6](https://github.com/inventree/InvenTree/releases/tag/1.7.6)
 - [Source tại commit đã khóa](https://github.com/inventree/InvenTree/tree/0a803ef22a736a479439a73d4776ed26abb59924)
 - [API documentation](https://docs.inventree.org/en/latest/api/)
-- [Frontend source](https://github.com/inventree/InvenTree/tree/1.7.6/src/frontend)
-- [Backend source](https://github.com/inventree/InvenTree/tree/1.7.6/src/backend/InvenTree)
-- [MIT license](https://github.com/inventree/InvenTree/blob/1.7.6/LICENSE)
+- [Frontend source](https://github.com/inventree/InvenTree/tree/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend)
+- [Backend source](https://github.com/inventree/InvenTree/tree/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree)
+- [MIT license](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/LICENSE)
 
 ## Chính sách baseline
 
@@ -34,7 +34,7 @@ git clone --depth 1 --single-branch --branch 1.7.6 \
 bash scripts/verify-upstream.sh
 ```
 
-Script kiểm tra `HEAD` của checkout độc lập phải đúng commit `0a803ef22a736a479439a73d4776ed26abb59924`; trả về **exit 0** khi đúng và **non-zero** nếu thiếu checkout, đường dẫn không phải Git checkout gốc hoặc SHA khác. Script không tự cập nhật checkout và không phụ thuộc vào `latest`/nhánh động.
+Script kiểm tra `HEAD` của checkout độc lập phải đúng commit `0a803ef22a736a479439a73d4776ed26abb59924`; trả về **exit 0** khi đúng và **non-zero** nếu thiếu checkout, đường dẫn không phải Git checkout gốc hoặc SHA khác. Script không tự cập nhật checkout và không phụ thuộc vào `latest`/nhánh động. Các biến môi trường Git gắn với repository khác (ví dụ `GIT_DIR`, `GIT_WORK_TREE`) được loại bỏ trước khi xác minh.
 
 Biến `UPSTREAM_DIR` mặc định là `.upstream/inventree`, được diễn giải tương đối với **root MyInvenTree**, kể cả khi gọi script từ thư mục khác. Có thể trỏ vào clone độc lập khác bằng đường dẫn tuyệt đối:
 
