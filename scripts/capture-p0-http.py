@@ -4,11 +4,14 @@ Only synthetic users/data. No raw payloads or credentials are printed.
 The HAR importer produces review candidates, never final fixtures.
 """
 import datetime
+from contextlib import closing
+from http.cookies import SimpleCookie, CookieError
 import json
 import os
 import re
 from pathlib import Path
 import subprocess
+import sqlite3
 import tempfile
 
 import requests
@@ -31,12 +34,86 @@ def client():
     s.headers.update({"Accept": "application/json", "Accept-Language": "en", "Origin": BASE, "Referer": BASE + "/"})
     return s
 
-def exchange(s, method, route, body=None):
+def cookie_value(header, name):
+    """Read only the selected cookie, without logging cookie names or values."""
+    try:
+        parsed = SimpleCookie()
+        parsed.load(header or "")
+        return parsed[name].value if name in parsed else None
+    except CookieError:
+        return None
+
+
+def session_row_state(db_path, key):
+    """Read-only diagnostic for the isolated SQLite session store."""
+    if not key:
+        return "not-sent"
+    if not db_path:
+        return "unavailable"
+    try:
+        path = Path(db_path).resolve()
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
+            row = db.execute("SELECT 1 FROM django_session WHERE session_key = ?", (key,)).fetchone()
+        return "present" if row else "missing"
+    except (OSError, ValueError, sqlite3.Error):
+        return "unavailable"
+
+
+def failure_class(response):
+    """Only fixed categories; never log arbitrary response data."""
+    if response.status_code not in (401, 403):
+        return "none"
+    try:
+        data = response.json()
+    except (ValueError, TypeError):
+        return "plain-unauthorized" if response.text.strip() == "Unauthorized" else "non-json"
+    if not isinstance(data, dict):
+        return "other-json"
+    if data.get("id") == "mfa_register":
+        return "mfa-registration-required"
+    detail = data.get("detail")
+    if detail == "Authentication credentials were not provided.":
+        return "drf-not-authenticated"
+    if detail == "You do not have permission to perform this action.":
+        return "drf-permission-denied"
+    if isinstance(detail, str) and detail.startswith("CSRF"):
+        return "csrf-denied"
+    meta = data.get("meta")
+    if isinstance(meta, dict) and meta.get("is_authenticated") is False:
+        return "allauth-anonymous"
+    return "other-json"
+
+
+def exchange(s, method, route, body=None, *, trace=False):
     start = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds')
     csrf = s.cookies.get("csrftoken")
     extra = {"X-CSRFToken": csrf} if csrf else {}
+    if trace:
+        # Use the actual configured cookie name, but never output it or its value.
+        name = json.loads((Path(os.environ["RUNNER_TEMP"]) / "p0-sessions.json").read_text())["cookie_name"]
+        db_path = os.environ.get("INVENTREE_DB_NAME")
+        prepared = s.prepare_request(requests.Request(method, BASE + route, json=body, headers=extra))
+        before = cookie_value(prepared.headers.get("Cookie"), name)
+        db_before = session_row_state(db_path, before)
     res = s.request(method, BASE + route, json=body, headers=extra, timeout=30, allow_redirects=False)
     print(f"HTTP {method} {route}: {res.status_code}; CSRF header present={bool(csrf)}", flush=True)
+    if trace:
+        sent = cookie_value(res.request.headers.get("Cookie"), name)
+        next_request = s.prepare_request(requests.Request(method, BASE + route))
+        next_key = cookie_value(next_request.headers.get("Cookie"), name)
+        print(
+            "Session diagnostic:"
+            f" sent={bool(sent)}"
+            f" prepared-matches-sent={before == sent}"
+            f" db-before={db_before}"
+            f" sent-db-after={session_row_state(db_path, sent)}"
+            f" next-cookie={bool(next_key)}"
+            f" cookie-changed={sent != next_key}"
+            f" next-db={session_row_state(db_path, next_key)}"
+            f" auth-challenge={bool(res.headers.get('WWW-Authenticate'))}"
+            f" failure={failure_class(res)}",
+            flush=True,
+        )
     if res.status_code >= 500:
         # Django DEBUG HTML may contain secrets. Only extract a restricted type.
         match = re.search(r'<th>Exception Type:</th>\s*<td>([A-Za-z_][A-Za-z0-9_]{0,79})</td>', res.text)
@@ -98,30 +175,69 @@ def seeded_client(role):
     s.cookies.set(values["cookie_name"], values[role], domain="127.0.0.1", path="/")
     return s
 
+def diagnose_failed_login_flow(admin):
+    """Reproduce the difference without replacing the failed primary flow."""
+    detail_route = "/api/part/" + str(PART) + "/"
+    try:
+        print("Diagnostic: original session after failed Part flow", flush=True)
+        session, _ = exchange(admin, "GET", SESSION, trace=True)
+        print(f"Original session still authenticated={auth_state(session, True)}", flush=True)
+        exchange(admin, "GET", "/auth/", trace=True)
+        exchange(admin, "GET", detail_route, trace=True)
+
+        # The pinned frontend does not normally call only the legacy roles route.
+        # It checks /auth/ (MfaSetupOk), then GET /api/user/me/?roles=true.
+        # Use a fresh real login; do not copy seeded cookies or alter auth settings.
+        print("Diagnostic: fresh HTTP login, pinned React bootstrap, detail-first", flush=True)
+        fresh = client()
+        exchange(fresh, "GET", SESSION, trace=True)
+        login, _ = exchange(fresh, "POST", LOGIN, {"username": "p0-admin", "password": PASSWORD}, trace=True)
+        if login.status_code != 200 or not auth_state(login, True):
+            print("Diagnostic fresh login failed; no fallback.", flush=True)
+            return
+        auth_check, _ = exchange(fresh, "GET", "/auth/", trace=True)
+        me, _ = exchange(fresh, "GET", "/api/user/me/?roles=true", trace=True)
+        first, _ = exchange(fresh, "OPTIONS", detail_route, trace=True)
+        collection, _ = exchange(fresh, "OPTIONS", "/api/part/", trace=True)
+        again, _ = exchange(fresh, "OPTIONS", detail_route, trace=True)
+        print(
+            "Fresh real-login diagnostic:"
+            f" auth-check={auth_check.status_code} user-me={me.status_code}"
+            f" detail-first={first.status_code} collection={collection.status_code}"
+            f" detail-after-collection={again.status_code}",
+            flush=True,
+        )
+    except Exception:
+        # Probes are supplementary; preserve the original failure and other cases.
+        print("Additional session diagnostic failed; no raw data printed.", flush=True)
+
+
 def capture():
     admin=client()
-    res,e=exchange(admin,"GET","/api/")
+    res,e=exchange(admin,"GET","/api/",trace=True)
     require(res.status_code==200 and res.json().get("version")=="1.7.6","auth-bootstrap-01")
     save("auth-bootstrap-01","anonymous","clean isolated SQLite; English locale; no worker; synthetic data",e)
-    res,e=exchange(admin,"GET",SESSION)
+    res,e=exchange(admin,"GET",SESSION,trace=True)
     require(res.status_code==401 and auth_state(res,False),"auth-session-anonymous-01")
     save("auth-session-anonymous-01","anonymous","fresh browser-equivalent HTTP session; no credentials",e,["Session is not authenticated"])
-    res,e=exchange(admin,"POST",LOGIN,{"username":"p0-admin","password":PASSWORD})
+    res,e=exchange(admin,"POST",LOGIN,{"username":"p0-admin","password":PASSWORD},trace=True)
     login_ok = res.status_code == 200 and auth_state(res,True)
     login_flow_ok = False
     if login_ok:
         save("auth-login-01","superuser","synthetic superuser; obtained CSRF cookie from session GET",e,["Session becomes authenticated"])
-        res,e=exchange(admin,"GET",SESSION)
+        res,e=exchange(admin,"GET",SESSION,trace=True)
         if res.status_code==200 and auth_state(res,True):
             save("auth-session-01","superuser","logged in with synthetic account",e,["Session is authenticated"])
             # Retain the actual post-login sequence as a distinct diagnostic.
-            roles,_=exchange(admin,"GET","/api/user/me/roles/")
-            collection,_=exchange(admin,"OPTIONS","/api/part/")
-            detail,_=exchange(admin,"OPTIONS","/api/part/"+str(PART)+"/")
+            roles,_=exchange(admin,"GET","/api/user/me/roles/",trace=True)
+            collection,_=exchange(admin,"OPTIONS","/api/part/",trace=True)
+            detail,_=exchange(admin,"OPTIONS","/api/part/"+str(PART)+"/",trace=True)
             login_flow_ok = (roles.status_code==200 and collection.status_code==200
+                             and "POST" in collection.json().get("actions",{})
                              and detail.status_code==200 and "PUT" in detail.json().get("actions",{}))
         if not login_flow_ok:
             print("Actual HTTP login-to-Part flow did not pass; independent captures will not replace this evidence.", flush=True)
+            diagnose_failed_login_flow(admin)
     else:
         print("Login failed; login/session candidates are missing, not replaced by seeded sessions.", flush=True)
     # Reproduce the other documented cases with the explicitly seeded session,

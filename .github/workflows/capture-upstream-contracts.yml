@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/capture-p0-http.py'
       - 'scripts/capture-p0-dependent.py'
+      - 'tests/scripts/test_capture_p0_http.py'
       - 'scripts/import-contract-har.mjs'
       - 'scripts/verify-contract-fixtures.mjs'
       - '.github/workflows/capture-upstream-contracts.yml'
@@ -54,6 +55,8 @@ jobs:
           pip install --only-binary :all: --require-hashes -U -r contrib/dev_reqs/requirements.txt
           invoke install --dev
           invoke update --skip-backup --skip-static --no-frontend
+      - name: Test capture diagnostic helpers
+        run: python -m unittest discover -s tests/scripts -p 'test_capture_p0_http.py'
       - name: Seed synthetic isolated database
         id: seed
         working-directory: .upstream/inventree/src/backend/InvenTree
