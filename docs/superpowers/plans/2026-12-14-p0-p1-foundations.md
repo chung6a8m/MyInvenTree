@@ -180,6 +180,8 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 
 **Task 7 — staged implementation (capture/test-first):** bổ sung workflow capture độc lập HTTP default và HTTPS cấu hình Secure/Lax qua TLS loopback; candidate-only, không đổi 11 fixtures P0. Thêm actor interfaces, current actor, exact-grant deny-by-default evaluator và unit tests; red HTTP contract test cho anonymous session lấy fixture reviewed, chạy trong PostgreSQL test host. Chưa wire auth handler, database session store hoặc endpoint trước khi capture được review; không đánh dấu checkbox hoàn thành, không promote parity. CI .NET contract test hiện phải fail nếu endpoint chưa tồn tại. Xem [Task 7 capture runbook](../../compatibility/task7-auth-capture.md).
 
+**RED verified:** [CI run 49339236764](https://github.com/chung6a8m/MyInvenTree/actions/runs/49339236764) both profiles build PASS; liveness 2/2, PostgreSQL 3/3, permissions 18/18 PASS; anonymous HTTP contract FAIL 404 vs 401 as expected before endpoint wiring. Capture review remains pending. Independent persistence implementation added auth users, grants and opaque sessions via EF migration; store-level rotation/revoke/expiry and paired CSRF validation tests in real PostgreSQL. No auth handler, password verification, transport cookies/origin or public routes registered yet; store-level CI not assumed PASS until observed.
+
 ## Task 8 — P1: Bootstrap, OPTIONS metadata và HTTP compatibility
 
 **Files:**

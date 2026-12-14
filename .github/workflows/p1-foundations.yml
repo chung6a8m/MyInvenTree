@@ -99,6 +99,10 @@ jobs:
         run: |
           dotnet test tests/Unit/MyInvenTree.UnitTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~PermissionEvaluatorTests' --logger 'trx;LogFileName=permissions.trx'
           if ($LASTEXITCODE -ne 0) { throw "Permission tests failed ($LASTEXITCODE)" }
+      - name: Test durable session and permission persistence
+        run: |
+          dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~AuthSessionStoreTests' --logger 'trx;LogFileName=session-store.trx'
+          if ($LASTEXITCODE -ne 0) { throw "Session persistence tests failed ($LASTEXITCODE)" }
       - name: Test captured authentication contracts
         run: |
           dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~AuthContractTests' --logger 'trx;LogFileName=auth.trx'

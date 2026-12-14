@@ -57,10 +57,25 @@ The core actor/permission contracts use server-supplied identity and exact
 resource/action/object grants, not client-supplied roles. No implicit
 collection-to-object grant or superuser wildcard is assumed. Action vocabulary
 is limited to view/add/change/delete until explicit domain authorization is
-designed. These types are not yet registered: no authentication handler,
-durable session store, credential provisioning, or live login route has been
-implemented in this stage.
+designed. The types are not yet registered in the HTTP host. The independent PostgreSQL
+store now adds a separate auth migration: users, exact grants, and sessions
+with SHA-256 digests of high-entropy random keys and CSRF tokens, nullable
+actor for pre-login sessions, explicit expiry and revocation. Both login
+rotation and logout use conditional atomic updates; rotation and successor
+insert share one transaction. Session resolution and grant lookup exclude
+inactive accounts. Lifetime is an explicit caller policy, not an inferred
+upstream default. No password verifier, credential provisioning, authentication
+handler, cookie/origin middleware or public auth route is wired yet.
 
+Store tests use separate real PostgreSQL contexts, concurrent rotation,
+cross-session cookie+header mismatch, expiry at a controlled time, revoke/replay,
+digest-only persistence and disabled users. These do not replace the HTTP
+contract tests. The migration snapshot was authored to match the EF model and
+must pass the existing pending-model-changes and repeatable migration tests.
+
+[Initial CI run 49339236764](https://github.com/chung6a8m/MyInvenTree/actions/runs/49339236764)
+confirmed both builds, 18/18 permission tests, 2/2 liveness, 3/3 database tests
+PASS in each profile; anonymous HTTP RED expected 401 vs actual 404.
 The first `AuthContractTests` test consumes the reviewed anonymous session
 fixture, not a replay stub; its red state on the Task 6 host is intentional.
 The P1 Debug/Release CI runs this test as a normal mandatory test (no skips
