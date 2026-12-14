@@ -1,10 +1,10 @@
 # Phạm vi MVP và P0 exit gate — MyInvenTree
 
 - **Ngày đánh giá:** 2026-12-14.
-- **Trạng thái:** Proposed for owner review — P0 exit **BLOCKED**, P1 chưa được phép bắt đầu.
+- **Trạng thái:** Approved — P0 exit **PASS (7/7)** trên PR #4, chờ review/merge vào main; P1 chưa bắt đầu.
 - **Baseline:** InvenTree `1.7.6` @ `0a803ef22a736a479439a73d4776ed26abb59924`; MyInvenTree main đầu vào `95955c5a3b88b800a93ff1831e5cfee90b480e0d`.
 - **Quyết định đã duyệt ở cấp kiến trúc:** giữ React, ASP.NET Core 10 modular monolith, PostgreSQL/EF Core 10, schema riêng, Inventory sở hữu stock mutation.
-- Tài liệu này đề xuất phạm vi chi tiết và ghi kết quả đánh giá gate, **không thay chữ ký chủ repo hoặc xác nhận nhu cầu thực tế**. Nguồn: [design](superpowers/specs/2026-12-14-port-strategy-design.md), [implementation plan](superpowers/plans/2026-12-14-p0-p1-foundations.md), [matrix](compatibility/matrix.md).
+- Phạm vi chi tiết, D-01 và giả định sizing đã được người dùng dự án phê duyệt ngày 2026-12-14 qua ChatGPT; [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) là bản ghi lại theo yêu cầu, không phải chữ ký/review độc lập trên GitHub. Nguồn: [design](superpowers/specs/2026-12-14-port-strategy-design.md), [implementation plan](superpowers/plans/2026-12-14-p0-p1-foundations.md), [matrix](compatibility/matrix.md).
 
 ## 1. Bằng chứng P0
 
@@ -18,9 +18,11 @@ PR #1–#3 đều đã merge vào main. Các CI run trên được kiểm tra tr
 
 ## 2. Phạm vi đề xuất và điều kiện nghiệm thu
 
+Phạm vi đề xuất dưới đây đã được owner phê duyệt theo record mục 7; giữ nguyên workflow IDs, mức ưu tiên và acceptance, không coi scope approval là kết quả test.
+
 MUST = bắt buộc trước gate tương ứng; SHOULD = ưu tiên sau MUST, chỉ đưa vào release nếu có test/capacity; OUT-OF-SCOPE = không cam kết ở MVP. **Pilot P3 không đồng nghĩa MVP nghiệp vụ cốt lõi P7.** Cột metric là tiêu chí phải đạt, không phải kết quả đã đo. Mỗi dòng MUST phải có acceptance tests, upstream reference/fixture, quyền và negative paths; không có lỗi integrity/authorization nghiêm trọng còn mở.
 
-| Workflow | Mức / gate | Luồng tối thiểu | Acceptance bắt buộc (đề xuất) |
+| Workflow | Mức / gate | Luồng tối thiểu | Acceptance bắt buộc (đã duyệt) |
 | --- | --- | --- | --- |
 | WF-01 | MUST P1 | React pinned load, password login/logout, bootstrap, current actor/roles, settings tối thiểu | 100% required auth/bootstrap contracts PASS, anonymous/revoked/expired 401, thiếu quyền 403 theo captured behavior; invalid CSRF bị từ chối; logout replay fail; secure-cookie/rotation/TTL/persisted-session tests, browser không dùng network mock |
 | WF-02 | MUST P1 | Create/edit Part form metadata và representative dependent metadata | Method-specific POST/PUT/GET metadata đúng, PATCH → PUT, context thay đổi trả child metadata đúng; read-only OPTIONS không mutate state, quyền 401/403, browser render field và edit value; không đồng nghĩa Part write/label print |
@@ -44,14 +46,14 @@ SHOULD sau MUST: thêm filters/search conveniences, supplier pricing/contacts m�
 
 Audit giới hạn theo pinned source và Tasks 2–3; không có inventory instance thật hoặc danh sách người dùng/ứng dụng tích hợp.
 
-| Nhóm | Nguồn / quan sát | Quyết định đề xuất |
+| Nhóm | Nguồn / quan sát | Quyết định scope đã duyệt |
 | --- | --- | --- |
 | Browser React | [App/auth/forms source audit](compatibility/p0-spike-findings.md); 13/13 smoke groups | MUST, same-origin pinned React, không sửa contract để thuận C# |
-| API clients/mobile/automation | [upstream URL router](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree/InvenTree/urls.py) có browser auth, DRF auth, OIDC, SCIM, API groups; không chứng minh đang có client dùng | Không cam kết token/mobile/external integration trong MVP mặc định; owner xác nhận danh sách và auth/scope trước sign-off |
+| API clients/mobile/automation | [upstream URL router](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree/InvenTree/urls.py) có browser auth, DRF auth, OIDC, SCIM, API groups; không chứng minh đang có client dùng | Không cam kết token/mobile/external integration trong MVP mặc định; owner đã duyệt browser-only và danh sách loại trừ |
 | Python plugins | [plugin mixins](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree/plugin/mixins/__init__.py), [builtin groups](https://github.com/inventree/InvenTree/tree/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree/plugin/builtin): barcode, events, exporter, integration, labels, suppliers | Không chạy plugin Python; đánh giá từng capability, giữ barcode cơ bản/attachment theo WF-11, label dependent OPTIONS chỉ dùng chứng minh metadata |
 | Plugin data/config | [PluginConfig, PluginSetting, PluginUserSetting](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree/plugin/models.py) | Không tự import/khôi phục secret; cần inventory plugin version, custom data, business dependency và convert/replace/exclude decision nếu có |
 
-Không có bằng chứng plugin/client bên thứ ba nào là bắt buộc hoặc không tồn tại. Danh sách loại trừ là **đề xuất mặc định**, không phải kết quả phỏng vấn. Nếu owner xác nhận có tích hợp bắt buộc, bổ sung workflow/contract/effort trước sign-off.
+Owner đã duyệt React same-origin browser/password-session và các loại trừ MVP trong mục 2–3; không có tích hợp ngoài phạm vi nào được chỉ định là bắt buộc. Đây là quyết định scope, không phải audit một instance hoặc khẳng định plugin/client bên thứ ba không tồn tại. Nếu phát sinh tích hợp bắt buộc, mở change request, cập nhật workflow/contract/security/effort và review lại gate bị ảnh hưởng.
 
 ## 4. Quyết định auth/metadata và contract gate
 
@@ -78,7 +80,7 @@ Nếu capture mới phát hiện protocol incompatible, reopen ADR-0004/gate ho�
 
 ## 5. Data/source inventory và quyết định migration
 
-**Kết quả xác định nguồn:** chưa có instance/snapshot/DB production được cung cấp hoặc xác nhận. CI chỉ dùng SQLite cách ly, dữ liệu synthetic; không đại diện database người dùng. Repository đích chưa có production schema .NET. Không thể kết luận là greenfield hay có migration chỉ từ source upstream.
+**Kết quả xác định nguồn:** owner xác nhận greenfield, không có dữ liệu production hiện hữu cần nhập trong MVP. CI chỉ dùng SQLite cách ly, dữ liệu synthetic; không đại diện database người dùng. Repository đích chưa có production schema .NET. Quyết định dựa trên phê duyệt của owner, không phải kiểm kê một instance thực.
 
 Source-level inventory (không phải row count, schema dump hoặc FK graph thực tế):
 
@@ -90,11 +92,11 @@ Source-level inventory (không phải row count, schema dump hoặc FK graph th�
 | Orders/build | [Purchase/Sales/Return/Transfer order models](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree/order/models.py), [Build/BuildLine/BuildItem](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree/build/models.py) | Open order/build, received/remaining/consumed/shipped, trace links |
 | Identity/settings/media/plugin | Router và plugin audit ở mục 3; [migration strategy](migration/strategy.md) | Users/roles, auth backend, metadata/files/size/hash/ACL, custom models, reports; không lấy raw passwords/tokens |
 
-**Đề xuất D-01:** chọn greenfield trước, synthetic baseline data cho dev/test, PostgreSQL .NET riêng; không migrate production trong P0/P1 và không dual-write. Chưa được owner xác nhận. Nếu greenfield được xác nhận, không yêu cầu rehearsal import từ instance không tồn tại; vẫn bắt buộc backup/restore và schema migration tests. Nếu có existing source, cần read-only inventory được làm sạch: version/schema/RDBMS/timezone/encoding, counts per entity, FK/customization graph, volume/attachment manifest, auth reset/token strategy, plugin list, downtime/RPO/RTO và owner. Không commit dữ liệu/secret; chỉ ghi aggregate/redacted evidence. D-01 khi đó phải đổi sang existing-source, ghi mapping plan và re-estimate trước P0 exit; full import/rehearsal thuộc P2+ và P7. Tham chiếu [strategy](migration/strategy.md).
+**D-01 — APPROVED (2026-12-14):** greenfield, synthetic baseline data cho dev/test, PostgreSQL .NET riêng; không có production import hiện hữu trong MVP và không dual-write. Không yêu cầu rehearsal import từ instance không tồn tại; vẫn bắt buộc backup/restore và schema migration tests. Nếu có existing source, cần read-only inventory được làm sạch: version/schema/RDBMS/timezone/encoding, counts per entity, FK/customization graph, volume/attachment manifest, auth reset/token strategy, plugin list, downtime/RPO/RTO và owner. Không commit dữ liệu/secret; chỉ ghi aggregate/redacted evidence. Nếu phát sinh existing-source sau sign-off, mở lại D-01/G05 qua change request, ghi mapping plan và re-estimate trước khi cam kết migration; full import/rehearsal thuộc P2+ và P7 nếu được đưa vào scope. Tham chiếu [strategy](migration/strategy.md).
 
 ## 6. Re-estimate P1–P3
 
-Đơn vị: engineering days (ED, 1 người có kinh nghiệm .NET/full-stack, 5 ngày làm việc/tuần); giả định làm tuần tự, không gồm QA/UAT độc lập, review wait, production migration, MFA/SSO/token clients hoặc plugin-specific extensions. Nguồn Task 7–9: [spike findings](compatibility/p0-spike-findings.md#p1-effort-inputs-provisional-not-a-delivery-commitment); phần khác là sizing từ phạm vi đề xuất, không phải đo năng suất. Đội ngũ/capacity thực tế chưa được xác nhận; P2/P3 confidence low.
+Đơn vị: engineering days (ED, 1 người có kinh nghiệm .NET/full-stack, 5 ngày làm việc/tuần); giả định làm tuần tự, không gồm QA/UAT độc lập, review wait, production migration, MFA/SSO/token clients hoặc plugin-specific extensions. Nguồn Task 7–9: [spike findings](compatibility/p0-spike-findings.md#p1-effort-inputs-provisional-not-a-delivery-commitment); phần khác là sizing từ phạm vi đề xuất, không phải đo năng suất. Owner chấp thuận giả định lập kế hoạch một engineer và sizing P1–P3, không phải xác nhận lịch làm việc, người được phân công hoặc cam kết capacity thực tế; P2/P3 confidence low.
 
 | Phase / package | Base ED | Giả định |
 | --- | ---: | --- |
@@ -121,7 +123,7 @@ Source-level inventory (không phải row count, schema dump hoặc FK graph th�
 | P3 | 25–40 | 32–50 | 6.4–10.0 |
 | **P1–P3** | **54–89** | **69–112** | **13.8–22.4** |
 
-Khoảng trên là effort tuần tự với dự phòng, không phải delivery date; không chia tuyến tính theo số người do dependency. P1 sizing dựa trên spike thật nhưng các capture/security gaps còn mở; P2/P3 cần re-size sau capture/gate P1/P2. P4–P7 giữ estimate cũ theo giả định team khác, chưa cộng với bảng ED mới. Nếu có migration, bắt buộc thêm work package sau inventory; nếu cần MFA/plugin/client thêm scope và re-estimate. Owner xác nhận nhân sự, available ED/tuần, QA và UAT.
+Khoảng trên là effort tuần tự với dự phòng, không phải delivery date; không chia tuyến tính theo số người do dependency. P1 sizing dựa trên spike thật nhưng các capture/security gaps còn mở; P2/P3 cần re-size sau capture/gate P1/P2. P4–P7 giữ estimate cũ theo giả định team khác, chưa cộng với bảng ED mới. Nếu có migration, bắt buộc thêm work package sau inventory; nếu cần MFA/plugin/client thêm scope và re-estimate. Giả định 5 ED/tuần đã được duyệt để quy đổi effort; nhân sự thực tế, available ED/tuần, QA/UAT và lịch giao hàng cần được xác nhận khi lập kế hoạch thực thi, re-estimate từng gate. Không phải blocker P0 theo phạm vi sizing đã duyệt.
 
 ## 7. P0 exit gate — kết quả kiểm tra
 
@@ -130,18 +132,22 @@ Khoảng trên là effort tuần tự với dự phòng, không phải delivery 
 | G01 Reproducible pinned baseline | PASS | PR #1 và baseline CI |
 | G02 11 required P0 captured fixtures + scrub/validator | PASS | PR #2, strict/live CI 11/11 |
 | G03 React feasibility + quyết định auth/metadata | PASS (P0 only) | PR #3, ADR-0004, spike 13/13; P1 capture backlog mục 4 mandatory |
-| G04 MVP MUST/SHOULD/OUT-OF-SCOPE + mandatory client/plugin inventory | BLOCKED | Đề xuất mục 2–3; cần owner xác nhận client/plugin/security/report/barcode scope |
-| G05 Data source determination | BLOCKED | D-01 đề xuất greenfield; owner xác nhận hoặc cung cấp read-only source inventory |
-| G06 Revised P1–P3 effort + capacity | BLOCKED | Sizing mục 6 đã lập; owner xác nhận capacity, assumptions/adjustments |
-| G07 Owner sign-off & evidence | BLOCKED | Review quyết định G04–G06, link approval (PR comment/issue), ngày, người duyệt; không tự ký |
+| G04 MVP MUST/SHOULD/OUT-OF-SCOPE + mandatory client/plugin inventory | PASS | Owner phê duyệt mục 2–3, React browser-only và danh sách loại trừ; không mở rộng scope |
+| G05 Data source determination | PASS | Owner xác nhận D-01 greenfield, không có production data cần import; backup/restore và schema migrations vẫn bắt buộc |
+| G06 Revised P1–P3 effort + capacity | PASS (planning basis) | Owner chấp thuận sizing mục 6, một engineer/5 ED mỗi tuần theo giả định; không đồng nghĩa lịch cam kết hoặc đã bố trí QA/UAT |
+| G07 Owner sign-off & evidence | PASS | Owner phê duyệt cả bốn quyết định và yêu cầu recheck P0; [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609); không phải GitHub review độc lập |
 
-**P0 exit = BLOCKED.** Các quyết định protocol bắt buộc có bằng chứng P0; các implementation gaps là acceptance của P1, không ngụy trang thành đã Verified. Không bắt đầu Task 5–9 hoặc tạo production scaffold cho tới khi G04–G07 được chốt và gate status cập nhật qua review. Không đổi 11 fixtures, workflow parity hoặc tạo accepted divergence.
+**P0 exit = PASS (7/7) — 2026-12-14.** Task 4 scope/decision gate được đánh giá lại trên PR #4 theo phê duyệt của owner. Baseline CI trên commit đề xuất đã PASS: [push run 49295432417](https://github.com/chung6a8m/MyInvenTree/actions/runs/49295432417), [PR run 49295530645](https://github.com/chung6a8m/MyInvenTree/actions/runs/49295530645). Các implementation gaps là acceptance của P1, không ngụy trang thành Verified. Chỉ bắt đầu Task 5–9 từ main sau khi PR #4 qua review/CI và merge; không tự merge hoặc khởi động P1 từ sign-off này. Không đổi 11 fixtures, workflow parity hoặc tạo accepted divergence.
 
-### Owner sign-off record (chưa duyệt)
+### Owner sign-off record (đã duyệt)
 
-- [ ] A — Chấp thuận scope MUST/SHOULD/OUT-OF-SCOPE và React browser-only mặc định; nêu client/plugin/MFA/SSO/label/report đặc thù nếu cần.
-- [ ] B — Chọn **greenfield, không có dữ liệu production cần nhập** hoặc **existing source** (cung cấp inventory đã scrub như mục 5).
-- [ ] C — Xác nhận staffing/capacity ED/tuần, QA/UAT và assumptions/estimate P1–P3 (hoặc sửa).
-- [ ] D — Chủ repo phê duyệt exit sau khi các mục A–C đã được xử lý, kèm ngày/link bằng chứng. Khi đó cập nhật G04–G07, roadmap và plan; chỉ sau đó mới P1.
+- **Ngày:** 2026-12-14.
+- **Người duyệt:** người dùng/chủ dự án MyInvenTree trong ChatGPT; phê duyệt được ghi lại theo yêu cầu tại [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609). Không giả định có chữ ký hoặc review GitHub độc lập.
+- **Phạm vi tài liệu được duyệt:** bản PR #4 commit `a53e5afc3b009f99d7d7031f13eb9ab91155dfb4`, bốn quyết định được trình ở cuối báo cáo Task 4.
 
-Không yêu cầu người dùng đưa secret, DB dump hoặc credential công khai. Quyết định chưa có giữ trạng thái blocked/unknown thay vì mặc định chấp thuận.
+- [x] Quyết định 1 — Chấp thuận scope MUST/SHOULD/OUT-OF-SCOPE tại mục 2; ưu tiên nghiệp vụ cốt lõi.
+- [x] Quyết định 2 — React same-origin; chưa hỗ trợ Python plugin, mobile, API token clients, MFA/SSO và các mục ngoài scope đã ghi. Không nới bảo mật hoặc bỏ mandatory P1 capture/tests.
+- [x] Quyết định 3 — **Greenfield, không có dữ liệu production hiện hữu cần migration**; dùng synthetic test data, PostgreSQL riêng; D-01 Approved.
+- [x] Quyết định 4 — Tạm lấy một engineer .NET/full-stack và sizing P1–P3 mục 6; 54–89 ED cơ sở, 69–112 ED có dự phòng. QA/UAT, actual capacity và calendar không được cam kết.
+
+Bốn quyết định giải quyết các mục A–C của checklist trước phê duyệt; yêu cầu kiểm tra lại exit gate được thực hiện tại mục 7 (mục D), kết quả 7/7 PASS. Không diễn giải yêu cầu này thành lệnh merge hoặc approval riêng trên GitHub. Nếu scope, data source hoặc capacity assumptions thay đổi, review lại quyết định/gate liên quan. Không yêu cầu secret, DB dump hoặc credential công khai.

@@ -4,7 +4,7 @@
 - **Snapshot:** 2026-12-14
 - **Tình trạng:** đã audit một phần source và lập danh mục P0; 11/11 endpoint cases đã live capture và review. Mọi workflow trong phạm vi vẫn ở `Not assessed`; riêng plugin/Django admin được đánh dấu `Out of scope`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
 
-**Task 4 scope review:** [MVP scope](../mvp-scope.md) quy định MUST/SHOULD/OUT-OF-SCOPE theo workflow ID; owner sign-off/data/client/capacity còn blocked, P1 chưa bắt đầu. Scope priority không phải parity status. Giữ nguyên tất cả các trạng thái dưới đây.
+**Task 4 scope approved:** [MVP scope](../mvp-scope.md) quy định MUST/SHOULD/OUT-OF-SCOPE theo workflow ID; [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) xác nhận scope/client/plugin, greenfield và sizing. P0 exit PASS (7/7) trên PR #4, P1 chưa bắt đầu; chờ review/CI/merge. Scope priority không phải parity status. Giữ nguyên tất cả các trạng thái dưới đây.
 
 ## Workflow parity
 
@@ -54,7 +54,7 @@ P0 phải ghi **đường dẫn thực tế** từ API/router/frontend baseline,
 - Required current fixture set: 7 boot-auth + 4 part-form = 11 captured IDs trong bảng trên, không đổi nội dung/provenance. Strict gate hiện 11/11; .NET production tests chưa có, nên không tính 11/11 là parity PASS.
 - Required follow-up (chưa capture): cookie attributes/TTL/CSRF/error cases; auth config, auth check, combined user-me roles, settings/status/icons và unknown startup routes; Part detail GET và negative metadata contexts/methods. Capture từ pinned upstream/browser trước endpoint implementation; chưa gán case ID/path khi chưa audit/capture. Tất cả required fixtures (11 + bổ sung) và negative tests phải PASS cho P1 gate; auth-expired-01 chỉ chứng minh revoked replay, TTL cần riêng.
 - P1 WF-01/WF-02 chỉ password-session/bootstrap/open/read metadata form, dependent OPTIONS representative; không Part save, label printing hoặc full CRUD. P2 WF-03/WF-04 capture CRUD/search/filter/validation/permissions, P3 WF-05–07 capture stock rules (stock-transfer-01 còn Not assessed). Xem [scope acceptance](../mvp-scope.md#2-phạm-vi-đề-xuất-và-điều-kiện-nghiệm-thu) và [mandatory capture backlog](../mvp-scope.md#4-quyết-định-authmetadata-và-contract-gate).
-- Không promote Verified/Accepted divergence hoặc đánh dấu workflow đã port từ Task 4. Unknown/excluded client/plugin phải được owner chốt trước P1.
+- Không promote Verified/Accepted divergence hoặc đánh dấu workflow đã port từ Task 4. Owner đã duyệt React browser-only và exclusions trước P1; client/plugin mới ngoài scope cần change request và review.
 
 ## Trạng thái chuẩn
 

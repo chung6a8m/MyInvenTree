@@ -110,10 +110,10 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 
 - [x] **Step 1: Đưa scope/unknowns lên review** với workflow IDs và acceptance metrics cụ thể.
 - [x] **Step 2: Kiểm tra gate**: không thiếu quyết định auth/metadata bắt buộc; nếu thiếu, ghi blocker và không coi P0 complete.
-- [x] **Step 3: Cập nhật tài liệu** với phạm vi, excluded plugins/clients và quyết định nguồn dữ liệu (đề xuất greenfield; chưa xác nhận).
+- [x] **Step 3: Cập nhật tài liệu** với phạm vi, excluded plugins/clients và quyết định nguồn dữ liệu (D-01 greenfield; owner đã xác nhận).
 - [x] **Step 4: Commit** scope và roadmap; chỉ bắt đầu P1 khi gate được thông qua.
 
-**Task 4 deliverable:** [MVP scope và P0 exit gate](../../mvp-scope.md), [roadmap](../../roadmap.md), [risk register](../../risks.md), [matrix](../../compatibility/matrix.md). Source-level client/plugin/data audit giới hạn và re-estimate P1 14–24 ED, P2 15–25 ED, P3 25–40 ED (chưa contingency). G01–G03 PASS, G04–G07 BLOCKED do chưa owner sign-off, source determination, client/plugin scope và capacity. Checkboxes trên ghi nhận công việc chuẩn bị tài liệu/đánh giá, không phải P0 exit PASS. **Task 4 chờ owner review/approval; không bắt đầu Task 5–9.**
+**Task 4 deliverable:** [MVP scope và P0 exit gate](../../mvp-scope.md), [roadmap](../../roadmap.md), [risk register](../../risks.md), [matrix](../../compatibility/matrix.md). Source-level client/plugin/data audit giới hạn và re-estimate P1 14–24 ED, P2 15–25 ED, P3 25–40 ED (chưa contingency). G01–G03 PASS theo CI/evidence Tasks 1–3. Ngày 2026-12-14, [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) xác nhận cả bốn quyết định: scope, browser-only/client/plugin exclusions, D-01 greenfield, provisional one-engineer estimate. G04–G07 PASS sau recheck; **P0 exit PASS (7/7) trên PR #4**. Baseline CI của commit đề xuất [push PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49295432417) và [PR PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49295530645). Task 4 hoàn thành deliverables/sign-off trên nhánh PR; chờ review/CI/merge vào main trước khi bắt đầu Task 5–9. Không đổi fixture/parity, không waive production auth/metadata/security/DB/browser acceptance. QA/UAT/capacity thực tế còn là planning risks.
 
 ## Task 5 — P1: Solution, host và test harness
 
@@ -218,11 +218,11 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 ## P0–P1 completion checklist
 
 - [x] Upstream SHA và nguồn fixture có thể verify lại (P0 CI evidence).
-- [ ] Scope và danh sách must-have clients/plugins/data được sign off.
+- [x] Scope và danh sách must-have clients/plugins/data được sign off (2026-12-14; [record](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609)).
 - [x] Auth/CSRF/bootstrap/`OPTIONS` compatibility decision có evidence (P0 protocol direction, không phải production acceptance).
 - [ ] Clean .NET 10 build, PostgreSQL migrations + restore smoke, CI chạy.
 - [ ] React baseline có E2E login/bootstrap/form với .NET backend.
 - [ ] Không có claim Catalog/Inventory hoàn tất trước P2/P3.
-- [x] Risk register, parity matrix và next-phase estimate cập nhật (Task 4 sizing provisional; sign-off còn mở).
+- [x] Risk register, parity matrix và next-phase estimate cập nhật (Task 4 sizing provisional đã được owner duyệt; actual capacity/QA/UAT cần lập kế hoạch).
 
 Sau P1, lập plan/PR cụ thể cho **P2 Catalog vertical slice** và **P3 Inventory**. Không triển khai P2–P7 chỉ vì file roadmap đã được commit.

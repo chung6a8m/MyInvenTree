@@ -1,6 +1,6 @@
 # Chiến lược chuyển dữ liệu Django → MyInvenTree
 
-> **Trạng thái:** thiết kế trước khảo sát instance. Task 4 đã kiểm kê nhóm model upstream ở mức source; chưa xác nhận instance/dữ liệu production, loại database nguồn, plugin custom hay dung lượng cụ thể. Đề xuất greenfield/synthetic test data, chưa được owner xác nhận. [D-01 và P0 source gate](../mvp-scope.md#5-datasource-inventory-và-quyết-định-migration) là blocker cho P0 exit: nếu có source, cần read-only inventory đã scrub và re-estimate; không coi SQLite CI là nguồn production.
+> **Trạng thái:** D-01 greenfield đã được owner phê duyệt ngày 2026-12-14 ([Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609)); [P0 source gate G05 PASS](../mvp-scope.md#5-datasource-inventory-và-quyết-định-migration). Không có production data hiện hữu cần nhập trong MVP; synthetic test data và PostgreSQL riêng. Task 4 kiểm kê nhóm model upstream ở mức source, không khảo sát instance thực. Các mục extraction/import/cutover bên dưới là chiến lược dự phòng nếu existing-source được đưa vào scope qua change request; khi đó reopen D-01, làm read-only inventory đã scrub và re-estimate. Schema migration/backup/restore vẫn bắt buộc cho greenfield. Không coi SQLite CI là nguồn production.
 
 ## 1. Nguyên tắc
 
@@ -11,9 +11,9 @@
 5. Không để migration phát sinh nghiệp vụ mới: hạn chế/bỏ qua notification, webhook, invoice, event/workflow không phù hợp khi nạp lịch sử.
 6. Cutover phải có backup, rehearsal và kế hoạch chuyển tiếp; rollback sau khi hệ mới đã ghi dữ liệu phải xử lý các giao dịch mới.
 
-## 2. Khảo sát nguồn trong P0
+## 2. Khảo sát nguồn khi có existing-source
 
-Thu thập:
+P0 đã chốt greenfield; checklist dưới đây chỉ áp dụng nếu phát sinh source thực. Thu thập:
 - Phiên bản/schema Django và RDBMS nguồn (PostgreSQL/MySQL/SQLite/khác), timezone, encoding.
 - Số lượng, kích thước dữ liệu và attachments; bậc sâu location/part hierarchy.
 - Users/groups/roles, auth backend, tokens, plugin model/field, custom status, reporting template.

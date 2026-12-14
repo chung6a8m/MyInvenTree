@@ -3,10 +3,10 @@
 - **Ngày lập:** 2026-12-14
 - **Phương án:** React giữ nguyên giai đoạn đầu, ASP.NET Core 10 modular monolith.
 - **Baseline:** [InvenTree 1.7.6](../UPSTREAM.md).
-- **Tình trạng (Task 4):** P0 Tasks 1–3 đã merge; Task 4 đưa scope/exit gate lên review. **P0 exit BLOCKED** (owner sign-off, data/client/plugin/capacity chưa xác nhận); P1–P7 chưa bắt đầu. Xem [MVP scope và gate](mvp-scope.md).
+- **Tình trạng (Task 4):** P0 Tasks 1–3 đã merge; owner đã duyệt bốn quyết định Task 4 ngày 2026-12-14. **P0 exit PASS (7/7)** trên PR #4, chờ review/CI/merge; P1–P7 chưa bắt đầu. Xem [MVP scope và gate](mvp-scope.md).
 - **Nguyên tắc:** hoàn thành luồng nghiệp vụ có test, không dựa trên % model/endpoint đã viết.
 
-Bảng P1–P3 dùng sizing cập nhật Task 4: engineering days (ED) cho một engineer, chưa gồm 25% dự phòng; không phải lịch cam kết. P0 và P4–P7 giữ tham chiếu ban đầu theo giả định hai backend .NET, một full-stack, QA và chuyên gia nghiệp vụ bán thời gian; không cộng trực tiếp hai hệ đơn vị. Cần owner xác nhận capacity và re-estimate mỗi gate.
+Bảng P1–P3 dùng sizing cập nhật Task 4: engineering days (ED) cho một engineer, chưa gồm 25% dự phòng; không phải lịch cam kết. P0 và P4–P7 giữ tham chiếu ban đầu theo giả định hai backend .NET, một full-stack, QA và chuyên gia nghiệp vụ bán thời gian; không cộng trực tiếp hai hệ đơn vị. Owner đã duyệt planning basis một engineer và re-estimate P1–P3; actual capacity/QA/UAT vẫn cần xác nhận khi lập kế hoạch thực thi, re-estimate mỗi gate.
 
 | Phase | Mục tiêu | Kết quả kiểm tra được | Thời lượng tham chiếu |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Bảng P1–P3 dùng sizing cập nhật Task 4: engineering days (ED) cho một
 5. Spike kỹ thuật đã chứng minh same-origin cookie/session/CSRF và `OPTIONS` transport; token clients không thuộc scope mặc định.
 6. Chốt MVP scope, non-goals, measurable acceptance, confidence và ước lượng mới.
 
-**Gate P0: BLOCKED — không bắt đầu P1/Task 5** cho tới khi owner sign-off scope, client/plugin/security/report, nguồn dữ liệu (greenfield hoặc source inventory), capacity và ước lượng. Baseline, 11 fixtures, spike 13/13 và ADR-0004 đã đạt ở mức P0. [G01–G07 và sign-off record](mvp-scope.md#7-p0-exit-gate--kết-quả-kiểm-tra) là checklist chính thức đề xuất; production auth/metadata/capture gaps thuộc P1 acceptance, không được coi là Verified.
+**Gate P0: PASS (7/7) — 2026-12-14.** Baseline, 11 fixtures, spike 13/13 và ADR-0004 đã đạt ở mức P0; owner sign-off scope/client/plugin, D-01 greenfield và sizing đã ghi nhận. [G01–G07 và sign-off record](mvp-scope.md#7-p0-exit-gate--kết-quả-kiểm-tra), [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609). Chỉ bắt đầu P1/Task 5 từ main sau review/CI/merge PR #4. Production auth/metadata/capture gaps thuộc P1 acceptance, không được coi là Verified.
 
 ## P1 — Nền tảng tối thiểu
 
@@ -60,7 +60,7 @@ Chi tiết ngoại lệ phải được capture và quản lý trong [parity mat
 
 ## P7 — Release gate
 
-- Migration dry-run và production-like rehearsal có reconciliation và báo cáo sai lệch.
+- Greenfield (D-01): schema migrations, backup/restore và production-readiness rehearsal bắt buộc. Nếu existing-source được đưa vào scope qua change request, thêm migration dry-run và production-like import rehearsal có reconciliation và báo cáo sai lệch.
 - Backup **và restore** được diễn tập; xử lý phát sinh sau cutover đã có quy trình.
 - Security/access checks, perf test trên workload đã đo, failure/retry/long-running jobs.
 - UAT theo từng vai trò; tài liệu vận hành, monitoring, incident response và cutover.
