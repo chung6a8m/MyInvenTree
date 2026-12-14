@@ -207,6 +207,8 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - [ ] **Step 4: Chạy lại tests**, kỳ vọng PASS; so expected JSON/status/error với upstream, rà soát không có invalid “Verified”.
 - [ ] **Step 5: Commit** adapter/tests/matrix.
 
+**Tiến độ Task 8 (15/12/2026):** Draft PR #8 bắt đầu từ Task 7 đã merge. Commit test-first `2b8078c` thêm capture harness, bootstrap HTTP test, Debug/Release CI. Adapter đầu tiên chỉ triển khai public GET /api/ đã có fixture P0; giữ capability trung thực, không đọc private settings hoặc DB. Interface metadata context đã định nghĩa; provider cụ thể/Part read/OPTIONS/auxiliary routes còn mở, cần review live capture trước implementation. [Task 8 capture và divergence](../../compatibility/task8-capture.md). Chưa xác nhận RED/GREEN, chưa nâng parity, chưa tick step.
+
 ## Task 9 — P1: React integration, reproducible dev env và CI
 
 **Files:**

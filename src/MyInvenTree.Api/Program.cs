@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using MyInvenTree.Infrastructure.Persistence;
 using MyInvenTree.Api.Security;
+using MyInvenTree.Api.Compatibility;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHealthChecks();
@@ -19,6 +20,7 @@ builder.Services.AddMyInvenTreeAuthentication();
 var app = builder.Build();
 app.UseMyInvenTreeSecurity();
 app.MapMyInvenTreeAuthentication();
+app.MapMyInvenTreeBootstrap();
 
 // Liveness checks the HTTP process only; future dependency checks belong to readiness.
 app.MapHealthChecks("/health/live", new HealthCheckOptions

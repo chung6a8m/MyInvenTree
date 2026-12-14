@@ -20,7 +20,7 @@ PIN = "0a803ef22a736a479439a73d4776ed26abb59924"
 REDACTED = "[REDACTED]"
 KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,79}$")
 SETTING = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
-SENSITIVE = re.compile(r"(password|secret|token|credential|cookie|authorization|apikey|privatekey|csrf)", re.I)
+SENSITIVE = re.compile(r"(password|secret|token|credential|cookie|authorization|apikey|privatekey|csrf|sessionid|sessionkey)", re.I)
 SAFE = {"", "P0 synthetic part", "P0 contract capture", "p0-admin", "p0-restricted",
         "Authentication credentials were not provided.",
         "You do not have permission to perform this action.", "Not found.",
@@ -93,11 +93,13 @@ def observe(core, case, client, role, method, route, body=None, *, expected=None
     response, _ = core.exchange(client, method, route, body)
     settings = route.startswith("/api/settings/")
     try:
-        payload = scrub(response.json(), settings=settings)
-        kind = "json"
+        raw = response.json()
     except ValueError:
         payload = REDACTED if response.content else None
         kind = "non-json" if response.content else "empty"
+    else:
+        payload = scrub(raw, settings=settings)
+        kind = "json"
     allow = response.headers.get("Allow", "")
     allowed = [x.strip() for x in allow.split(",") if x.strip()]
     require(all(x in {"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"} for x in allowed), case+"-allow")

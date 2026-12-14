@@ -1,0 +1,74 @@
+using MyInvenTree.Api.Security;
+
+namespace MyInvenTree.Api.Compatibility;
+
+public static class BootstrapEndpoints
+{
+    // Client protocol baseline, not a claim that all upstream APIs are implemented.
+    public const int ClientApiVersion = 570;
+
+    public static void MapMyInvenTreeBootstrap(this WebApplication app)
+    {
+        app.MapGet("/api/", ServerInfo)
+            .AllowAnonymous()
+            // This is a public projection even if a stale session cookie is present.
+            // Do not resolve the database or disclose privileged diagnostics here.
+            .WithMetadata(new SkipSessionAuthenticationMetadata());
+    }
+
+    private static IResult ServerInfo(HttpContext context, IConfiguration configuration, IHostEnvironment environment)
+    {
+        AuthTransport.NoStore(context);
+        context.Response.Headers.Vary = "Accept, origin, Accept-Language, Cookie";
+        if (!AuthTransport.IsAllowed(context))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+        var instance = configuration["Bootstrap:InstanceName"];
+        var version = typeof(BootstrapEndpoints).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        // Explicit allowlist: no generic configuration enumeration, connection
+        // string, host/environment variables, settings store or user identity.
+        // Only supported capabilities may be enabled. These flags deliberately
+        // differ from the isolated Django capture when a feature is absent.
+        return Results.Json(new
+        {
+            server = "MyInvenTree",
+            id = (string?)null,
+            version,
+            instance = string.IsNullOrWhiteSpace(instance) ? "MyInvenTree" : instance,
+            apiVersion = ClientApiVersion,
+            worker_running = false,
+            worker_count = 0,
+            worker_pending_tasks = 0,
+            plugins_enabled = false,
+            plugins_install_disabled = true,
+            email_configured = false,
+            debug_mode = environment.IsDevelopment(),
+            docker_mode = false,
+            default_locale = "en-us",
+            customize = new
+            {
+                // Pinned paths; the actual React/static asset hosting is Task 9.
+                logo = "/static/img/inventree.png",
+                splash = "/static/img/inventree_splash.jpg",
+                login_message = (string?)null,
+                navbar_message = (string?)null,
+                disable_theme_storage = false
+            },
+            active_plugins = false,
+            system_health = (bool?)null,
+            database = (string?)null,
+            platform = (string?)null,
+            installer = (string?)null,
+            target = (string?)null,
+            django_admin = (string?)null,
+            settings = new
+            {
+                sso_enabled = false,
+                sso_registration = false,
+                registration_enabled = false,
+                password_forgotten_enabled = false
+            },
+            system_state = new { cors_allow_all = false }
+        });
+    }
+}
