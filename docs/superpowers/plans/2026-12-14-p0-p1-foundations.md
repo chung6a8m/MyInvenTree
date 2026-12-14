@@ -178,6 +178,8 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - [ ] **Step 4: Chạy integration + unit + auth contract tests**, tất cả required cases PASS; kiểm chứng CSRF/session/HTTPS/permission trên implementation thật, không đánh dấu PASS từ spike hoặc test skip.
 - [ ] **Step 5: Commit** security và tests.
 
+**Task 7 — staged implementation (capture/test-first):** bổ sung workflow capture độc lập HTTP default và HTTPS cấu hình Secure/Lax qua TLS loopback; candidate-only, không đổi 11 fixtures P0. Thêm actor interfaces, current actor, exact-grant deny-by-default evaluator và unit tests; red HTTP contract test cho anonymous session lấy fixture reviewed, chạy trong PostgreSQL test host. Chưa wire auth handler, database session store hoặc endpoint trước khi capture được review; không đánh dấu checkbox hoàn thành, không promote parity. CI .NET contract test hiện phải fail nếu endpoint chưa tồn tại. Xem [Task 7 capture runbook](../../compatibility/task7-auth-capture.md).
+
 ## Task 8 — P1: Bootstrap, OPTIONS metadata và HTTP compatibility
 
 **Files:**

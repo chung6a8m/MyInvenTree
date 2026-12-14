@@ -5,6 +5,7 @@ on:
       - 'main'
       - 'p1/task-5-solution-host-test-harness'
       - 'p1/task-6-postgresql-durability'
+      - 'p1/task-7-auth-permissions'
     paths:
       - 'MyInvenTree.slnx'
       - 'global.json'
@@ -94,6 +95,14 @@ jobs:
         run: |
           dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~DatabaseMigrationTests' --logger 'trx;LogFileName=database.trx'
           if ($LASTEXITCODE -ne 0) { throw "PostgreSQL tests failed ($LASTEXITCODE)" }
+      - name: Test permission evaluator
+        run: |
+          dotnet test tests/Unit/MyInvenTree.UnitTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~PermissionEvaluatorTests' --logger 'trx;LogFileName=permissions.trx'
+          if ($LASTEXITCODE -ne 0) { throw "Permission tests failed ($LASTEXITCODE)" }
+      - name: Test captured authentication contracts
+        run: |
+          dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~AuthContractTests' --logger 'trx;LogFileName=auth.trx'
+          if ($LASTEXITCODE -ne 0) { throw "Authentication contract tests failed ($LASTEXITCODE)" }
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4

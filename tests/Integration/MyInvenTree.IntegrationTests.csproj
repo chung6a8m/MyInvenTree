@@ -20,4 +20,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/MyInvenTree.Api/MyInvenTree.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../Compatibility/Fixtures/boot-auth/auth-session-anonymous-01.json"
+          Link="Fixtures/boot-auth/auth-session-anonymous-01.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
