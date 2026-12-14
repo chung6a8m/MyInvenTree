@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MyInvenTree.Api/MyInvenTree.Api.csproj" />
+    <Project Path="src/MyInvenTree.Core/MyInvenTree.Core.csproj" />
+    <Project Path="src/MyInvenTree.Infrastructure/MyInvenTree.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Unit/MyInvenTree.UnitTests.csproj" />
+    <Project Path="tests/Integration/MyInvenTree.IntegrationTests.csproj" />
+    <Project Path="tests/Compatibility/MyInvenTree.CompatibilityTests.csproj" />
+  </Folder>
+</Solution>

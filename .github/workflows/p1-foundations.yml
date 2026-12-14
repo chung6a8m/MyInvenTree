@@ -1,0 +1,67 @@
+name: P1 .NET foundation
+on:
+  push:
+    branches:
+      - 'p1/task-5-solution-host-test-harness'
+    paths:
+      - 'MyInvenTree.slnx'
+      - 'global.json'
+      - 'src/**'
+      - 'tests/**/*.cs'
+      - 'tests/**/*.csproj'
+      - 'tests/Compatibility/Fixtures/**'
+      - '.github/workflows/p1-foundations.yml'
+  pull_request:
+    paths:
+      - 'MyInvenTree.slnx'
+      - 'global.json'
+      - 'src/**'
+      - 'tests/**/*.cs'
+      - 'tests/**/*.csproj'
+      - 'tests/Compatibility/Fixtures/**'
+      - '.github/workflows/p1-foundations.yml'
+  workflow_dispatch:
+    inputs:
+      BuildProfile:
+        description: .NET build configuration
+        type: choice
+        options:
+          - Debug
+          - Release
+        default: Release
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux-foundations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      BUILD_PROFILE: ${{ inputs.BuildProfile || 'Release' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build solution
+        run: |
+          dotnet build MyInvenTree.slnx --configuration $env:BUILD_PROFILE
+          if ($LASTEXITCODE -ne 0) { throw "Solution build failed ($LASTEXITCODE)" }
+      - name: Test HTTP liveness contract
+        run: |
+          dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter HealthEndpoint_ReturnsOk --logger 'trx;LogFileName=health.trx'
+          if ($LASTEXITCODE -ne 0) { throw "Liveness test failed ($LASTEXITCODE)" }
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p1-foundations-test-results
+          path: tests/**/TestResults/*.trx
+          if-no-files-found: warn
