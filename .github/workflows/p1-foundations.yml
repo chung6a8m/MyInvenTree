@@ -4,9 +4,12 @@ on:
     branches:
       - 'main'
       - 'p1/task-5-solution-host-test-harness'
+      - 'p1/task-6-postgresql-durability'
     paths:
       - 'MyInvenTree.slnx'
       - 'global.json'
+      - 'compose.yaml'
+      - '.config/dotnet-tools.json'
       - 'src/**'
       - 'tests/**/*.cs'
       - 'tests/**/*.csproj'
@@ -16,6 +19,8 @@ on:
     paths:
       - 'MyInvenTree.slnx'
       - 'global.json'
+      - 'compose.yaml'
+      - '.config/dotnet-tools.json'
       - 'src/**'
       - 'tests/**/*.cs'
       - 'tests/**/*.csproj'
@@ -64,6 +69,10 @@ jobs:
         run: |
           dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~HealthEndpointTests' --logger 'trx;LogFileName=health.trx'
           if ($LASTEXITCODE -ne 0) { throw "Liveness tests failed ($LASTEXITCODE)" }
+      - name: Test PostgreSQL migrations and backup/restore
+        run: |
+          dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~DatabaseMigrationTests' --logger 'trx;LogFileName=database.trx'
+          if ($LASTEXITCODE -ne 0) { throw "PostgreSQL tests failed ($LASTEXITCODE)" }
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
