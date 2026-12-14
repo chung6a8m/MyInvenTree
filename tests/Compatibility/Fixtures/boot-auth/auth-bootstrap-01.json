@@ -1,0 +1,73 @@
+{
+  "case_id": "auth-bootstrap-01",
+  "upstream": {
+    "tag": "1.7.6",
+    "sha": "0a803ef22a736a479439a73d4776ed26abb59924"
+  },
+  "source": "github-actions-49237968573",
+  "role": "anonymous",
+  "captured_at": "2026-12-14T07:48:21.262+00:00",
+  "preconditions": "clean isolated SQLite; English locale; no worker; synthetic data",
+  "request": {
+    "method": "GET",
+    "url": "/api/",
+    "headers": {
+      "accept": "application/json",
+      "accept-language": "en"
+    },
+    "body": null
+  },
+  "expected": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "vary": "Accept, origin, Accept-Language, Cookie",
+      "allow": "GET, HEAD, OPTIONS"
+    },
+    "body": {
+      "server": "InvenTree",
+      "id": null,
+      "version": "1.7.6",
+      "instance": "InvenTree",
+      "apiVersion": 570,
+      "worker_running": false,
+      "worker_count": 1,
+      "worker_pending_tasks": 2,
+      "plugins_enabled": false,
+      "plugins_install_disabled": true,
+      "email_configured": false,
+      "debug_mode": true,
+      "docker_mode": false,
+      "default_locale": "en-us",
+      "customize": {
+        "logo": "/static/img/inventree.png",
+        "splash": "/static/img/inventree_splash.jpg",
+        "login_message": null,
+        "navbar_message": null,
+        "disable_theme_storage": false
+      },
+      "active_plugins": false,
+      "system_health": null,
+      "database": null,
+      "platform": null,
+      "installer": null,
+      "target": null,
+      "django_admin": null,
+      "settings": {
+        "sso_enabled": false,
+        "sso_registration": false,
+        "registration_enabled": false,
+        "password_forgotten_enabled": true
+      },
+      "system_state": {
+        "cors_allow_all": true
+      }
+    }
+  },
+  "domain_assertions": [],
+  "review": {
+    "status": "Captured",
+    "reviewer": "ChatGPT (automated repository review)",
+    "notes": "Compared candidate from artifact 16728442127 with run 49237968573/job 151477311673 confirming clean pinned source and actual loopback response. Retained full candidate body and allowlisted headers; no personal data or credentials. worker_pending_tasks and runtime settings are environment-dependent; preserve observed value; do not treat as universal constants. No browser E2E or .NET parity claimed."
+  }
+}

@@ -1,0 +1,814 @@
+{
+  "case_id": "auth-roles-01",
+  "upstream": {
+    "tag": "1.7.6",
+    "sha": "0a803ef22a736a479439a73d4776ed26abb59924"
+  },
+  "source": "github-actions-49244682946",
+  "captured_at": "2026-12-14T08:32:54.253+00:00",
+  "role": "superuser",
+  "preconditions": "synthetic account with a server-side Django session seeded in isolated database (not a successful HTTP login)",
+  "request": {
+    "method": "GET",
+    "url": "/api/user/me/roles/",
+    "headers": {
+      "accept": "application/json",
+      "accept-language": "en",
+      "x-csrftoken": "[REDACTED]",
+      "cookie": "[REDACTED]"
+    },
+    "body": null
+  },
+  "expected": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "vary": "Accept, origin, Accept-Language, Cookie",
+      "allow": "GET, HEAD, OPTIONS"
+    },
+    "body": {
+      "user": 1,
+      "username": "p0-admin",
+      "roles": {
+        "admin": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "part_category": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "part": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "pricing": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "bom": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "stock_location": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "stock": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "build": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "purchase_order": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "sales_order": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "return_order": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ],
+        "transfer_order": [
+          "view",
+          "add",
+          "change",
+          "delete"
+        ]
+      },
+      "permissions": {
+        "emailaddress": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "emailconfirmation": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "logentry": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "auditlogentry": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "group": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "permission": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "user": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "build": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "builditem": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "buildline": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "attachment": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "barcodescanresult": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "customunit": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "dataoutput": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "emailmessage": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "emailthread": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "inventreecustomuserstatemodel": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "inventreesetting": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "inventreeusersetting": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "newsfeedentry": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "note": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "notesimage": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "notificationentry": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "notificationmessage": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "parameter": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "parametertemplate": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "projectcode": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "selectionlist": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "selectionlistentry": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "webhookendpoint": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "webhookmessage": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "address": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "company": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "contact": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "manufacturerpart": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "supplierpart": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "supplierpricebreak": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "contenttype": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "mailbox": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "message": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "messageattachment": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "failure": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "ormq": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "schedule": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "success": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "task": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "error": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "exchangebackend": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "rate": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "flagstate": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "dataimportcolumnmap": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "dataimportrow": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "dataimportsession": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "machineconfig": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "machinesetting": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "authenticator": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "accesstoken": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "application": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "devicegrant": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "grant": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "idtoken": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "refreshtoken": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "purchaseorder": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "purchaseorderextraline": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "purchaseorderlineitem": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "returnorder": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "returnorderextraline": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "returnorderlineitem": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "salesorder": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "salesorderallocation": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "salesorderextraline": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "salesorderlineitem": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "salesordershipment": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "transferorder": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "transferorderallocation": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "transferorderlineitem": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "staticdevice": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "statictoken": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "totpdevice": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "bomitem": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "bomitemsubstitute": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "part": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "partcategory": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "partcategoryparametertemplate": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "partcategorystar": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "partrelated": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "partstar": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "partstocktake": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "parttesttemplate": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "pluginconfig": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "pluginsetting": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "pluginusersetting": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "partinternalpricebreak": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "partpricing": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "partsellpricebreak": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "labeltemplate": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "reportasset": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "reportsnippet": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "reporttemplate": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "scimconfiguration": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "session": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "socialaccount": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "socialapp": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "socialtoken": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "stockitem": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "stockitemtestresult": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "stocklocation": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "stocklocationtype": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "tag": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "taggeditem": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "apitoken": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "owner": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "ruleset": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "tipresult": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "userprofile": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ],
+        "usersession": [
+          "add",
+          "change",
+          "delete",
+          "view"
+        ]
+      },
+      "is_staff": true,
+      "is_superuser": true
+    }
+  },
+  "domain_assertions": [],
+  "review": {
+    "status": "Captured",
+    "reviewer": "ChatGPT (automated repository review)",
+    "notes": "Reviewed exact candidate from run 49244682946/job 151499547739/artifact 16731317966; HTTP GET roles 200, synthetic superuser with seeded session, 12 role keys and 116 permission-model keys; all permission values are arrays of add/change/delete/view, including accesstoken, idtoken and refreshtoken. Those names are permission model identifiers, not secrets. No actual personal data or credential values; CSRF and Cookie redacted. No successful login or .NET parity claimed."
+  }
+}

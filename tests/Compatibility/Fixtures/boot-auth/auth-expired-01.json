@@ -1,0 +1,55 @@
+{
+  "case_id": "auth-expired-01",
+  "upstream": {
+    "tag": "1.7.6",
+    "sha": "0a803ef22a736a479439a73d4776ed26abb59924"
+  },
+  "source": "github-actions-49243609669",
+  "captured_at": "2026-12-14T08:26:30.942+00:00",
+  "role": "revoked-session",
+  "preconditions": "synthetic account with a server-side Django session seeded in isolated database (not a successful HTTP login); prior cookie replayed after logout; revocation rather than wall-clock expiry",
+  "request": {
+    "method": "GET",
+    "url": "/api/auth/v1/auth/session",
+    "headers": {
+      "accept": "application/json",
+      "accept-language": "en",
+      "x-csrftoken": "[REDACTED]",
+      "cookie": "[REDACTED]"
+    },
+    "body": null
+  },
+  "expected": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "max-age=0, no-cache, no-store, must-revalidate, private",
+      "vary": "origin, Cookie, Accept-Language",
+      "set-cookie": "[REDACTED]"
+    },
+    "body": {
+      "status": 401,
+      "data": {
+        "flows": [
+          {
+            "id": "login"
+          },
+          {
+            "id": "mfa_login_webauthn"
+          }
+        ]
+      },
+      "meta": {
+        "is_authenticated": false
+      }
+    }
+  },
+  "domain_assertions": [
+    "Revoked session is not authenticated"
+  ],
+  "review": {
+    "status": "Captured",
+    "reviewer": "ChatGPT (automated repository review)",
+    "notes": "Reviewed exact candidate from run 49243609669/job 151495884045/artifact 16730546931; verified pinned SHA, live HTTP outcome and recursively inspected credential-shaped fields, URLs, opaque strings and synthetic identities. All retained cookie/CSRF values are redacted; cookie attributes not retained. GET after actual DELETE with prior session cookie returned 401 and is_authenticated false. Revoked session, not wall-clock expiry. No .NET parity or successful HTTP login claimed."
+  }
+}

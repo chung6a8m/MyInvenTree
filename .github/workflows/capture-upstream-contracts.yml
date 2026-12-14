@@ -1,0 +1,148 @@
+name: Capture upstream contracts
+on:
+  pull_request:
+    paths:
+      - 'scripts/capture-p0-http.py'
+      - 'scripts/capture-p0-dependent.py'
+      - 'tests/scripts/test_capture_p0_http.py'
+      - 'scripts/import-contract-har.mjs'
+      - 'scripts/verify-contract-fixtures.mjs'
+      - '.github/workflows/capture-upstream-contracts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      INVENTREE_DB_ENGINE: sqlite3
+      INVENTREE_SITE_URL: http://127.0.0.1:8000
+      INVENTREE_DEBUG: 'true'
+      INVENTREE_LOG_LEVEL: WARNING
+      INVENTREE_PLUGINS_ENABLED: 'false'
+      UV_SYSTEM_PYTHON: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Configure runner-local data paths
+        run: |
+          echo "INVENTREE_DB_NAME=$RUNNER_TEMP/p0.sqlite3" >> "$GITHUB_ENV"
+          echo "INVENTREE_MEDIA_ROOT=$RUNNER_TEMP/p0-media" >> "$GITHUB_ENV"
+          echo "INVENTREE_STATIC_ROOT=$RUNNER_TEMP/p0-static" >> "$GITHUB_ENV"
+          echo "INVENTREE_BACKUP_DIR=$RUNNER_TEMP/p0-backup" >> "$GITHUB_ENV"
+      - name: Checkout and verify exact upstream
+        run: |
+          mkdir -p .upstream
+          git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
+          bash scripts/verify-upstream.sh
+      - name: Install upstream prerequisites
+        working-directory: .upstream/inventree
+        env:
+          SETUP_INITIALIZING: '1'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gettext poppler-utils libpango-1.0-0 libpangoft2-1.0-0 libjpeg-dev webp
+          pip install --only-binary :all: --require-hashes -U -r contrib/dev_reqs/requirements.txt
+          invoke install --dev
+          invoke update --skip-backup --skip-static --no-frontend
+      - name: Test capture diagnostic helpers
+        run: python -m unittest discover -s tests/scripts -p 'test_capture_p0_http.py'
+      - name: Initialize upstream MFA setting before creating sessions
+        working-directory: .upstream/inventree/src/backend/InvenTree
+        run: |
+          # In 1.7.6, lazy creation of LOGIN_ENFORCE_MFA calls the after_save
+          # hook that ends all tracked sessions, even at its default value.
+          # Materialize the pinned default on the fresh DB before ANY login.
+          # Never override the value, disable MFA or edit upstream source.
+          python manage.py shell -c 'from common.models import InvenTreeSetting as S; from allauth.usersessions.models import UserSession; key="LOGIN_ENFORCE_MFA"; assert not UserSession.objects.exists(), "Initialize before login"; present=S.objects.filter(key=key).exists(); default=S.get_setting_default(key); obj=S.get_setting_object(key,create=True,cache=False); assert obj is not None and S.objects.filter(key=key).exists(), "MFA setting not persisted"; assert S.get_setting(key,create=False,cache=False) is default, "Unexpected MFA setting value"; print("MFA setting existed before initialization:",present,"; pinned default preserved:",True)'
+      - name: Seed synthetic isolated database
+        id: seed
+        working-directory: .upstream/inventree/src/backend/InvenTree
+        run: |
+          P0_CAPTURE_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          echo "::add-mask::$P0_CAPTURE_PASSWORD"
+          echo "P0_CAPTURE_PASSWORD=$P0_CAPTURE_PASSWORD" >> "$GITHUB_ENV"
+          export P0_CAPTURE_PASSWORD
+          python manage.py shell -c 'import os; from django.contrib.auth import get_user_model; from allauth.account.models import EmailAddress; from users.models import UserProfile; from part.models import Part; u=get_user_model(); p=os.environ["P0_CAPTURE_PASSWORD"]; a=u.objects.create_superuser("p0-admin","p0-admin@example.invalid",p); l=u.objects.create_user("p0-restricted","p0-restricted@example.invalid",p); UserProfile.objects.get_or_create(user=a); UserProfile.objects.get_or_create(user=l); EmailAddress.objects.create(user=a,email=a.email,verified=True,primary=True); EmailAddress.objects.create(user=l,email=l.email,verified=True,primary=True); part=Part.objects.create(name="P0 synthetic part",description="P0 contract capture"); open(os.path.join(os.environ["RUNNER_TEMP"],"p0-part-id"),"w").write(str(part.pk))'
+          echo "P0_CAPTURE_PART_ID=$(cat "$RUNNER_TEMP/p0-part-id")" >> "$GITHUB_ENV"
+          # Independent authenticated state for cases that do not test login.
+          umask 077
+          python manage.py shell -c 'import json,os; from importlib import import_module; from django.conf import settings; from django.contrib.auth import get_user_model, SESSION_KEY, BACKEND_SESSION_KEY, HASH_SESSION_KEY; Store=import_module(settings.SESSION_ENGINE).SessionStore; result={"cookie_name":settings.SESSION_COOKIE_NAME}; exec("for role,name in [(\"admin\",\"p0-admin\"),(\"restricted\",\"p0-restricted\")]:\n u=get_user_model().objects.get(username=name)\n s=Store()\n s[SESSION_KEY]=str(u.pk)\n s[BACKEND_SESSION_KEY]=\"django.contrib.auth.backends.ModelBackend\"\n s[HASH_SESSION_KEY]=u.get_session_auth_hash()\n s.create()\n result[role]=s.session_key"); open(os.path.join(os.environ["RUNNER_TEMP"],"p0-sessions.json"),"w").write(json.dumps(result))'
+      - name: Run real server and capture wire responses
+        run: |
+          bash scripts/verify-upstream.sh
+          test -z "$(git -C .upstream/inventree status --porcelain)"
+          (
+            cd .upstream/inventree/src/backend/InvenTree
+            exec python manage.py runserver 127.0.0.1:8000 --noreload
+          ) > "$RUNNER_TEMP/p0-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f "$RUNNER_TEMP/p0-sessions.json"' EXIT
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8000/api/ >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+          status=0
+          python scripts/capture-p0-http.py || status=$?
+          if [ "$status" != 0 ]; then
+            # Server log stays private. Print only syntactically restricted stack locations and exception classes.
+            python - <<'PY'
+          import os, re
+          from pathlib import Path
+          text = (Path(os.environ["RUNNER_TEMP"]) / "p0-server.log").read_text(errors="replace")
+          for path, line, func in re.findall(r'File "([^"\n]+)", line (\d+), in ([A-Za-z_][A-Za-z0-9_<>]{0,79})', text)[-20:]:
+              name = Path(path).name
+              if re.fullmatch(r'[A-Za-z0-9_.-]{1,100}', name):
+                  print(f"Upstream stack: {name}:{line} in {func}")
+          for kind in re.findall(r'(?m)^([A-Za-z_][A-Za-z0-9_.]{0,100}(?:Error|Exception)):', text)[-5:]:
+              print("Upstream exception class:", kind)
+          PY
+          fi
+          exit "$status"
+      - name: Capture real dependent OPTIONS using upstream test label drivers
+        if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
+        env:
+          TESTING: '1'
+          INVENTREE_PLUGINS_ENABLED: 'true'
+          INVENTREE_SITE_URL: http://127.0.0.1:8001
+          DJANGO_SETTINGS_MODULE: InvenTree.settings
+        run: |
+          export PYTHONPATH="$GITHUB_WORKSPACE/.upstream/inventree/src/backend/InvenTree"
+          (
+            cd .upstream/inventree/src/backend/InvenTree
+            exec python "$GITHUB_WORKSPACE/scripts/capture-p0-dependent.py" serve
+          ) > "$RUNNER_TEMP/p0-dependent-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f "$RUNNER_TEMP/p0-sessions.json" "$RUNNER_TEMP/p0-dependent.json"' EXIT
+          ready=0
+          for attempt in $(seq 1 60); do
+            if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8001/api/ >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          if [ "$ready" != 1 ]; then
+            echo "Dependent oracle did not start; no raw server logs printed."
+            exit 1
+          fi
+          python scripts/capture-p0-dependent.py capture
+      - name: Upload scrubbed review candidates only
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-contract-review-candidates
+          path: .upstream/contract-candidates/
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 3

@@ -1,0 +1,325 @@
+{
+  "case_id": "part-form-dependent-01",
+  "upstream": {
+    "tag": "1.7.6",
+    "sha": "0a803ef22a736a479439a73d4776ed26abb59924"
+  },
+  "source": "github-actions-49245135824",
+  "captured_at": "2026-12-14T08:35:16.296+00:00",
+  "role": "superuser",
+  "preconditions": "Separate pinned upstream TESTING-mode HTTP instance; upstream test label printer driver; two synthetic machines with LABEL defaults 12 and 24; existing synthetic Part; server-side seeded superuser; no actual printing",
+  "request": {
+    "method": "OPTIONS",
+    "url": "/api/label/print/",
+    "headers": {
+      "accept": "application/json",
+      "accept-language": "en",
+      "x-csrftoken": "[REDACTED]",
+      "cookie": "[REDACTED]",
+      "content-type": "application/json"
+    },
+    "body": {
+      "plugin": "inventreelabelmachine",
+      "template": 1,
+      "items": [
+        1
+      ],
+      "machine": "00000000-0000-4000-8000-000000000002"
+    }
+  },
+  "expected": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "vary": "Accept, origin, Accept-Language, Cookie",
+      "allow": "POST, OPTIONS"
+    },
+    "body": {
+      "name": "Label Print",
+      "description": "API endpoint for printing labels.",
+      "renders": [
+        "application/json",
+        "text/html"
+      ],
+      "parses": [
+        "application/json",
+        "application/x-www-form-urlencoded",
+        "multipart/form-data"
+      ],
+      "actions": {
+        "POST": {
+          "template": {
+            "type": "related field",
+            "required": true,
+            "read_only": false,
+            "label": "Template",
+            "help_text": "Select label template",
+            "model": "labeltemplate",
+            "api_url": "/api/label/template/",
+            "pk_field": "pk",
+            "allow_null": false
+          },
+          "plugin": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Printing Plugin",
+            "help_text": "Select plugin to use for label printing",
+            "model": "pluginconfig",
+            "api_url": "/api/plugins/",
+            "pk_field": "key",
+            "allow_null": false
+          },
+          "items": {
+            "type": "list",
+            "required": true,
+            "read_only": false,
+            "label": "Items",
+            "help_text": "List of item primary keys to include in the report",
+            "child": {
+              "type": "integer",
+              "required": true,
+              "read_only": false,
+              "allow_null": false
+            },
+            "allow_null": false
+          },
+          "machine": {
+            "type": "choice",
+            "required": true,
+            "read_only": false,
+            "label": "Machine",
+            "choices": [
+              {
+                "value": "00000000-0000-4000-8000-000000000001",
+                "display_name": "P0 test label A"
+              },
+              {
+                "value": "00000000-0000-4000-8000-000000000002",
+                "display_name": "P0 test label B"
+              }
+            ],
+            "default": "00000000-0000-4000-8000-000000000001",
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "driver_options": {
+            "type": "dependent field",
+            "required": false,
+            "read_only": false,
+            "label": "Options",
+            "child": {
+              "type": "nested object",
+              "required": true,
+              "read_only": false,
+              "children": {
+                "copies": {
+                  "type": "integer",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Copies",
+                  "help_text": "Number of copies to print for each label",
+                  "default": 1,
+                  "allow_null": false
+                },
+                "label": {
+                  "type": "choice",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Label Media",
+                  "help_text": "Select label media type",
+                  "choices": [
+                    {
+                      "value": "12",
+                      "display_name": "12mm"
+                    },
+                    {
+                      "value": "18",
+                      "display_name": "18mm"
+                    },
+                    {
+                      "value": "24",
+                      "display_name": "24mm"
+                    }
+                  ],
+                  "default": "24",
+                  "allow_blank": false,
+                  "allow_null": false
+                }
+              },
+              "allow_null": false
+            },
+            "default": {},
+            "depends_on": [
+              "machine"
+            ],
+            "allow_null": false
+          }
+        }
+      }
+    }
+  },
+  "domain_assertions": [
+    "Changing machine A to machine B changes driver_options child label default from 12 to 24",
+    "Both OPTIONS requests returned 200; no print POST sent"
+  ],
+  "review": {
+    "status": "Captured",
+    "reviewer": "ChatGPT (automated repository review)",
+    "notes": "Reviewed exact paired candidate from run 49245135824/job 151501043495/artifact 16730764599. Both actual OPTIONS requests returned 200 from pinned upstream TESTING-mode instance; same plugin/template/items and synthetic machine IDs A/B, child label default 12 then 24. Preserved both entire exchanges including comparison. No print POST, no hardware, no real user data, cookie/CSRF values redacted. Representative generic dependent metadata contract from Part label dialog, not Part create/edit server-side dependency and not a commitment to deliver label printing in P1."
+  },
+  "comparison": {
+    "captured_at": "2026-12-14T08:35:16.077+00:00",
+    "request": {
+      "method": "OPTIONS",
+      "url": "/api/label/print/",
+      "headers": {
+        "accept": "application/json",
+        "accept-language": "en",
+        "x-csrftoken": "[REDACTED]",
+        "cookie": "[REDACTED]",
+        "content-type": "application/json"
+      },
+      "body": {
+        "plugin": "inventreelabelmachine",
+        "template": 1,
+        "items": [
+          1
+        ],
+        "machine": "00000000-0000-4000-8000-000000000001"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "vary": "Accept, origin, Accept-Language, Cookie",
+        "allow": "POST, OPTIONS"
+      },
+      "body": {
+        "name": "Label Print",
+        "description": "API endpoint for printing labels.",
+        "renders": [
+          "application/json",
+          "text/html"
+        ],
+        "parses": [
+          "application/json",
+          "application/x-www-form-urlencoded",
+          "multipart/form-data"
+        ],
+        "actions": {
+          "POST": {
+            "template": {
+              "type": "related field",
+              "required": true,
+              "read_only": false,
+              "label": "Template",
+              "help_text": "Select label template",
+              "model": "labeltemplate",
+              "api_url": "/api/label/template/",
+              "pk_field": "pk",
+              "allow_null": false
+            },
+            "plugin": {
+              "type": "related field",
+              "required": false,
+              "read_only": false,
+              "label": "Printing Plugin",
+              "help_text": "Select plugin to use for label printing",
+              "model": "pluginconfig",
+              "api_url": "/api/plugins/",
+              "pk_field": "key",
+              "allow_null": false
+            },
+            "items": {
+              "type": "list",
+              "required": true,
+              "read_only": false,
+              "label": "Items",
+              "help_text": "List of item primary keys to include in the report",
+              "child": {
+                "type": "integer",
+                "required": true,
+                "read_only": false,
+                "allow_null": false
+              },
+              "allow_null": false
+            },
+            "machine": {
+              "type": "choice",
+              "required": true,
+              "read_only": false,
+              "label": "Machine",
+              "choices": [
+                {
+                  "value": "00000000-0000-4000-8000-000000000001",
+                  "display_name": "P0 test label A"
+                },
+                {
+                  "value": "00000000-0000-4000-8000-000000000002",
+                  "display_name": "P0 test label B"
+                }
+              ],
+              "default": "00000000-0000-4000-8000-000000000001",
+              "allow_blank": false,
+              "allow_null": false
+            },
+            "driver_options": {
+              "type": "dependent field",
+              "required": false,
+              "read_only": false,
+              "label": "Options",
+              "child": {
+                "type": "nested object",
+                "required": true,
+                "read_only": false,
+                "children": {
+                  "copies": {
+                    "type": "integer",
+                    "required": false,
+                    "read_only": false,
+                    "label": "Copies",
+                    "help_text": "Number of copies to print for each label",
+                    "default": 1,
+                    "allow_null": false
+                  },
+                  "label": {
+                    "type": "choice",
+                    "required": false,
+                    "read_only": false,
+                    "label": "Label Media",
+                    "help_text": "Select label media type",
+                    "choices": [
+                      {
+                        "value": "12",
+                        "display_name": "12mm"
+                      },
+                      {
+                        "value": "18",
+                        "display_name": "18mm"
+                      },
+                      {
+                        "value": "24",
+                        "display_name": "24mm"
+                      }
+                    ],
+                    "default": "12",
+                    "allow_blank": false,
+                    "allow_null": false
+                  }
+                },
+                "allow_null": false
+              },
+              "default": {},
+              "depends_on": [
+                "machine"
+              ],
+              "allow_null": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

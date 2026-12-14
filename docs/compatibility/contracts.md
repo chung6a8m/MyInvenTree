@@ -1,7 +1,7 @@
 # Quy ước contract và mức tương thích InvenTree API
 
 - **Baseline tham chiếu:** [1.7.6 / pinned SHA](../../UPSTREAM.md)
-- **Trạng thái:** protocol kiểm kê và kiểm thử **được đề xuất**, chưa thu thập fixtures hay chạy đối chiếu.
+- **Trạng thái:** 11/11 case P0 đã thu thập fixture upstream thực và review; chưa chạy đối chiếu .NET. Xem [fixture inventory](../../tests/Compatibility/Fixtures/README.md).
 - **Phạm vi:** endpoint/features mà React baseline và client được duyệt sử dụng; không mặc định toàn bộ upstream API.
 
 ## 1. Định nghĩa

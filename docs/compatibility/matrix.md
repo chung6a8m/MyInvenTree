@@ -2,7 +2,7 @@
 
 - **Baseline:** [InvenTree 1.7.6](../../UPSTREAM.md)
 - **Snapshot:** 2026-12-14
-- **Tình trạng:** **chưa khảo sát chi tiết**; mọi workflow trong phạm vi đang ở `Not assessed`; riêng plugin/Django admin được đánh dấu `Out of scope`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
+- **Tình trạng:** đã audit một phần source và lập danh mục P0; 11/11 endpoint cases đã live capture và review. Mọi workflow trong phạm vi vẫn ở `Not assessed`; riêng plugin/Django admin được đánh dấu `Out of scope`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
 
 ## Workflow parity
 
@@ -28,11 +28,20 @@ P0 phải ghi **đường dẫn thực tế** từ API/router/frontend baseline,
 
 | Case ID | Method + path | Client / use case | Role / precondition | Fixture path | Test path | Divergence / decision | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `auth-bootstrap-01` | **Chưa capture** | React bootstrap | Chưa biết | — | — | — | Not assessed |
-| `part-form-options-01` | **Chưa capture** | Create Part form | Chưa biết | — | — | — | Not assessed |
+| `auth-bootstrap-01` | GET `/api/` (source audit) | React bootstrap | Anonymous | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-bootstrap-01.json) | — | [Run 49237968573](https://github.com/chung6a8m/MyInvenTree/actions/runs/49237968573) | Captured |
+| `auth-session-anonymous-01` | GET `/api/auth/v1/auth/session` (source audit) | Anonymous session | Anonymous | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-session-anonymous-01.json) | — | [Run 49237968573](https://github.com/chung6a8m/MyInvenTree/actions/runs/49237968573) | Captured |
+| `auth-login-01` | POST `/api/auth/v1/auth/login` | Login | Synthetic valid user + profile + CSRF | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-login-01.json) | — | 200; password auth; [Run 49245352637](https://github.com/chung6a8m/MyInvenTree/actions/runs/49245352637) | Captured |
+| `auth-session-01` | GET `/api/auth/v1/auth/session` | Session | Authenticated | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-session-01.json) | — | 200 after successful HTTP login; password method; [Run 49245352637](https://github.com/chung6a8m/MyInvenTree/actions/runs/49245352637) | Captured |
+| `auth-roles-01` | GET `/api/user/me/roles/` | Roles | Authenticated seeded superuser | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-roles-01.json) | — | 200; 12 roles and 116 permission-model keys; [Run 49244682946](https://github.com/chung6a8m/MyInvenTree/actions/runs/49244682946) | Captured |
+| `auth-logout-01` | DELETE `/api/auth/v1/auth/session` | Logout | Active session | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-logout-01.json) | — | 401; anonymous after logout; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
+| `auth-expired-01` | GET `/api/auth/v1/auth/session` | Expired/revoked session | Expired session | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-expired-01.json) | — | 401; prior session revoked; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
+| `part-form-options-01` | OPTIONS `/api/part/` | Create Part form | Part add role | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-options-01.json) | — | 200; POST/PUT/GET metadata; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
+| `part-form-edit-options-01` | OPTIONS `/api/part/1/` | Edit Part | Existing synthetic Part | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-edit-options-01.json) | — | 200; PUT/GET metadata; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
+| `part-form-dependent-01` | OPTIONS `/api/label/print/` | Representative server-dependent metadata in Part label form, not Part create/edit | Two upstream test machines; changed selection; no actual print | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-dependent-01.json) | — | Both 200; label default 12 → 24; [Run 49245135824](https://github.com/chung6a8m/MyInvenTree/actions/runs/49245135824); no P1 label scope expansion | Captured |
+| `part-form-permission-01` | OPTIONS `/api/part/` | Restricted Part form | Restricted role | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-permission-01.json) | — | 403; restricted role; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
 | `stock-transfer-01` | **Chưa capture** | Transfer Stock | Chưa biết | — | — | — | Not assessed |
 
-Các dòng trên chỉ là **placeholder audit**, không phải test fixtures đã xác minh.
+11/11 case P0 `Captured` có fixture upstream chạy thật, từ nhiều lần capture cách ly. Login/session được capture theo luồng login HTTP thành công; roles, logout/revocation và Part OPTIONS còn lại có precondition seeded Django session theo từng fixture. Part detail 200 có chứng cứ Run 49243609669; Run 49245352637 sau login thật lại trả 401 ở Part detail. [Run 49253933389](https://github.com/chung6a8m/MyInvenTree/actions/runs/49253933389) xác định session row bị xóa trong collection OPTIONS; login thật lần hai và React bootstrap/OPTIONS đều 200. Source audit chỉ ra lazy initialization của LOGIN_ENFORCE_MFA gọi hook kết thúc UserSession; harness khởi tạo đúng default trước khi có session. [Run 49259734249](https://github.com/chung6a8m/MyInvenTree/actions/runs/49259734249) xác nhận full live capture PASS (11/11 candidate IDs; cùng session login thật đi qua roles, Part collection/detail OPTIONS và React bootstrap đều 200; logout/revocation 401 đúng contract). [Run 49259734149](https://github.com/chung6a8m/MyInvenTree/actions/runs/49259734149) xác nhận strict gate 11/11, pending 0, 19/19 JS tests. 4/4 Python tests trong live workflow PASS. Giữ nguyên các fixture gốc và provenance từng case. Part create/edit có dependency category/default_location ở client; representative server-dependent OPTIONS lấy từ Part label form. Xem [case inventory, capture và validator](../../tests/Compatibility/Fixtures/README.md). Chưa có .NET parity hay browser E2E; workflow vẫn `Not assessed`. Strict fixture validation được theo dõi riêng trong CI.
 
 ## Trạng thái chuẩn
 
