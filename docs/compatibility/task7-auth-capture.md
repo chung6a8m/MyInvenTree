@@ -1,7 +1,7 @@
 # Task 7 — Authentication capture gate (draft)
 
 **Baseline:** InvenTree 1.7.6 @ `0a803ef22a736a479439a73d4776ed26abb59924`.
-**Status:** captured evidence reviewed; HTTP adapter implementation under review; no parity claim.
+**Status:** Task 7 backend implementation and all three review rounds verified by CI; owner directed integration of PR #7 into main. P1 acceptance/parity remains open.
 
 ## Scope and provenance
 
@@ -81,8 +81,9 @@ The P1 Debug/Release CI runs this test as a normal mandatory test (no skips
 or ignored failures). Unit tests cover exact permission grants and anonymous,
 unknown, malformed and object-scope denials. Full login, expiry, CSRF, durability and role HTTP tests have since been added; see the current adapter CI.
 
-Do not merge the draft while capture, implementation and security tests are
-incomplete. Do not mark WF-01 or endpoint fixtures Verified from this stage.
+The original draft hold applied while implementation/security CI was incomplete.
+The final integration decision and remaining acceptance work are recorded below.
+Do not mark WF-01 or endpoint fixtures Verified from this stage.
 
 
 ## Reviewed capture and adapter decisions
@@ -143,8 +144,8 @@ The new HTTP adapter is wired after the capture gate, with the following
 
 Store persistence CI [49340394177](https://github.com/chung6a8m/MyInvenTree/actions/runs/49340394177)
 passed Debug and Release; HTTP RED remained until the adapter commit.
-Do not mark the P1 gate Verified, merge, or begin Task 8 based solely on
-these implementation changes.
+Do not mark the P1 gate Verified based solely on these implementation changes.
+See the final integration decision below; no Task 8 implementation is included.
 
 The fourth stage also tests the production permission policy against test-only
 collection/object endpoints (401, 403 and allowed 204). No fake business route
@@ -171,7 +172,28 @@ Round 2 verified at 7116e6b: [49347070811](https://github.com/chung6a8m/MyInvenT
 
 ## PR #7 review round 3
 
-- Authenticated login conflict: pinned django-allauth 65.19.6 [LoginView](https://github.com/pennersr/django-allauth/blob/65.19.6/allauth/headless/account/views.py#L133-L145) returns [ConflictResponse](https://github.com/pennersr/django-allauth/blob/65.19.6/allauth/headless/base/response.py#L153-L155) for an authenticated browser; pinned [React auth.tsx](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend/src/functions/auth.tsx#L108-L140) handles 409 by logging out. The old adapter silently rotated a live authenticated session to another account (or the same account), which could change the actor in other tabs. Now a well-formed login with valid CSRF on an authenticated session returns 409 with status envelope, no new cookies and no revocation. The store independently restricts atomic promotion to anonymous predecessors. Repeated login and different-account conflict/retained session are tested. The capture script adds two cases per transport (32 per transport expected; live capture must confirm) for the 409 and retained actor. Original 11 fixtures unchanged.
+- Authenticated login conflict: pinned django-allauth 65.19.6 [LoginView](https://github.com/pennersr/django-allauth/blob/65.19.6/allauth/headless/account/views.py#L133-L145) returns [ConflictResponse](https://github.com/pennersr/django-allauth/blob/65.19.6/allauth/headless/base/response.py#L153-L155) for an authenticated browser; pinned [React auth.tsx](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend/src/functions/auth.tsx#L108-L140) handles 409 by logging out. The old adapter silently rotated a live authenticated session to another account (or the same account), which could change the actor in other tabs. Now a well-formed login with valid CSRF on an authenticated session returns 409 with status envelope, no new cookies and no revocation. The store independently restricts atomic promotion to anonymous predecessors. Repeated login and different-account conflict/retained session are tested. The capture script adds two cases per transport (32 per transport, verified in round-3 CI below) for the 409 and retained actor. Original 11 fixtures unchanged.
 - Security composition coverage: the earlier permission test host called authentication/authorization but omitted CSRF and rate limiting. Extracted the production pipeline into a shared registration method and use it in the integration harness. Test-only POST and OPTIONS routes cover anonymous, missing grants, missing/foreign/cross-session CSRF/origin, read-only OPTIONS and a permitted write, with a counter proving rejected requests never reach the handler. Remove inherited AllowAnonymous from the auth route group; classify each existing endpoint individually so a future protected route in that prefix is not implicitly anonymous.
 
-These changes require fresh CI and upstream capture evidence; source audit is not live proof. No schema change, fixture promotion, business endpoint or Task 8 implementation. Actual browser/TLS and approved differences remain acceptance work (full selected React journey belongs to Task 9); account lifecycle/cleanup and distributed rate limiting remain as documented.
+Round-3 CI and upstream capture have now passed on the reviewed code SHA; see the evidence below. No schema change, fixture promotion, business endpoint or Task 8 implementation. Actual browser/TLS and approved differences remain acceptance work (full selected React journey belongs to Task 9); account lifecycle/cleanup and distributed rate limiting remain as documented.
+
+## Final review evidence and integration decision — 2026-12-15 (UTC+07)
+
+Verified the exact reviewed code head `7138bf0debca8cc07e8f2fae1c7e1085460b40ac` before recording this documentation-only update. All three review rounds (nine findings total) have fixes and successful CI on their respective code heads. GitHub reports completed/success for all round-3 workflows:
+
+| Check | Evidence | Result |
+|---|---|---|
+| P1 .NET foundation | [49352566326](https://github.com/chung6a8m/MyInvenTree/actions/runs/49352566326) | Debug and Release PASS |
+| Capture Task 7 auth contracts | [49352566411](https://github.com/chung6a8m/MyInvenTree/actions/runs/49352566411) | HTTP and HTTPS PASS |
+| Verify upstream baseline | [49352566318](https://github.com/chung6a8m/MyInvenTree/actions/runs/49352566318) | PASS |
+
+Verified job logs: **32 .NET tests per profile, 64 executions total, zero failed/skipped**. Per profile: 5 liveness, 3 database/migration/backup-restore, 18 permission evaluator, 5 durable session persistence, 1 HTTP contract test (multiple assertions in the lifecycle test). Build, Compose validation/smoke and EF CLI migration also PASS. Debug job [151877570089](https://github.com/chung6a8m/MyInvenTree/actions/runs/49352566326/job/151877570089); Release job [151877569206](https://github.com/chung6a8m/MyInvenTree/actions/runs/49352566326/job/151877569206).
+
+Capture logs show **32 cases per transport (64 total)**, with five sanitization tests passing per job. The new authenticated-login-conflict and conflict-session-retained probes return 409 and 200 respectively in both HTTP and HTTPS. The capture script also asserts the original session key and actor remain unchanged. Artifact metadata reported by GitHub (not a claim of independent archive download/digest verification in this final review):
+
+- HTTP artifact 16791577124: sha256:883364cce802c147210d0433a6cc31ace105af76ec042c4c4b69ade3812f7ad2.
+- HTTPS artifact 16791712059: sha256:df91b5a3dcd8556da3bd9aa2be7c767acb1c74e74ecda78534af777c67cd07c2.
+
+The owner explicitly directed updating the results and merging PR #7 after round-3 CI passed. This authorizes integrating the tested backend foundation; it is not independent approval of every proposed compatibility divergence, exact parity, or production readiness. The 11 canonical P0 fixtures and their statuses remain unchanged. Do not promote WF-01 or any endpoint to Verified. The documentation update does not alter tested source, tests, workflow files, or fixtures.
+
+Remaining acceptance work: review supplemental capture redactions and proposed role/profile/error/cookie differences; verify real .NET browser/TLS transport (upstream TLS capture and TestServer scheme checks are distinct evidence); complete selected React journey under Task 9 and the full P1 gate. Operational gaps remain account provisioning and revocation on disable/password change, session retention/cleanup, distributed rate limiting and trusted reverse-proxy configuration. These are carried forward explicitly, not waived by the merge. Task 8 is not implemented by this PR.

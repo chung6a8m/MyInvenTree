@@ -68,3 +68,9 @@ P0 phải ghi **đường dẫn thực tế** từ API/router/frontend baseline,
 ## Quy định cập nhật
 
 Mỗi PR hoàn thành workflow phải cập nhật ít nhất: trạng thái, upstream source/fixture, .NET test location, permission cases, negative cases và nếu có accepted divergence. Không dùng phần trăm endpoint như thước đo duy nhất; kèm [roadmap gates](../roadmap.md) và [Definition of Done](../../CONTRIBUTING.md).
+
+## P1 Task 7 — Auth foundation review evidence (2026-12-15 UTC+07)
+
+[PR #7](https://github.com/chung6a8m/MyInvenTree/pull/7), reviewed code `7138bf0debca8cc07e8f2fae1c7e1085460b40ac`: 9/9 review findings fixed and CI verified. [Foundation CI 49352566326](https://github.com/chung6a8m/MyInvenTree/actions/runs/49352566326) passed 32/32 .NET tests in each Debug/Release profile, zero skipped; [capture 49352566411](https://github.com/chung6a8m/MyInvenTree/actions/runs/49352566411) passed 32/32 HTTP and 32/32 HTTPS probes (including persisted TTL expiry and authenticated-login conflict/retained session); [baseline 49352566318](https://github.com/chung6a8m/MyInvenTree/actions/runs/49352566318) PASS. Owner directed integration of the tested backend foundation. See [Task 7 capture and final review evidence](task7-auth-capture.md).
+
+This is implementation/test evidence, not a new canonical fixture inventory or approval of parity differences. WF-01/WF-02 remain `Not assessed`; the existing 11 endpoint cases remain `Captured`. Outstanding: supplemental capture redactions/contract differences, real .NET browser/TLS, bootstrap/metadata work in Task 8 and full selected React E2E/P1 acceptance in Task 9. No Task 8 endpoint or fixture change in PR #7.
