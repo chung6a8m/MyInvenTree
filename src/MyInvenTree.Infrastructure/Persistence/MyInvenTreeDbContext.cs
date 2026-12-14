@@ -11,6 +11,8 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
     public DbSet<AuthPermissionGrant> AuthPermissionGrants => Set<AuthPermissionGrant>();
 
+    public DbSet<CatalogPart> CatalogParts => Set<CatalogPart>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var outbox = modelBuilder.Entity<OutboxMessage>();
@@ -52,6 +54,33 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
             .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_auth_sessions_auth_users");
         session.HasIndex(x => x.AccountId).HasDatabaseName("ix_auth_sessions_account_id");
         session.HasIndex(x => x.ExpiresAtUtc).HasDatabaseName("ix_auth_sessions_expires_at_utc");
+
+        var part = modelBuilder.Entity<CatalogPart>();
+        part.ToTable("catalog_parts");
+        part.HasKey(x => x.Id).HasName("pk_catalog_parts");
+        part.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
+        part.Property(x => x.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
+        part.Property(x => x.Description).HasColumnName("description").HasMaxLength(250).IsRequired();
+        part.Property(x => x.InternalPartNumber).HasColumnName("internal_part_number").HasMaxLength(100);
+        part.Property(x => x.Revision).HasColumnName("revision").HasMaxLength(100);
+        part.Property(x => x.Units).HasColumnName("units").HasMaxLength(20);
+        part.Property(x => x.Keywords).HasColumnName("keywords").HasMaxLength(250);
+        part.Property(x => x.Link).HasColumnName("link").HasMaxLength(2000);
+        part.Property(x => x.Active).HasColumnName("active");
+        part.Property(x => x.Assembly).HasColumnName("assembly");
+        part.Property(x => x.Component).HasColumnName("component");
+        part.Property(x => x.Purchaseable).HasColumnName("purchaseable");
+        part.Property(x => x.Salable).HasColumnName("salable");
+        part.Property(x => x.Testable).HasColumnName("testable");
+        part.Property(x => x.Trackable).HasColumnName("trackable");
+        part.Property(x => x.Virtual).HasColumnName("virtual");
+        part.Property(x => x.Consumable).HasColumnName("consumable");
+        part.Property(x => x.IsTemplate).HasColumnName("is_template");
+        part.Property(x => x.Locked).HasColumnName("locked");
+        part.Property(x => x.DefaultExpiry).HasColumnName("default_expiry");
+        part.Property(x => x.MinimumStock).HasColumnName("minimum_stock").HasPrecision(19, 6);
+        part.Property(x => x.MaximumStock).HasColumnName("maximum_stock").HasPrecision(19, 6);
+        part.Property(x => x.CreationDate).HasColumnName("creation_date");
 
         var grant = modelBuilder.Entity<AuthPermissionGrant>();
         grant.ToTable("auth_permission_grants");
