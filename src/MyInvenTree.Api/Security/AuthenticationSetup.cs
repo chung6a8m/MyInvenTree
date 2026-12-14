@@ -59,7 +59,7 @@ public static class AuthenticationSetup
 internal sealed record PermissionRequirement(string Resource, string Action, string? ObjectRouteKey)
     : IAuthorizationRequirement;
 
-internal sealed class PermissionAuthorizationHandler(IPermissionEvaluator evaluator, IHttpContextAccessor accessor)
+internal sealed class PermissionAuthorizationHandler(IHttpContextAccessor accessor)
     : AuthorizationHandler<PermissionRequirement>
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
@@ -74,6 +74,9 @@ internal sealed class PermissionAuthorizationHandler(IPermissionEvaluator evalua
             if (string.IsNullOrWhiteSpace(id))
                 return;
         }
+        // Resolve persistence only for a real authenticated permission requirement.
+        // Authorization handlers can be constructed for anonymous/liveness endpoints.
+        var evaluator = http.RequestServices.GetRequiredService<IPermissionEvaluator>();
         if (await evaluator.IsGrantedAsync(requirement.Resource, requirement.Action, id, http.RequestAborted))
             context.Succeed(requirement);
     }
