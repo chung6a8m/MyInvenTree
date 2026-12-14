@@ -17,10 +17,6 @@ jobs:
     timeout-minutes: 20
     env:
       INVENTREE_DB_ENGINE: sqlite3
-      INVENTREE_DB_NAME: ${{ runner.temp }}/p0.sqlite3
-      INVENTREE_MEDIA_ROOT: ${{ runner.temp }}/p0-media
-      INVENTREE_STATIC_ROOT: ${{ runner.temp }}/p0-static
-      INVENTREE_BACKUP_DIR: ${{ runner.temp }}/p0-backup
       INVENTREE_SITE_URL: http://127.0.0.1:8000
       INVENTREE_DEBUG: 'true'
       INVENTREE_LOG_LEVEL: WARNING
@@ -36,6 +32,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Configure runner-local data paths
+        run: |
+          echo "INVENTREE_DB_NAME=$RUNNER_TEMP/p0.sqlite3" >> "$GITHUB_ENV"
+          echo "INVENTREE_MEDIA_ROOT=$RUNNER_TEMP/p0-media" >> "$GITHUB_ENV"
+          echo "INVENTREE_STATIC_ROOT=$RUNNER_TEMP/p0-static" >> "$GITHUB_ENV"
+          echo "INVENTREE_BACKUP_DIR=$RUNNER_TEMP/p0-backup" >> "$GITHUB_ENV"
       - name: Checkout and verify exact upstream
         run: |
           mkdir -p .upstream
