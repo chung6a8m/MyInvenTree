@@ -70,6 +70,22 @@ jobs:
         run: |
           dotnet build MyInvenTree.slnx --configuration $env:BUILD_PROFILE
           if ($LASTEXITCODE -ne 0) { throw "Solution build failed ($LASTEXITCODE)" }
+      - name: Smoke test development Compose and EF CLI
+        run: |
+          $env:MYINVENTREE_POSTGRES_PASSWORD = [Guid]::NewGuid().ToString('N')
+          $env:MYINVENTREE_POSTGRES_PORT = '15432'
+          $env:ConnectionStrings__MyInvenTree = "Host=127.0.0.1;Port=$env:MYINVENTREE_POSTGRES_PORT;Database=myinventree;Username=myinventree;Password=$env:MYINVENTREE_POSTGRES_PASSWORD"
+          try {
+            docker compose up -d --wait --wait-timeout 90
+            if ($LASTEXITCODE -ne 0) { throw "PostgreSQL startup failed ($LASTEXITCODE)" }
+            dotnet tool restore
+            if ($LASTEXITCODE -ne 0) { throw "EF tool restore failed ($LASTEXITCODE)" }
+            dotnet ef database update --project src/MyInvenTree.Infrastructure --startup-project src/MyInvenTree.Api --configuration $env:BUILD_PROFILE --no-build
+            if ($LASTEXITCODE -ne 0) { throw "EF CLI migration failed ($LASTEXITCODE)" }
+          } finally {
+            docker compose down -v
+            if ($LASTEXITCODE -ne 0) { throw "Compose cleanup failed ($LASTEXITCODE)" }
+          }
       - name: Test HTTP liveness contract
         run: |
           dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~HealthEndpointTests' --logger 'trx;LogFileName=health.trx'
