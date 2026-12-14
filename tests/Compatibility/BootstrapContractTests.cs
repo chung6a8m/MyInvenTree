@@ -59,4 +59,50 @@ public sealed class BootstrapContractTests
         Assert.Null(actual["database"]);
         Assert.Null(actual["platform"]);
     }
+
+    [Fact]
+    public async Task AnonymousIcons_ExposeRealPinnedCatalogueAndAllowlistedAssetsWithoutDatabase()
+    {
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["Authentication:PublicOrigin"] = "https://localhost",
+                    ["ConnectionStrings:MyInvenTree"] = ""
+                })));
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false
+        });
+        var ct = TestContext.Current.CancellationToken;
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/icons/");
+        request.Headers.TryAddWithoutValidation("Cookie", "sessionid=" + new string('a', 64));
+        using var response = await client.SendAsync(request, ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore == true);
+        var pack = Assert.Single(JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))!.AsArray())!.AsObject();
+        Assert.Equal("Tabler Icons", pack["name"]!.GetValue<string>());
+        Assert.Equal("ti", pack["prefix"]!.GetValue<string>());
+        var icons = pack["icons"]!.AsObject();
+        Assert.Equal(4744, icons.Count);
+        Assert.NotNull(icons["a-b-2"]!["variants"]!["outline"]);
+        foreach (var (format, mime, magic) in new[]
+        {
+            ("woff2", "font/woff2", "wOF2"),
+            ("woff", "font/woff", "wOFF"),
+            ("truetype", "font/ttf", "\0\u0001\0\0")
+        })
+        {
+            var url = pack["fonts"]![format]!.GetValue<string>();
+            Assert.StartsWith("/static/tabler-icons/tabler-icons.", url);
+            using var font = await client.GetAsync(url, ct);
+            Assert.Equal(HttpStatusCode.OK, font.StatusCode);
+            Assert.Equal(mime, font.Content.Headers.ContentType?.MediaType);
+            var data = await font.Content.ReadAsByteArrayAsync(ct);
+            Assert.True(data.Length > 100_000);
+            Assert.Equal(magic, System.Text.Encoding.ASCII.GetString(data, 0, 4));
+        }
+        using var blocked = await client.GetAsync("/static/tabler-icons/icons.json", ct);
+        Assert.Equal(HttpStatusCode.NotFound, blocked.StatusCode);
+    }
 }

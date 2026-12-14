@@ -16,6 +16,7 @@ on:
       - 'tests/**/*.cs'
       - 'tests/**/*.csproj'
       - 'tests/Compatibility/Fixtures/**'
+      - 'scripts/import-task8-icons.sh'
       - '.github/workflows/p1-foundations.yml'
   pull_request:
     paths:
@@ -27,6 +28,7 @@ on:
       - 'tests/**/*.cs'
       - 'tests/**/*.csproj'
       - 'tests/Compatibility/Fixtures/**'
+      - 'scripts/import-task8-icons.sh'
       - '.github/workflows/p1-foundations.yml'
   workflow_dispatch:
     inputs:
@@ -68,6 +70,12 @@ jobs:
           $env:MYINVENTREE_POSTGRES_PASSWORD = [Guid]::NewGuid().ToString('N')
           docker compose config --quiet
           if ($LASTEXITCODE -ne 0) { throw "Compose validation failed ($LASTEXITCODE)" }
+      - name: Prepare pinned icon assets
+        run: |
+          git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
+          if ($LASTEXITCODE -ne 0) { throw "Pinned upstream checkout failed ($LASTEXITCODE)" }
+          bash scripts/import-task8-icons.sh
+          if ($LASTEXITCODE -ne 0) { throw "Icon asset import failed ($LASTEXITCODE)" }
       - name: Build solution
         run: |
           dotnet build MyInvenTree.slnx --configuration $env:BUILD_PROFILE

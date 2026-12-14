@@ -14,4 +14,11 @@
     <ProjectReference Include="../MyInvenTree.Core/MyInvenTree.Core.csproj" />
     <ProjectReference Include="../MyInvenTree.Infrastructure/MyInvenTree.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Remove="CompatibilityAssets/tabler-icons/*" />
+    <None Remove="CompatibilityAssets/tabler-icons/*" />
+    <Content Include="CompatibilityAssets/tabler-icons/*"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

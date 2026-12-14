@@ -21,3 +21,7 @@ Tại ngày 14/12/2026, repository ban đầu chỉ có tài liệu lập kế h
 - Nếu chỉ dùng ý tưởng hoặc hợp đồng API mà không copy code, mô tả nguồn đối chiếu nhưng không tuyên bố sở hữu code upstream.
 
 Tài liệu này không thay thế việc kiểm tra điều khoản license riêng của từng dependency.
+
+## Task 8 — Tabler Icons compatibility assets
+
+The icon catalogue and three webfont formats are prepared from the pinned InvenTree tree under `src/backend/InvenTree/InvenTree/static/tabler-icons/`, not generated from a capture or fetched at runtime. `scripts/import-task8-icons.sh` verifies the pinned commit and exact five Git blob hashes, including the original `LICENSE`. The assets remain outside source control in the ignored compatibility asset directory; build/publish includes the unmodified assets and the license. Tabler Icons is MIT licensed, copyright (c) 2020-2024 Paweł Kuna, as recorded in that original license. No plugin-supplied icon pack is enabled in P1.

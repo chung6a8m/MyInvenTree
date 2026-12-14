@@ -17,6 +17,10 @@ public static class BootstrapEndpoints
         app.MapGet("/api/settings/global/", BootstrapSettings.GlobalSettings).RequireAuthorization();
         app.MapGet("/api/settings/user/", BootstrapSettings.UserSettings).RequireAuthorization();
         app.MapGet("/api/generic/status/", BootstrapStatusCatalog.Get).RequireAuthorization();
+        app.MapMethods("/api/icons/", new[] { "GET", "HEAD" }, BootstrapIconCatalog.List)
+            .AllowAnonymous().WithMetadata(new SkipSessionAuthenticationMetadata());
+        app.MapMethods("/static/tabler-icons/{file}", new[] { "GET", "HEAD" }, BootstrapIconCatalog.Font)
+            .AllowAnonymous().WithMetadata(new SkipSessionAuthenticationMetadata());
         // Pinned ObservabilityEnd acknowledges calls without creating a trace
         // when TRACING_ENABLED is false. Task 7 still validates Origin/CSRF.
         app.MapPost("/api/system-internal/observability/end", TraceEnd).AllowAnonymous();
