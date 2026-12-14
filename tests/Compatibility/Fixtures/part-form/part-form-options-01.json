@@ -1,0 +1,5266 @@
+{
+  "case_id": "part-form-options-01",
+  "upstream": {
+    "tag": "1.7.6",
+    "sha": "0a803ef22a736a479439a73d4776ed26abb59924"
+  },
+  "source": "github-actions-49243609669",
+  "captured_at": "2026-12-14T08:26:30.484+00:00",
+  "role": "superuser",
+  "preconditions": "synthetic account with a server-side Django session seeded in isolated database (not a successful HTTP login); Part add permission; English locale",
+  "request": {
+    "method": "OPTIONS",
+    "url": "/api/part/",
+    "headers": {
+      "accept": "application/json",
+      "accept-language": "en",
+      "x-csrftoken": "[REDACTED]",
+      "cookie": "[REDACTED]"
+    },
+    "body": null
+  },
+  "expected": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "vary": "Accept, origin, Accept-Language, Cookie",
+      "allow": "GET, POST, PUT, PATCH, HEAD, OPTIONS"
+    },
+    "body": {
+      "name": "Part List",
+      "description": "API endpoint for accessing a list of Part objects, or creating a new Part instance.",
+      "renders": [
+        "application/json",
+        "text/html"
+      ],
+      "parses": [
+        "application/json",
+        "application/x-www-form-urlencoded",
+        "multipart/form-data"
+      ],
+      "actions": {
+        "POST": {
+          "active": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Active",
+            "help_text": "Is this part active?",
+            "allow_null": false,
+            "default": true
+          },
+          "assembly": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Assembly",
+            "help_text": "Can this part be built from other parts?",
+            "allow_null": false,
+            "default": false
+          },
+          "barcode_hash": {
+            "type": "string",
+            "required": false,
+            "read_only": true,
+            "label": "Barcode Hash",
+            "help_text": "Unique hash of barcode data",
+            "allow_blank": false,
+            "allow_null": false,
+            "max_length": 128
+          },
+          "category": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Category",
+            "model": "partcategory",
+            "api_url": "/api/part/category/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {},
+            "help_text": "Part category"
+          },
+          "category_detail": {
+            "type": "nested object",
+            "required": false,
+            "read_only": true,
+            "label": "Category detail",
+            "children": {
+              "pk": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "ID",
+                "allow_null": false
+              },
+              "name": {
+                "type": "string",
+                "required": true,
+                "read_only": false,
+                "label": "Name",
+                "help_text": "Name",
+                "max_length": 100,
+                "allow_blank": false,
+                "allow_null": false
+              },
+              "description": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Description",
+                "help_text": "Description (optional)",
+                "max_length": 250,
+                "allow_blank": true,
+                "allow_null": false
+              },
+              "default_location": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Default Location",
+                "help_text": "Default location for parts in this category",
+                "model": "stocklocation",
+                "api_url": "/api/stock/location/",
+                "pk_field": "pk",
+                "allow_null": true,
+                "filters": {}
+              },
+              "default_keywords": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Default keywords",
+                "help_text": "Default keywords for parts in this category",
+                "max_length": 250,
+                "allow_blank": true,
+                "allow_null": true
+              },
+              "level": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Level",
+                "allow_null": false
+              },
+              "parent": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Parent Category",
+                "help_text": "Parent part category",
+                "model": "partcategory",
+                "api_url": "/api/part/category/",
+                "pk_field": "pk",
+                "allow_null": true,
+                "filters": {}
+              },
+              "part_count": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Parts",
+                "allow_null": true
+              },
+              "subcategories": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Subcategories",
+                "allow_null": true
+              },
+              "pathstring": {
+                "type": "string",
+                "required": false,
+                "read_only": true,
+                "label": "Path",
+                "help_text": "Path",
+                "allow_blank": false,
+                "allow_null": false,
+                "max_length": 250
+              },
+              "starred": {
+                "type": "field",
+                "required": false,
+                "read_only": true,
+                "label": "Starred",
+                "allow_null": false
+              },
+              "structural": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Structural",
+                "help_text": "Parts may not be directly assigned to a structural category, but may be assigned to child categories.",
+                "allow_null": false,
+                "default": false
+              },
+              "icon": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Icon",
+                "help_text": "Icon (optional)",
+                "max_length": 100,
+                "allow_blank": true,
+                "allow_null": true
+              },
+              "parent_default_location": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Parent default location",
+                "allow_null": true
+              },
+              "path": {
+                "type": "field",
+                "required": false,
+                "read_only": true,
+                "child": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Pk",
+                      "allow_null": false
+                    },
+                    "name": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Name",
+                      "allow_blank": false,
+                      "allow_null": false
+                    }
+                  },
+                  "allow_null": true
+                },
+                "allow_null": true
+              },
+              "parameters": {
+                "type": "field",
+                "required": false,
+                "read_only": true,
+                "child": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "ID",
+                      "allow_null": false
+                    },
+                    "template": {
+                      "type": "related field",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Template",
+                      "help_text": "Parameter template",
+                      "model": "parametertemplate",
+                      "api_url": "/api/parameter/template/",
+                      "pk_field": "pk",
+                      "allow_null": false,
+                      "filters": {}
+                    },
+                    "model_type": {
+                      "type": "choice",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Model Type",
+                      "choices": [
+                        {
+                          "value": "build.build",
+                          "display_name": "Build Order"
+                        },
+                        {
+                          "value": "company.company",
+                          "display_name": "Company"
+                        },
+                        {
+                          "value": "company.manufacturerpart",
+                          "display_name": "Manufacturer Part"
+                        },
+                        {
+                          "value": "company.supplierpart",
+                          "display_name": "Supplier Part"
+                        },
+                        {
+                          "value": "order.purchaseorder",
+                          "display_name": "Purchase Order"
+                        },
+                        {
+                          "value": "order.returnorder",
+                          "display_name": "Return Order"
+                        },
+                        {
+                          "value": "order.salesorder",
+                          "display_name": "Sales Order"
+                        },
+                        {
+                          "value": "order.salesordershipment",
+                          "display_name": "Sales Order Shipment"
+                        },
+                        {
+                          "value": "order.transferorder",
+                          "display_name": "Transfer Order"
+                        },
+                        {
+                          "value": "part.part",
+                          "display_name": "Part"
+                        },
+                        {
+                          "value": "part.partcategory",
+                          "display_name": "Part Category"
+                        },
+                        {
+                          "value": "stock.stocklocation",
+                          "display_name": "Stock Location"
+                        }
+                      ],
+                      "default": "",
+                      "allow_blank": false,
+                      "allow_null": false,
+                      "filters": {}
+                    },
+                    "model_id": {
+                      "type": "integer",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Model ID",
+                      "help_text": "ID of the target model for this parameter",
+                      "min_value": 0,
+                      "max_value": 9223372036854776000,
+                      "allow_null": false
+                    },
+                    "data": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Data",
+                      "help_text": "Parameter Value",
+                      "min_length": 1,
+                      "max_length": 500,
+                      "allow_blank": false,
+                      "allow_null": false
+                    },
+                    "data_numeric": {
+                      "type": "float",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Data numeric",
+                      "allow_null": true,
+                      "default": null
+                    },
+                    "note": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Note",
+                      "help_text": "Optional note field",
+                      "max_length": 500,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "updated": {
+                      "type": "datetime",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Updated",
+                      "help_text": "Timestamp of last update",
+                      "allow_null": true,
+                      "default": null
+                    },
+                    "updated_by": {
+                      "type": "field",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Update By",
+                      "help_text": "User who last updated this object",
+                      "allow_null": true,
+                      "filters": {}
+                    },
+                    "template_detail": {
+                      "type": "nested object",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Template detail",
+                      "children": {
+                        "pk": {
+                          "type": "integer",
+                          "required": false,
+                          "read_only": true,
+                          "label": "ID",
+                          "allow_null": false
+                        },
+                        "name": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": false,
+                          "label": "Name",
+                          "help_text": "Parameter Name",
+                          "max_length": 100,
+                          "allow_blank": false,
+                          "allow_null": false
+                        },
+                        "units": {
+                          "type": "string",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Units",
+                          "help_text": "Physical units for this parameter",
+                          "max_length": 25,
+                          "allow_blank": true,
+                          "allow_null": false
+                        },
+                        "description": {
+                          "type": "string",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Description",
+                          "help_text": "Parameter description",
+                          "max_length": 250,
+                          "allow_blank": true,
+                          "allow_null": false
+                        },
+                        "model_type": {
+                          "type": "choice",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Model Type",
+                          "choices": [
+                            {
+                              "value": "",
+                              "display_name": "---------"
+                            },
+                            {
+                              "value": "build.build",
+                              "display_name": "Build Order"
+                            },
+                            {
+                              "value": "company.company",
+                              "display_name": "Company"
+                            },
+                            {
+                              "value": "company.manufacturerpart",
+                              "display_name": "Manufacturer Part"
+                            },
+                            {
+                              "value": "company.supplierpart",
+                              "display_name": "Supplier Part"
+                            },
+                            {
+                              "value": "order.purchaseorder",
+                              "display_name": "Purchase Order"
+                            },
+                            {
+                              "value": "order.returnorder",
+                              "display_name": "Return Order"
+                            },
+                            {
+                              "value": "order.salesorder",
+                              "display_name": "Sales Order"
+                            },
+                            {
+                              "value": "order.salesordershipment",
+                              "display_name": "Sales Order Shipment"
+                            },
+                            {
+                              "value": "order.transferorder",
+                              "display_name": "Transfer Order"
+                            },
+                            {
+                              "value": "part.part",
+                              "display_name": "Part"
+                            },
+                            {
+                              "value": "part.partcategory",
+                              "display_name": "Part Category"
+                            },
+                            {
+                              "value": "stock.stocklocation",
+                              "display_name": "Stock Location"
+                            }
+                          ],
+                          "default": "",
+                          "allow_blank": false,
+                          "allow_null": true,
+                          "filters": {},
+                          "help_text": "Target model type for this parameter template"
+                        },
+                        "checkbox": {
+                          "type": "boolean",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Checkbox",
+                          "help_text": "Is this parameter a checkbox?",
+                          "allow_null": false,
+                          "default": false
+                        },
+                        "choices": {
+                          "type": "string",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Choices",
+                          "help_text": "Valid choices for this parameter (comma-separated)",
+                          "max_length": 5000,
+                          "allow_blank": true,
+                          "allow_null": false
+                        },
+                        "selectionlist": {
+                          "type": "related field",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Selection List",
+                          "help_text": "Selection list for this parameter",
+                          "model": "selectionlist",
+                          "api_url": "/api/selection/",
+                          "pk_field": "pk",
+                          "allow_null": true,
+                          "filters": {}
+                        },
+                        "enabled": {
+                          "type": "boolean",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Enabled",
+                          "help_text": "Is this parameter template enabled?",
+                          "allow_null": false,
+                          "default": true
+                        },
+                        "unique": {
+                          "type": "choice",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Uniqueness",
+                          "help_text": "Enforce uniqueness of linked parameter values against this template",
+                          "choices": [
+                            {
+                              "value": 0,
+                              "display_name": "No uniqueness required"
+                            },
+                            {
+                              "value": 1,
+                              "display_name": "Unique for model type"
+                            },
+                            {
+                              "value": 2,
+                              "display_name": "Globally unique"
+                            }
+                          ],
+                          "allow_blank": false,
+                          "allow_null": false,
+                          "default": 0
+                        }
+                      },
+                      "allow_null": false
+                    },
+                    "updated_by_detail": {
+                      "type": "nested object",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Updated by detail",
+                      "children": {
+                        "pk": {
+                          "type": "integer",
+                          "required": false,
+                          "read_only": true,
+                          "label": "ID",
+                          "allow_null": false
+                        },
+                        "username": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": true,
+                          "label": "Username",
+                          "help_text": "Username",
+                          "allow_blank": false,
+                          "allow_null": false,
+                          "max_length": 150
+                        },
+                        "first_name": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": false,
+                          "label": "First Name",
+                          "help_text": "First name of the user",
+                          "allow_blank": true,
+                          "allow_null": false,
+                          "max_length": 150
+                        },
+                        "last_name": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": false,
+                          "label": "Last Name",
+                          "help_text": "Last name of the user",
+                          "allow_blank": true,
+                          "allow_null": false,
+                          "max_length": 150
+                        },
+                        "email": {
+                          "type": "email",
+                          "required": true,
+                          "read_only": true,
+                          "label": "Email",
+                          "help_text": "Email address of the user",
+                          "allow_blank": true,
+                          "allow_null": false,
+                          "max_length": 254
+                        }
+                      },
+                      "allow_null": true
+                    }
+                  },
+                  "allow_null": true
+                },
+                "allow_null": true
+              }
+            },
+            "allow_null": true
+          },
+          "category_path": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Category path",
+            "child": {
+              "type": "nested object",
+              "required": false,
+              "read_only": true,
+              "children": {
+                "pk": {
+                  "type": "integer",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Pk",
+                  "allow_null": false
+                },
+                "name": {
+                  "type": "string",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Name",
+                  "allow_blank": false,
+                  "allow_null": false
+                }
+              },
+              "allow_null": true
+            },
+            "allow_null": true
+          },
+          "category_name": {
+            "type": "string",
+            "required": false,
+            "read_only": true,
+            "label": "Category Name",
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "component": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Component",
+            "help_text": "Can this part be used to build other parts?",
+            "allow_null": false,
+            "default": true
+          },
+          "creation_date": {
+            "type": "date",
+            "required": false,
+            "read_only": true,
+            "label": "Creation Date",
+            "allow_null": true
+          },
+          "creation_user": {
+            "type": "related field",
+            "required": false,
+            "read_only": true,
+            "label": "Creation User",
+            "model": "user",
+            "api_url": "/api/user/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {}
+          },
+          "default_expiry": {
+            "type": "integer",
+            "required": false,
+            "read_only": false,
+            "label": "Default Expiry",
+            "help_text": "Expiry time (in days) for stock items of this part",
+            "min_value": 0,
+            "max_value": 9223372036854776000,
+            "allow_null": false,
+            "default": 0
+          },
+          "default_location": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Default Location",
+            "help_text": "Where is this item normally stored?",
+            "model": "stocklocation",
+            "api_url": "/api/stock/location/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {}
+          },
+          "default_location_detail": {
+            "type": "nested object",
+            "required": false,
+            "read_only": true,
+            "label": "Default location detail",
+            "children": {
+              "pk": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "ID",
+                "allow_null": false
+              },
+              "name": {
+                "type": "string",
+                "required": true,
+                "read_only": false,
+                "label": "Name",
+                "help_text": "Name",
+                "max_length": 100,
+                "allow_blank": false,
+                "allow_null": false
+              },
+              "pathstring": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Path",
+                "help_text": "Path",
+                "max_length": 250,
+                "allow_blank": true,
+                "allow_null": false
+              }
+            },
+            "allow_null": true
+          },
+          "description": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Description",
+            "help_text": "Part description (optional)",
+            "max_length": 250,
+            "allow_blank": true,
+            "allow_null": false
+          },
+          "full_name": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Full name",
+            "allow_null": false
+          },
+          "image": {
+            "type": "image upload",
+            "required": false,
+            "read_only": false,
+            "label": "Image",
+            "allow_null": true,
+            "max_length": 100
+          },
+          "existing_image": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Existing Image",
+            "help_text": "Filename of an existing part image",
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "IPN": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "IPN",
+            "max_length": 100,
+            "default": "",
+            "allow_blank": true,
+            "allow_null": false,
+            "help_text": "Internal Part Number"
+          },
+          "is_template": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Is Template",
+            "help_text": "Is this part a template part?",
+            "allow_null": false,
+            "default": false
+          },
+          "keywords": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Keywords",
+            "help_text": "Part keywords to improve visibility in search results",
+            "max_length": 250,
+            "allow_blank": true,
+            "allow_null": true
+          },
+          "link": {
+            "type": "url",
+            "required": false,
+            "read_only": false,
+            "label": "Link",
+            "help_text": "Link to external URL",
+            "max_length": 2000,
+            "allow_blank": true,
+            "allow_null": true
+          },
+          "locked": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Locked",
+            "help_text": "Locked parts cannot be edited",
+            "allow_null": false,
+            "default": false
+          },
+          "minimum_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": false,
+            "label": "Minimum Stock",
+            "default": 0,
+            "allow_null": false,
+            "help_text": "Minimum allowed stock level"
+          },
+          "maximum_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": false,
+            "label": "Maximum Stock",
+            "default": 0,
+            "allow_null": false,
+            "help_text": "Maximum allowed stock level"
+          },
+          "name": {
+            "type": "string",
+            "required": true,
+            "read_only": false,
+            "label": "Name",
+            "help_text": "Part name",
+            "max_length": 100,
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "parameters": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Parameters",
+            "child": {
+              "type": "nested object",
+              "required": false,
+              "read_only": true,
+              "children": {
+                "pk": {
+                  "type": "integer",
+                  "required": false,
+                  "read_only": true,
+                  "label": "ID",
+                  "allow_null": false
+                },
+                "template": {
+                  "type": "related field",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Template",
+                  "help_text": "Parameter template",
+                  "model": "parametertemplate",
+                  "api_url": "/api/parameter/template/",
+                  "pk_field": "pk",
+                  "allow_null": false,
+                  "filters": {}
+                },
+                "model_type": {
+                  "type": "choice",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Model Type",
+                  "choices": [
+                    {
+                      "value": "build.build",
+                      "display_name": "Build Order"
+                    },
+                    {
+                      "value": "company.company",
+                      "display_name": "Company"
+                    },
+                    {
+                      "value": "company.manufacturerpart",
+                      "display_name": "Manufacturer Part"
+                    },
+                    {
+                      "value": "company.supplierpart",
+                      "display_name": "Supplier Part"
+                    },
+                    {
+                      "value": "order.purchaseorder",
+                      "display_name": "Purchase Order"
+                    },
+                    {
+                      "value": "order.returnorder",
+                      "display_name": "Return Order"
+                    },
+                    {
+                      "value": "order.salesorder",
+                      "display_name": "Sales Order"
+                    },
+                    {
+                      "value": "order.salesordershipment",
+                      "display_name": "Sales Order Shipment"
+                    },
+                    {
+                      "value": "order.transferorder",
+                      "display_name": "Transfer Order"
+                    },
+                    {
+                      "value": "part.part",
+                      "display_name": "Part"
+                    },
+                    {
+                      "value": "part.partcategory",
+                      "display_name": "Part Category"
+                    },
+                    {
+                      "value": "stock.stocklocation",
+                      "display_name": "Stock Location"
+                    }
+                  ],
+                  "default": "",
+                  "allow_blank": false,
+                  "allow_null": false,
+                  "filters": {}
+                },
+                "model_id": {
+                  "type": "integer",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Model ID",
+                  "help_text": "ID of the target model for this parameter",
+                  "min_value": 0,
+                  "max_value": 9223372036854776000,
+                  "allow_null": false
+                },
+                "data": {
+                  "type": "string",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Data",
+                  "help_text": "Parameter Value",
+                  "min_length": 1,
+                  "max_length": 500,
+                  "allow_blank": false,
+                  "allow_null": false
+                },
+                "data_numeric": {
+                  "type": "float",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Data numeric",
+                  "allow_null": true,
+                  "default": null
+                },
+                "note": {
+                  "type": "string",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Note",
+                  "help_text": "Optional note field",
+                  "max_length": 500,
+                  "allow_blank": true,
+                  "allow_null": false
+                },
+                "updated": {
+                  "type": "datetime",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Updated",
+                  "help_text": "Timestamp of last update",
+                  "allow_null": true,
+                  "default": null
+                },
+                "updated_by": {
+                  "type": "field",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Update By",
+                  "help_text": "User who last updated this object",
+                  "allow_null": true,
+                  "filters": {}
+                },
+                "template_detail": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Template detail",
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "ID",
+                      "allow_null": false
+                    },
+                    "name": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Name",
+                      "help_text": "Parameter Name",
+                      "max_length": 100,
+                      "allow_blank": false,
+                      "allow_null": false
+                    },
+                    "units": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Units",
+                      "help_text": "Physical units for this parameter",
+                      "max_length": 25,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "description": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Description",
+                      "help_text": "Parameter description",
+                      "max_length": 250,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "model_type": {
+                      "type": "choice",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Model Type",
+                      "choices": [
+                        {
+                          "value": "",
+                          "display_name": "---------"
+                        },
+                        {
+                          "value": "build.build",
+                          "display_name": "Build Order"
+                        },
+                        {
+                          "value": "company.company",
+                          "display_name": "Company"
+                        },
+                        {
+                          "value": "company.manufacturerpart",
+                          "display_name": "Manufacturer Part"
+                        },
+                        {
+                          "value": "company.supplierpart",
+                          "display_name": "Supplier Part"
+                        },
+                        {
+                          "value": "order.purchaseorder",
+                          "display_name": "Purchase Order"
+                        },
+                        {
+                          "value": "order.returnorder",
+                          "display_name": "Return Order"
+                        },
+                        {
+                          "value": "order.salesorder",
+                          "display_name": "Sales Order"
+                        },
+                        {
+                          "value": "order.salesordershipment",
+                          "display_name": "Sales Order Shipment"
+                        },
+                        {
+                          "value": "order.transferorder",
+                          "display_name": "Transfer Order"
+                        },
+                        {
+                          "value": "part.part",
+                          "display_name": "Part"
+                        },
+                        {
+                          "value": "part.partcategory",
+                          "display_name": "Part Category"
+                        },
+                        {
+                          "value": "stock.stocklocation",
+                          "display_name": "Stock Location"
+                        }
+                      ],
+                      "default": "",
+                      "allow_blank": false,
+                      "allow_null": true,
+                      "filters": {},
+                      "help_text": "Target model type for this parameter template"
+                    },
+                    "checkbox": {
+                      "type": "boolean",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Checkbox",
+                      "help_text": "Is this parameter a checkbox?",
+                      "allow_null": false,
+                      "default": false
+                    },
+                    "choices": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Choices",
+                      "help_text": "Valid choices for this parameter (comma-separated)",
+                      "max_length": 5000,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "selectionlist": {
+                      "type": "related field",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Selection List",
+                      "help_text": "Selection list for this parameter",
+                      "model": "selectionlist",
+                      "api_url": "/api/selection/",
+                      "pk_field": "pk",
+                      "allow_null": true,
+                      "filters": {}
+                    },
+                    "enabled": {
+                      "type": "boolean",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Enabled",
+                      "help_text": "Is this parameter template enabled?",
+                      "allow_null": false,
+                      "default": true
+                    },
+                    "unique": {
+                      "type": "choice",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Uniqueness",
+                      "help_text": "Enforce uniqueness of linked parameter values against this template",
+                      "choices": [
+                        {
+                          "value": 0,
+                          "display_name": "No uniqueness required"
+                        },
+                        {
+                          "value": 1,
+                          "display_name": "Unique for model type"
+                        },
+                        {
+                          "value": 2,
+                          "display_name": "Globally unique"
+                        }
+                      ],
+                      "allow_blank": false,
+                      "allow_null": false,
+                      "default": 0
+                    }
+                  },
+                  "allow_null": false
+                },
+                "updated_by_detail": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Updated by detail",
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "ID",
+                      "allow_null": false
+                    },
+                    "username": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": true,
+                      "label": "Username",
+                      "help_text": "Username",
+                      "allow_blank": false,
+                      "allow_null": false,
+                      "max_length": 150
+                    },
+                    "first_name": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "First Name",
+                      "help_text": "First name of the user",
+                      "allow_blank": true,
+                      "allow_null": false,
+                      "max_length": 150
+                    },
+                    "last_name": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Last Name",
+                      "help_text": "Last name of the user",
+                      "allow_blank": true,
+                      "allow_null": false,
+                      "max_length": 150
+                    },
+                    "email": {
+                      "type": "email",
+                      "required": true,
+                      "read_only": true,
+                      "label": "Email",
+                      "help_text": "Email address of the user",
+                      "allow_blank": true,
+                      "allow_null": false,
+                      "max_length": 254
+                    }
+                  },
+                  "allow_null": true
+                }
+              },
+              "allow_null": true
+            },
+            "allow_null": true
+          },
+          "pk": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "ID",
+            "allow_null": false
+          },
+          "purchaseable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Purchaseable",
+            "help_text": "Can this part be purchased from external suppliers?",
+            "allow_null": false,
+            "default": true
+          },
+          "revision": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Revision",
+            "max_length": 100,
+            "default": "",
+            "allow_blank": true,
+            "allow_null": true,
+            "help_text": "Part revision or version number"
+          },
+          "revision_of": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Revision Of",
+            "help_text": "Is this part a revision of another part?",
+            "model": "part",
+            "api_url": "/api/part/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {}
+          },
+          "revision_count": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Revisions",
+            "allow_null": true
+          },
+          "salable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Salable",
+            "help_text": "Can this part be sold to customers?",
+            "allow_null": false,
+            "default": false
+          },
+          "starred": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Starred",
+            "allow_null": false
+          },
+          "thumbnail": {
+            "type": "string",
+            "required": false,
+            "read_only": true,
+            "label": "Thumbnail",
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "testable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Testable",
+            "help_text": "Can this part have test results recorded against it?",
+            "allow_null": false,
+            "default": false
+          },
+          "trackable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Trackable",
+            "help_text": "Does this part have tracking for unique items?",
+            "allow_null": false,
+            "default": false
+          },
+          "units": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Units",
+            "help_text": "Units of measure for this part",
+            "max_length": 20,
+            "allow_blank": true,
+            "allow_null": true,
+            "default": ""
+          },
+          "variant_of": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Variant Of",
+            "help_text": "Is this part a variant of another part?",
+            "model": "part",
+            "api_url": "/api/part/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {
+              "is_template": true
+            }
+          },
+          "virtual": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Virtual",
+            "help_text": "Is this a virtual part, such as a software product or license?",
+            "allow_null": false,
+            "default": false
+          },
+          "consumable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Consumable",
+            "help_text": "Is this part consumable, such as glue or a fastener?",
+            "allow_null": false,
+            "default": false
+          },
+          "pricing_min": {
+            "type": "decimal",
+            "required": false,
+            "read_only": true,
+            "label": "Pricing min",
+            "max_digits": 19,
+            "decimal_places": 6,
+            "allow_null": true
+          },
+          "pricing_max": {
+            "type": "decimal",
+            "required": false,
+            "read_only": true,
+            "label": "Pricing max",
+            "max_digits": 19,
+            "decimal_places": 6,
+            "allow_null": true
+          },
+          "pricing_updated": {
+            "type": "datetime",
+            "required": false,
+            "read_only": true,
+            "label": "Pricing updated",
+            "allow_null": true
+          },
+          "responsible": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Responsible",
+            "model": "owner",
+            "api_url": "/api/user/owner/",
+            "pk_field": "pk",
+            "allow_null": true
+          },
+          "price_breaks": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Price breaks",
+            "child": {
+              "type": "nested object",
+              "required": false,
+              "read_only": true,
+              "children": {
+                "pk": {
+                  "type": "integer",
+                  "required": false,
+                  "read_only": true,
+                  "label": "ID",
+                  "allow_null": false
+                },
+                "part": {
+                  "type": "related field",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Part",
+                  "model": "part",
+                  "api_url": "/api/part/",
+                  "pk_field": "pk",
+                  "allow_null": false,
+                  "filters": {
+                    "salable": true
+                  }
+                },
+                "quantity": {
+                  "type": "float",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Quantity",
+                  "allow_null": false,
+                  "default": 1,
+                  "help_text": "Price break quantity"
+                },
+                "price": {
+                  "type": "decimal",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Price",
+                  "max_digits": 19,
+                  "decimal_places": 6,
+                  "allow_null": true,
+                  "help_text": "Unit price at specified quantity"
+                },
+                "price_currency": {
+                  "type": "choice",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Currency",
+                  "help_text": "Currency for this price break",
+                  "choices": [
+                    {
+                      "value": "AUD",
+                      "display_name": "AUD - Australian Dollar"
+                    },
+                    {
+                      "value": "CAD",
+                      "display_name": "CAD - Canadian Dollar"
+                    },
+                    {
+                      "value": "CNY",
+                      "display_name": "CNY - Chinese Yuan"
+                    },
+                    {
+                      "value": "EUR",
+                      "display_name": "EUR - Euro"
+                    },
+                    {
+                      "value": "GBP",
+                      "display_name": "GBP - British Pound"
+                    },
+                    {
+                      "value": "JPY",
+                      "display_name": "JPY - Japanese Yen"
+                    },
+                    {
+                      "value": "NZD",
+                      "display_name": "NZD - New Zealand Dollar"
+                    },
+                    {
+                      "value": "USD",
+                      "display_name": "USD - US Dollar"
+                    }
+                  ],
+                  "default": "USD",
+                  "allow_blank": false,
+                  "allow_null": false,
+                  "max_length": 3
+                }
+              },
+              "allow_null": true
+            },
+            "allow_null": true
+          },
+          "allocated_to_build_orders": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Allocated to build orders",
+            "allow_null": true
+          },
+          "allocated_to_sales_orders": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Allocated to sales orders",
+            "allow_null": true
+          },
+          "building": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Building",
+            "help_text": "Quantity of this part currently being in production",
+            "allow_null": true
+          },
+          "scheduled_to_build": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Scheduled to Build",
+            "help_text": "Outstanding quantity of this part scheduled to be built",
+            "allow_null": true
+          },
+          "category_default_location": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Category default location",
+            "allow_null": true
+          },
+          "in_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "In Stock",
+            "allow_null": true
+          },
+          "ordering": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "On Order",
+            "allow_null": true
+          },
+          "required_for_build_orders": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Required for build orders",
+            "allow_null": true
+          },
+          "required_for_sales_orders": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Required for sales orders",
+            "allow_null": true
+          },
+          "stock_item_count": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Stock Items",
+            "allow_null": true
+          },
+          "total_in_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Total Stock",
+            "allow_null": true
+          },
+          "external_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "External Stock",
+            "allow_null": true
+          },
+          "unallocated_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Unallocated Stock",
+            "allow_null": true
+          },
+          "variant_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Variant Stock",
+            "allow_null": true
+          },
+          "duplicate": {
+            "type": "nested object",
+            "required": false,
+            "read_only": false,
+            "label": "Duplicate Part",
+            "help_text": "Copy initial data from another Part",
+            "children": {
+              "original": {
+                "type": "related field",
+                "required": true,
+                "read_only": false,
+                "label": "Original",
+                "help_text": "Select instance to duplicate",
+                "model": "part",
+                "api_url": "/api/part/",
+                "pk_field": "pk",
+                "allow_null": false
+              },
+              "copy_image": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Image",
+                "help_text": "Copy image from original part",
+                "default": false,
+                "allow_null": false
+              },
+              "copy_bom": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy BOM",
+                "help_text": "Copy bill of materials from original part",
+                "default": false,
+                "allow_null": false
+              },
+              "copy_notes": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Notes",
+                "help_text": "Copy notes from original part",
+                "default": true,
+                "allow_null": false
+              },
+              "copy_tests": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Tests",
+                "help_text": "Copy test templates from original part",
+                "default": false,
+                "allow_null": false
+              },
+              "copy_parameters": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Parameters",
+                "help_text": "Copy parameters from the original item",
+                "default": true,
+                "allow_null": false
+              }
+            },
+            "allow_null": false
+          },
+          "initial_stock": {
+            "type": "nested object",
+            "required": false,
+            "read_only": false,
+            "label": "Initial Stock",
+            "help_text": "Create Part with initial stock quantity",
+            "children": {
+              "quantity": {
+                "type": "decimal",
+                "required": true,
+                "read_only": false,
+                "label": "Initial Stock Quantity",
+                "help_text": "Specify initial stock quantity for this Part. If quantity is zero, no stock is added.",
+                "max_digits": 15,
+                "decimal_places": 5,
+                "allow_null": false
+              },
+              "location": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Initial Stock Location",
+                "help_text": "Specify initial stock location for this Part",
+                "model": "stocklocation",
+                "api_url": "/api/stock/location/",
+                "pk_field": "pk",
+                "allow_null": true
+              }
+            },
+            "allow_null": false
+          },
+          "initial_supplier": {
+            "type": "nested object",
+            "required": false,
+            "read_only": false,
+            "label": "Supplier Information",
+            "help_text": "Add initial supplier information for this part",
+            "children": {
+              "supplier": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Supplier",
+                "help_text": "Select supplier (or leave blank to skip)",
+                "model": "company",
+                "api_url": "/api/company/",
+                "pk_field": "pk",
+                "allow_null": true
+              },
+              "sku": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "SKU",
+                "help_text": "Supplier stock keeping unit",
+                "max_length": 100,
+                "allow_blank": true,
+                "allow_null": false
+              },
+              "manufacturer": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Manufacturer",
+                "help_text": "Select manufacturer (or leave blank to skip)",
+                "model": "company",
+                "api_url": "/api/company/",
+                "pk_field": "pk",
+                "allow_null": true
+              },
+              "mpn": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "MPN",
+                "help_text": "Manufacturer part number",
+                "max_length": 100,
+                "allow_blank": true,
+                "allow_null": false
+              }
+            },
+            "allow_null": false
+          },
+          "copy_category_parameters": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Copy Category Parameters",
+            "help_text": "Copy parameter templates from selected part category",
+            "default": true,
+            "allow_null": false
+          },
+          "tags": {
+            "type": "list",
+            "required": false,
+            "read_only": false,
+            "label": "Tags",
+            "child": {
+              "type": "string",
+              "required": true,
+              "read_only": false,
+              "allow_blank": false,
+              "allow_null": false
+            },
+            "allow_null": false
+          }
+        },
+        "PUT": {
+          "active": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Active",
+            "help_text": "Is this part active?",
+            "allow_null": false,
+            "default": true
+          },
+          "assembly": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Assembly",
+            "help_text": "Can this part be built from other parts?",
+            "allow_null": false,
+            "default": false
+          },
+          "barcode_hash": {
+            "type": "string",
+            "required": false,
+            "read_only": true,
+            "label": "Barcode Hash",
+            "help_text": "Unique hash of barcode data",
+            "allow_blank": false,
+            "allow_null": false,
+            "max_length": 128
+          },
+          "category": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Category",
+            "model": "partcategory",
+            "api_url": "/api/part/category/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {},
+            "help_text": "Part category"
+          },
+          "category_detail": {
+            "type": "nested object",
+            "required": false,
+            "read_only": true,
+            "label": "Category detail",
+            "children": {
+              "pk": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "ID",
+                "allow_null": false
+              },
+              "name": {
+                "type": "string",
+                "required": true,
+                "read_only": false,
+                "label": "Name",
+                "help_text": "Name",
+                "max_length": 100,
+                "allow_blank": false,
+                "allow_null": false
+              },
+              "description": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Description",
+                "help_text": "Description (optional)",
+                "max_length": 250,
+                "allow_blank": true,
+                "allow_null": false
+              },
+              "default_location": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Default Location",
+                "help_text": "Default location for parts in this category",
+                "model": "stocklocation",
+                "api_url": "/api/stock/location/",
+                "pk_field": "pk",
+                "allow_null": true,
+                "filters": {}
+              },
+              "default_keywords": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Default keywords",
+                "help_text": "Default keywords for parts in this category",
+                "max_length": 250,
+                "allow_blank": true,
+                "allow_null": true
+              },
+              "level": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Level",
+                "allow_null": false
+              },
+              "parent": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Parent Category",
+                "help_text": "Parent part category",
+                "model": "partcategory",
+                "api_url": "/api/part/category/",
+                "pk_field": "pk",
+                "allow_null": true,
+                "filters": {}
+              },
+              "part_count": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Parts",
+                "allow_null": true
+              },
+              "subcategories": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Subcategories",
+                "allow_null": true
+              },
+              "pathstring": {
+                "type": "string",
+                "required": false,
+                "read_only": true,
+                "label": "Path",
+                "help_text": "Path",
+                "allow_blank": false,
+                "allow_null": false,
+                "max_length": 250
+              },
+              "starred": {
+                "type": "field",
+                "required": false,
+                "read_only": true,
+                "label": "Starred",
+                "allow_null": false
+              },
+              "structural": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Structural",
+                "help_text": "Parts may not be directly assigned to a structural category, but may be assigned to child categories.",
+                "allow_null": false,
+                "default": false
+              },
+              "icon": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Icon",
+                "help_text": "Icon (optional)",
+                "max_length": 100,
+                "allow_blank": true,
+                "allow_null": true
+              },
+              "parent_default_location": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Parent default location",
+                "allow_null": true
+              },
+              "path": {
+                "type": "field",
+                "required": false,
+                "read_only": true,
+                "child": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Pk",
+                      "allow_null": false
+                    },
+                    "name": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Name",
+                      "allow_blank": false,
+                      "allow_null": false
+                    }
+                  },
+                  "allow_null": true
+                },
+                "allow_null": true
+              },
+              "parameters": {
+                "type": "field",
+                "required": false,
+                "read_only": true,
+                "child": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "ID",
+                      "allow_null": false
+                    },
+                    "template": {
+                      "type": "related field",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Template",
+                      "help_text": "Parameter template",
+                      "model": "parametertemplate",
+                      "api_url": "/api/parameter/template/",
+                      "pk_field": "pk",
+                      "allow_null": false,
+                      "filters": {}
+                    },
+                    "model_type": {
+                      "type": "choice",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Model Type",
+                      "choices": [
+                        {
+                          "value": "build.build",
+                          "display_name": "Build Order"
+                        },
+                        {
+                          "value": "company.company",
+                          "display_name": "Company"
+                        },
+                        {
+                          "value": "company.manufacturerpart",
+                          "display_name": "Manufacturer Part"
+                        },
+                        {
+                          "value": "company.supplierpart",
+                          "display_name": "Supplier Part"
+                        },
+                        {
+                          "value": "order.purchaseorder",
+                          "display_name": "Purchase Order"
+                        },
+                        {
+                          "value": "order.returnorder",
+                          "display_name": "Return Order"
+                        },
+                        {
+                          "value": "order.salesorder",
+                          "display_name": "Sales Order"
+                        },
+                        {
+                          "value": "order.salesordershipment",
+                          "display_name": "Sales Order Shipment"
+                        },
+                        {
+                          "value": "order.transferorder",
+                          "display_name": "Transfer Order"
+                        },
+                        {
+                          "value": "part.part",
+                          "display_name": "Part"
+                        },
+                        {
+                          "value": "part.partcategory",
+                          "display_name": "Part Category"
+                        },
+                        {
+                          "value": "stock.stocklocation",
+                          "display_name": "Stock Location"
+                        }
+                      ],
+                      "default": "",
+                      "allow_blank": false,
+                      "allow_null": false,
+                      "filters": {}
+                    },
+                    "model_id": {
+                      "type": "integer",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Model ID",
+                      "help_text": "ID of the target model for this parameter",
+                      "min_value": 0,
+                      "max_value": 9223372036854776000,
+                      "allow_null": false
+                    },
+                    "data": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Data",
+                      "help_text": "Parameter Value",
+                      "min_length": 1,
+                      "max_length": 500,
+                      "allow_blank": false,
+                      "allow_null": false
+                    },
+                    "data_numeric": {
+                      "type": "float",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Data numeric",
+                      "allow_null": true,
+                      "default": null
+                    },
+                    "note": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Note",
+                      "help_text": "Optional note field",
+                      "max_length": 500,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "updated": {
+                      "type": "datetime",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Updated",
+                      "help_text": "Timestamp of last update",
+                      "allow_null": true,
+                      "default": null
+                    },
+                    "updated_by": {
+                      "type": "field",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Update By",
+                      "help_text": "User who last updated this object",
+                      "allow_null": true,
+                      "filters": {}
+                    },
+                    "template_detail": {
+                      "type": "nested object",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Template detail",
+                      "children": {
+                        "pk": {
+                          "type": "integer",
+                          "required": false,
+                          "read_only": true,
+                          "label": "ID",
+                          "allow_null": false
+                        },
+                        "name": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": false,
+                          "label": "Name",
+                          "help_text": "Parameter Name",
+                          "max_length": 100,
+                          "allow_blank": false,
+                          "allow_null": false
+                        },
+                        "units": {
+                          "type": "string",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Units",
+                          "help_text": "Physical units for this parameter",
+                          "max_length": 25,
+                          "allow_blank": true,
+                          "allow_null": false
+                        },
+                        "description": {
+                          "type": "string",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Description",
+                          "help_text": "Parameter description",
+                          "max_length": 250,
+                          "allow_blank": true,
+                          "allow_null": false
+                        },
+                        "model_type": {
+                          "type": "choice",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Model Type",
+                          "choices": [
+                            {
+                              "value": "",
+                              "display_name": "---------"
+                            },
+                            {
+                              "value": "build.build",
+                              "display_name": "Build Order"
+                            },
+                            {
+                              "value": "company.company",
+                              "display_name": "Company"
+                            },
+                            {
+                              "value": "company.manufacturerpart",
+                              "display_name": "Manufacturer Part"
+                            },
+                            {
+                              "value": "company.supplierpart",
+                              "display_name": "Supplier Part"
+                            },
+                            {
+                              "value": "order.purchaseorder",
+                              "display_name": "Purchase Order"
+                            },
+                            {
+                              "value": "order.returnorder",
+                              "display_name": "Return Order"
+                            },
+                            {
+                              "value": "order.salesorder",
+                              "display_name": "Sales Order"
+                            },
+                            {
+                              "value": "order.salesordershipment",
+                              "display_name": "Sales Order Shipment"
+                            },
+                            {
+                              "value": "order.transferorder",
+                              "display_name": "Transfer Order"
+                            },
+                            {
+                              "value": "part.part",
+                              "display_name": "Part"
+                            },
+                            {
+                              "value": "part.partcategory",
+                              "display_name": "Part Category"
+                            },
+                            {
+                              "value": "stock.stocklocation",
+                              "display_name": "Stock Location"
+                            }
+                          ],
+                          "default": "",
+                          "allow_blank": false,
+                          "allow_null": true,
+                          "filters": {},
+                          "help_text": "Target model type for this parameter template"
+                        },
+                        "checkbox": {
+                          "type": "boolean",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Checkbox",
+                          "help_text": "Is this parameter a checkbox?",
+                          "allow_null": false,
+                          "default": false
+                        },
+                        "choices": {
+                          "type": "string",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Choices",
+                          "help_text": "Valid choices for this parameter (comma-separated)",
+                          "max_length": 5000,
+                          "allow_blank": true,
+                          "allow_null": false
+                        },
+                        "selectionlist": {
+                          "type": "related field",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Selection List",
+                          "help_text": "Selection list for this parameter",
+                          "model": "selectionlist",
+                          "api_url": "/api/selection/",
+                          "pk_field": "pk",
+                          "allow_null": true,
+                          "filters": {}
+                        },
+                        "enabled": {
+                          "type": "boolean",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Enabled",
+                          "help_text": "Is this parameter template enabled?",
+                          "allow_null": false,
+                          "default": true
+                        },
+                        "unique": {
+                          "type": "choice",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Uniqueness",
+                          "help_text": "Enforce uniqueness of linked parameter values against this template",
+                          "choices": [
+                            {
+                              "value": 0,
+                              "display_name": "No uniqueness required"
+                            },
+                            {
+                              "value": 1,
+                              "display_name": "Unique for model type"
+                            },
+                            {
+                              "value": 2,
+                              "display_name": "Globally unique"
+                            }
+                          ],
+                          "allow_blank": false,
+                          "allow_null": false,
+                          "default": 0
+                        }
+                      },
+                      "allow_null": false
+                    },
+                    "updated_by_detail": {
+                      "type": "nested object",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Updated by detail",
+                      "children": {
+                        "pk": {
+                          "type": "integer",
+                          "required": false,
+                          "read_only": true,
+                          "label": "ID",
+                          "allow_null": false
+                        },
+                        "username": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": true,
+                          "label": "Username",
+                          "help_text": "Username",
+                          "allow_blank": false,
+                          "allow_null": false,
+                          "max_length": 150
+                        },
+                        "first_name": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": false,
+                          "label": "First Name",
+                          "help_text": "First name of the user",
+                          "allow_blank": true,
+                          "allow_null": false,
+                          "max_length": 150
+                        },
+                        "last_name": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": false,
+                          "label": "Last Name",
+                          "help_text": "Last name of the user",
+                          "allow_blank": true,
+                          "allow_null": false,
+                          "max_length": 150
+                        },
+                        "email": {
+                          "type": "email",
+                          "required": true,
+                          "read_only": true,
+                          "label": "Email",
+                          "help_text": "Email address of the user",
+                          "allow_blank": true,
+                          "allow_null": false,
+                          "max_length": 254
+                        }
+                      },
+                      "allow_null": true
+                    }
+                  },
+                  "allow_null": true
+                },
+                "allow_null": true
+              }
+            },
+            "allow_null": true
+          },
+          "category_path": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Category path",
+            "child": {
+              "type": "nested object",
+              "required": false,
+              "read_only": true,
+              "children": {
+                "pk": {
+                  "type": "integer",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Pk",
+                  "allow_null": false
+                },
+                "name": {
+                  "type": "string",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Name",
+                  "allow_blank": false,
+                  "allow_null": false
+                }
+              },
+              "allow_null": true
+            },
+            "allow_null": true
+          },
+          "category_name": {
+            "type": "string",
+            "required": false,
+            "read_only": true,
+            "label": "Category Name",
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "component": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Component",
+            "help_text": "Can this part be used to build other parts?",
+            "allow_null": false,
+            "default": true
+          },
+          "creation_date": {
+            "type": "date",
+            "required": false,
+            "read_only": true,
+            "label": "Creation Date",
+            "allow_null": true
+          },
+          "creation_user": {
+            "type": "related field",
+            "required": false,
+            "read_only": true,
+            "label": "Creation User",
+            "model": "user",
+            "api_url": "/api/user/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {}
+          },
+          "default_expiry": {
+            "type": "integer",
+            "required": false,
+            "read_only": false,
+            "label": "Default Expiry",
+            "help_text": "Expiry time (in days) for stock items of this part",
+            "min_value": 0,
+            "max_value": 9223372036854776000,
+            "allow_null": false,
+            "default": 0
+          },
+          "default_location": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Default Location",
+            "help_text": "Where is this item normally stored?",
+            "model": "stocklocation",
+            "api_url": "/api/stock/location/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {}
+          },
+          "default_location_detail": {
+            "type": "nested object",
+            "required": false,
+            "read_only": true,
+            "label": "Default location detail",
+            "children": {
+              "pk": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "ID",
+                "allow_null": false
+              },
+              "name": {
+                "type": "string",
+                "required": true,
+                "read_only": false,
+                "label": "Name",
+                "help_text": "Name",
+                "max_length": 100,
+                "allow_blank": false,
+                "allow_null": false
+              },
+              "pathstring": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Path",
+                "help_text": "Path",
+                "max_length": 250,
+                "allow_blank": true,
+                "allow_null": false
+              }
+            },
+            "allow_null": true
+          },
+          "description": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Description",
+            "help_text": "Part description (optional)",
+            "max_length": 250,
+            "allow_blank": true,
+            "allow_null": false
+          },
+          "full_name": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Full name",
+            "allow_null": false
+          },
+          "image": {
+            "type": "image upload",
+            "required": false,
+            "read_only": false,
+            "label": "Image",
+            "allow_null": true,
+            "max_length": 100
+          },
+          "existing_image": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Existing Image",
+            "help_text": "Filename of an existing part image",
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "IPN": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "IPN",
+            "max_length": 100,
+            "default": "",
+            "allow_blank": true,
+            "allow_null": false,
+            "help_text": "Internal Part Number"
+          },
+          "is_template": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Is Template",
+            "help_text": "Is this part a template part?",
+            "allow_null": false,
+            "default": false
+          },
+          "keywords": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Keywords",
+            "help_text": "Part keywords to improve visibility in search results",
+            "max_length": 250,
+            "allow_blank": true,
+            "allow_null": true
+          },
+          "link": {
+            "type": "url",
+            "required": false,
+            "read_only": false,
+            "label": "Link",
+            "help_text": "Link to external URL",
+            "max_length": 2000,
+            "allow_blank": true,
+            "allow_null": true
+          },
+          "locked": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Locked",
+            "help_text": "Locked parts cannot be edited",
+            "allow_null": false,
+            "default": false
+          },
+          "minimum_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": false,
+            "label": "Minimum Stock",
+            "default": 0,
+            "allow_null": false,
+            "help_text": "Minimum allowed stock level"
+          },
+          "maximum_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": false,
+            "label": "Maximum Stock",
+            "default": 0,
+            "allow_null": false,
+            "help_text": "Maximum allowed stock level"
+          },
+          "name": {
+            "type": "string",
+            "required": true,
+            "read_only": false,
+            "label": "Name",
+            "help_text": "Part name",
+            "max_length": 100,
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "parameters": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Parameters",
+            "child": {
+              "type": "nested object",
+              "required": false,
+              "read_only": true,
+              "children": {
+                "pk": {
+                  "type": "integer",
+                  "required": false,
+                  "read_only": true,
+                  "label": "ID",
+                  "allow_null": false
+                },
+                "template": {
+                  "type": "related field",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Template",
+                  "help_text": "Parameter template",
+                  "model": "parametertemplate",
+                  "api_url": "/api/parameter/template/",
+                  "pk_field": "pk",
+                  "allow_null": false,
+                  "filters": {}
+                },
+                "model_type": {
+                  "type": "choice",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Model Type",
+                  "choices": [
+                    {
+                      "value": "build.build",
+                      "display_name": "Build Order"
+                    },
+                    {
+                      "value": "company.company",
+                      "display_name": "Company"
+                    },
+                    {
+                      "value": "company.manufacturerpart",
+                      "display_name": "Manufacturer Part"
+                    },
+                    {
+                      "value": "company.supplierpart",
+                      "display_name": "Supplier Part"
+                    },
+                    {
+                      "value": "order.purchaseorder",
+                      "display_name": "Purchase Order"
+                    },
+                    {
+                      "value": "order.returnorder",
+                      "display_name": "Return Order"
+                    },
+                    {
+                      "value": "order.salesorder",
+                      "display_name": "Sales Order"
+                    },
+                    {
+                      "value": "order.salesordershipment",
+                      "display_name": "Sales Order Shipment"
+                    },
+                    {
+                      "value": "order.transferorder",
+                      "display_name": "Transfer Order"
+                    },
+                    {
+                      "value": "part.part",
+                      "display_name": "Part"
+                    },
+                    {
+                      "value": "part.partcategory",
+                      "display_name": "Part Category"
+                    },
+                    {
+                      "value": "stock.stocklocation",
+                      "display_name": "Stock Location"
+                    }
+                  ],
+                  "default": "",
+                  "allow_blank": false,
+                  "allow_null": false,
+                  "filters": {}
+                },
+                "model_id": {
+                  "type": "integer",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Model ID",
+                  "help_text": "ID of the target model for this parameter",
+                  "min_value": 0,
+                  "max_value": 9223372036854776000,
+                  "allow_null": false
+                },
+                "data": {
+                  "type": "string",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Data",
+                  "help_text": "Parameter Value",
+                  "min_length": 1,
+                  "max_length": 500,
+                  "allow_blank": false,
+                  "allow_null": false
+                },
+                "data_numeric": {
+                  "type": "float",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Data numeric",
+                  "allow_null": true,
+                  "default": null
+                },
+                "note": {
+                  "type": "string",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Note",
+                  "help_text": "Optional note field",
+                  "max_length": 500,
+                  "allow_blank": true,
+                  "allow_null": false
+                },
+                "updated": {
+                  "type": "datetime",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Updated",
+                  "help_text": "Timestamp of last update",
+                  "allow_null": true,
+                  "default": null
+                },
+                "updated_by": {
+                  "type": "field",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Update By",
+                  "help_text": "User who last updated this object",
+                  "allow_null": true,
+                  "filters": {}
+                },
+                "template_detail": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Template detail",
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "ID",
+                      "allow_null": false
+                    },
+                    "name": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Name",
+                      "help_text": "Parameter Name",
+                      "max_length": 100,
+                      "allow_blank": false,
+                      "allow_null": false
+                    },
+                    "units": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Units",
+                      "help_text": "Physical units for this parameter",
+                      "max_length": 25,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "description": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Description",
+                      "help_text": "Parameter description",
+                      "max_length": 250,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "model_type": {
+                      "type": "choice",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Model Type",
+                      "choices": [
+                        {
+                          "value": "",
+                          "display_name": "---------"
+                        },
+                        {
+                          "value": "build.build",
+                          "display_name": "Build Order"
+                        },
+                        {
+                          "value": "company.company",
+                          "display_name": "Company"
+                        },
+                        {
+                          "value": "company.manufacturerpart",
+                          "display_name": "Manufacturer Part"
+                        },
+                        {
+                          "value": "company.supplierpart",
+                          "display_name": "Supplier Part"
+                        },
+                        {
+                          "value": "order.purchaseorder",
+                          "display_name": "Purchase Order"
+                        },
+                        {
+                          "value": "order.returnorder",
+                          "display_name": "Return Order"
+                        },
+                        {
+                          "value": "order.salesorder",
+                          "display_name": "Sales Order"
+                        },
+                        {
+                          "value": "order.salesordershipment",
+                          "display_name": "Sales Order Shipment"
+                        },
+                        {
+                          "value": "order.transferorder",
+                          "display_name": "Transfer Order"
+                        },
+                        {
+                          "value": "part.part",
+                          "display_name": "Part"
+                        },
+                        {
+                          "value": "part.partcategory",
+                          "display_name": "Part Category"
+                        },
+                        {
+                          "value": "stock.stocklocation",
+                          "display_name": "Stock Location"
+                        }
+                      ],
+                      "default": "",
+                      "allow_blank": false,
+                      "allow_null": true,
+                      "filters": {},
+                      "help_text": "Target model type for this parameter template"
+                    },
+                    "checkbox": {
+                      "type": "boolean",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Checkbox",
+                      "help_text": "Is this parameter a checkbox?",
+                      "allow_null": false,
+                      "default": false
+                    },
+                    "choices": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Choices",
+                      "help_text": "Valid choices for this parameter (comma-separated)",
+                      "max_length": 5000,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "selectionlist": {
+                      "type": "related field",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Selection List",
+                      "help_text": "Selection list for this parameter",
+                      "model": "selectionlist",
+                      "api_url": "/api/selection/",
+                      "pk_field": "pk",
+                      "allow_null": true,
+                      "filters": {}
+                    },
+                    "enabled": {
+                      "type": "boolean",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Enabled",
+                      "help_text": "Is this parameter template enabled?",
+                      "allow_null": false,
+                      "default": true
+                    },
+                    "unique": {
+                      "type": "choice",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Uniqueness",
+                      "help_text": "Enforce uniqueness of linked parameter values against this template",
+                      "choices": [
+                        {
+                          "value": 0,
+                          "display_name": "No uniqueness required"
+                        },
+                        {
+                          "value": 1,
+                          "display_name": "Unique for model type"
+                        },
+                        {
+                          "value": 2,
+                          "display_name": "Globally unique"
+                        }
+                      ],
+                      "allow_blank": false,
+                      "allow_null": false,
+                      "default": 0
+                    }
+                  },
+                  "allow_null": false
+                },
+                "updated_by_detail": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Updated by detail",
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "ID",
+                      "allow_null": false
+                    },
+                    "username": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": true,
+                      "label": "Username",
+                      "help_text": "Username",
+                      "allow_blank": false,
+                      "allow_null": false,
+                      "max_length": 150
+                    },
+                    "first_name": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "First Name",
+                      "help_text": "First name of the user",
+                      "allow_blank": true,
+                      "allow_null": false,
+                      "max_length": 150
+                    },
+                    "last_name": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Last Name",
+                      "help_text": "Last name of the user",
+                      "allow_blank": true,
+                      "allow_null": false,
+                      "max_length": 150
+                    },
+                    "email": {
+                      "type": "email",
+                      "required": true,
+                      "read_only": true,
+                      "label": "Email",
+                      "help_text": "Email address of the user",
+                      "allow_blank": true,
+                      "allow_null": false,
+                      "max_length": 254
+                    }
+                  },
+                  "allow_null": true
+                }
+              },
+              "allow_null": true
+            },
+            "allow_null": true
+          },
+          "pk": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "ID",
+            "allow_null": false
+          },
+          "purchaseable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Purchaseable",
+            "help_text": "Can this part be purchased from external suppliers?",
+            "allow_null": false,
+            "default": true
+          },
+          "revision": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Revision",
+            "max_length": 100,
+            "default": "",
+            "allow_blank": true,
+            "allow_null": true,
+            "help_text": "Part revision or version number"
+          },
+          "revision_of": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Revision Of",
+            "help_text": "Is this part a revision of another part?",
+            "model": "part",
+            "api_url": "/api/part/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {}
+          },
+          "revision_count": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Revisions",
+            "allow_null": true
+          },
+          "salable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Salable",
+            "help_text": "Can this part be sold to customers?",
+            "allow_null": false,
+            "default": false
+          },
+          "starred": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Starred",
+            "allow_null": false
+          },
+          "thumbnail": {
+            "type": "string",
+            "required": false,
+            "read_only": true,
+            "label": "Thumbnail",
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "testable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Testable",
+            "help_text": "Can this part have test results recorded against it?",
+            "allow_null": false,
+            "default": false
+          },
+          "trackable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Trackable",
+            "help_text": "Does this part have tracking for unique items?",
+            "allow_null": false,
+            "default": false
+          },
+          "units": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Units",
+            "help_text": "Units of measure for this part",
+            "max_length": 20,
+            "allow_blank": true,
+            "allow_null": true,
+            "default": ""
+          },
+          "variant_of": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Variant Of",
+            "help_text": "Is this part a variant of another part?",
+            "model": "part",
+            "api_url": "/api/part/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {
+              "is_template": true
+            }
+          },
+          "virtual": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Virtual",
+            "help_text": "Is this a virtual part, such as a software product or license?",
+            "allow_null": false,
+            "default": false
+          },
+          "consumable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Consumable",
+            "help_text": "Is this part consumable, such as glue or a fastener?",
+            "allow_null": false,
+            "default": false
+          },
+          "pricing_min": {
+            "type": "decimal",
+            "required": false,
+            "read_only": true,
+            "label": "Pricing min",
+            "max_digits": 19,
+            "decimal_places": 6,
+            "allow_null": true
+          },
+          "pricing_max": {
+            "type": "decimal",
+            "required": false,
+            "read_only": true,
+            "label": "Pricing max",
+            "max_digits": 19,
+            "decimal_places": 6,
+            "allow_null": true
+          },
+          "pricing_updated": {
+            "type": "datetime",
+            "required": false,
+            "read_only": true,
+            "label": "Pricing updated",
+            "allow_null": true
+          },
+          "responsible": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Responsible",
+            "model": "owner",
+            "api_url": "/api/user/owner/",
+            "pk_field": "pk",
+            "allow_null": true
+          },
+          "price_breaks": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Price breaks",
+            "child": {
+              "type": "nested object",
+              "required": false,
+              "read_only": true,
+              "children": {
+                "pk": {
+                  "type": "integer",
+                  "required": false,
+                  "read_only": true,
+                  "label": "ID",
+                  "allow_null": false
+                },
+                "part": {
+                  "type": "related field",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Part",
+                  "model": "part",
+                  "api_url": "/api/part/",
+                  "pk_field": "pk",
+                  "allow_null": false,
+                  "filters": {
+                    "salable": true
+                  }
+                },
+                "quantity": {
+                  "type": "float",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Quantity",
+                  "allow_null": false,
+                  "default": 1,
+                  "help_text": "Price break quantity"
+                },
+                "price": {
+                  "type": "decimal",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Price",
+                  "max_digits": 19,
+                  "decimal_places": 6,
+                  "allow_null": true,
+                  "help_text": "Unit price at specified quantity"
+                },
+                "price_currency": {
+                  "type": "choice",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Currency",
+                  "help_text": "Currency for this price break",
+                  "choices": [
+                    {
+                      "value": "AUD",
+                      "display_name": "AUD - Australian Dollar"
+                    },
+                    {
+                      "value": "CAD",
+                      "display_name": "CAD - Canadian Dollar"
+                    },
+                    {
+                      "value": "CNY",
+                      "display_name": "CNY - Chinese Yuan"
+                    },
+                    {
+                      "value": "EUR",
+                      "display_name": "EUR - Euro"
+                    },
+                    {
+                      "value": "GBP",
+                      "display_name": "GBP - British Pound"
+                    },
+                    {
+                      "value": "JPY",
+                      "display_name": "JPY - Japanese Yen"
+                    },
+                    {
+                      "value": "NZD",
+                      "display_name": "NZD - New Zealand Dollar"
+                    },
+                    {
+                      "value": "USD",
+                      "display_name": "USD - US Dollar"
+                    }
+                  ],
+                  "default": "USD",
+                  "allow_blank": false,
+                  "allow_null": false,
+                  "max_length": 3
+                }
+              },
+              "allow_null": true
+            },
+            "allow_null": true
+          },
+          "allocated_to_build_orders": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Allocated to build orders",
+            "allow_null": true
+          },
+          "allocated_to_sales_orders": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Allocated to sales orders",
+            "allow_null": true
+          },
+          "building": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Building",
+            "help_text": "Quantity of this part currently being in production",
+            "allow_null": true
+          },
+          "scheduled_to_build": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Scheduled to Build",
+            "help_text": "Outstanding quantity of this part scheduled to be built",
+            "allow_null": true
+          },
+          "category_default_location": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Category default location",
+            "allow_null": true
+          },
+          "in_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "In Stock",
+            "allow_null": true
+          },
+          "ordering": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "On Order",
+            "allow_null": true
+          },
+          "required_for_build_orders": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Required for build orders",
+            "allow_null": true
+          },
+          "required_for_sales_orders": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Required for sales orders",
+            "allow_null": true
+          },
+          "stock_item_count": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Stock Items",
+            "allow_null": true
+          },
+          "total_in_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Total Stock",
+            "allow_null": true
+          },
+          "external_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "External Stock",
+            "allow_null": true
+          },
+          "unallocated_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Unallocated Stock",
+            "allow_null": true
+          },
+          "variant_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Variant Stock",
+            "allow_null": true
+          },
+          "duplicate": {
+            "type": "nested object",
+            "required": false,
+            "read_only": false,
+            "label": "Duplicate Part",
+            "help_text": "Copy initial data from another Part",
+            "children": {
+              "original": {
+                "type": "related field",
+                "required": true,
+                "read_only": false,
+                "label": "Original",
+                "help_text": "Select instance to duplicate",
+                "model": "part",
+                "api_url": "/api/part/",
+                "pk_field": "pk",
+                "allow_null": false
+              },
+              "copy_image": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Image",
+                "help_text": "Copy image from original part",
+                "default": false,
+                "allow_null": false
+              },
+              "copy_bom": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy BOM",
+                "help_text": "Copy bill of materials from original part",
+                "default": false,
+                "allow_null": false
+              },
+              "copy_notes": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Notes",
+                "help_text": "Copy notes from original part",
+                "default": true,
+                "allow_null": false
+              },
+              "copy_tests": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Tests",
+                "help_text": "Copy test templates from original part",
+                "default": false,
+                "allow_null": false
+              },
+              "copy_parameters": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Parameters",
+                "help_text": "Copy parameters from the original item",
+                "default": true,
+                "allow_null": false
+              }
+            },
+            "allow_null": false
+          },
+          "initial_stock": {
+            "type": "nested object",
+            "required": false,
+            "read_only": false,
+            "label": "Initial Stock",
+            "help_text": "Create Part with initial stock quantity",
+            "children": {
+              "quantity": {
+                "type": "decimal",
+                "required": true,
+                "read_only": false,
+                "label": "Initial Stock Quantity",
+                "help_text": "Specify initial stock quantity for this Part. If quantity is zero, no stock is added.",
+                "max_digits": 15,
+                "decimal_places": 5,
+                "allow_null": false
+              },
+              "location": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Initial Stock Location",
+                "help_text": "Specify initial stock location for this Part",
+                "model": "stocklocation",
+                "api_url": "/api/stock/location/",
+                "pk_field": "pk",
+                "allow_null": true
+              }
+            },
+            "allow_null": false
+          },
+          "initial_supplier": {
+            "type": "nested object",
+            "required": false,
+            "read_only": false,
+            "label": "Supplier Information",
+            "help_text": "Add initial supplier information for this part",
+            "children": {
+              "supplier": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Supplier",
+                "help_text": "Select supplier (or leave blank to skip)",
+                "model": "company",
+                "api_url": "/api/company/",
+                "pk_field": "pk",
+                "allow_null": true
+              },
+              "sku": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "SKU",
+                "help_text": "Supplier stock keeping unit",
+                "max_length": 100,
+                "allow_blank": true,
+                "allow_null": false
+              },
+              "manufacturer": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Manufacturer",
+                "help_text": "Select manufacturer (or leave blank to skip)",
+                "model": "company",
+                "api_url": "/api/company/",
+                "pk_field": "pk",
+                "allow_null": true
+              },
+              "mpn": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "MPN",
+                "help_text": "Manufacturer part number",
+                "max_length": 100,
+                "allow_blank": true,
+                "allow_null": false
+              }
+            },
+            "allow_null": false
+          },
+          "copy_category_parameters": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Copy Category Parameters",
+            "help_text": "Copy parameter templates from selected part category",
+            "default": true,
+            "allow_null": false
+          },
+          "tags": {
+            "type": "list",
+            "required": false,
+            "read_only": false,
+            "label": "Tags",
+            "child": {
+              "type": "string",
+              "required": true,
+              "read_only": false,
+              "allow_blank": false,
+              "allow_null": false
+            },
+            "allow_null": false
+          }
+        },
+        "GET": {
+          "active": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Active",
+            "help_text": "Is this part active?",
+            "allow_null": false,
+            "default": true
+          },
+          "assembly": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Assembly",
+            "help_text": "Can this part be built from other parts?",
+            "allow_null": false,
+            "default": false
+          },
+          "barcode_hash": {
+            "type": "string",
+            "required": false,
+            "read_only": true,
+            "label": "Barcode Hash",
+            "help_text": "Unique hash of barcode data",
+            "allow_blank": false,
+            "allow_null": false,
+            "max_length": 128
+          },
+          "category": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Category",
+            "model": "partcategory",
+            "api_url": "/api/part/category/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {},
+            "help_text": "Part category"
+          },
+          "category_name": {
+            "type": "string",
+            "required": false,
+            "read_only": true,
+            "label": "Category Name",
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "component": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Component",
+            "help_text": "Can this part be used to build other parts?",
+            "allow_null": false,
+            "default": true
+          },
+          "creation_date": {
+            "type": "date",
+            "required": false,
+            "read_only": true,
+            "label": "Creation Date",
+            "allow_null": true
+          },
+          "creation_user": {
+            "type": "related field",
+            "required": false,
+            "read_only": true,
+            "label": "Creation User",
+            "model": "user",
+            "api_url": "/api/user/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {}
+          },
+          "default_expiry": {
+            "type": "integer",
+            "required": false,
+            "read_only": false,
+            "label": "Default Expiry",
+            "help_text": "Expiry time (in days) for stock items of this part",
+            "min_value": 0,
+            "max_value": 9223372036854776000,
+            "allow_null": false,
+            "default": 0
+          },
+          "default_location": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Default Location",
+            "help_text": "Where is this item normally stored?",
+            "model": "stocklocation",
+            "api_url": "/api/stock/location/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {}
+          },
+          "description": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Description",
+            "help_text": "Part description (optional)",
+            "max_length": 250,
+            "allow_blank": true,
+            "allow_null": false
+          },
+          "full_name": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Full name",
+            "allow_null": false
+          },
+          "image": {
+            "type": "image upload",
+            "required": false,
+            "read_only": false,
+            "label": "Image",
+            "allow_null": true,
+            "max_length": 100
+          },
+          "existing_image": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Existing Image",
+            "help_text": "Filename of an existing part image",
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "IPN": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "IPN",
+            "max_length": 100,
+            "default": "",
+            "allow_blank": true,
+            "allow_null": false,
+            "help_text": "Internal Part Number"
+          },
+          "is_template": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Is Template",
+            "help_text": "Is this part a template part?",
+            "allow_null": false,
+            "default": false
+          },
+          "keywords": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Keywords",
+            "help_text": "Part keywords to improve visibility in search results",
+            "max_length": 250,
+            "allow_blank": true,
+            "allow_null": true
+          },
+          "link": {
+            "type": "url",
+            "required": false,
+            "read_only": false,
+            "label": "Link",
+            "help_text": "Link to external URL",
+            "max_length": 2000,
+            "allow_blank": true,
+            "allow_null": true
+          },
+          "locked": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Locked",
+            "help_text": "Locked parts cannot be edited",
+            "allow_null": false,
+            "default": false
+          },
+          "minimum_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": false,
+            "label": "Minimum Stock",
+            "default": 0,
+            "allow_null": false,
+            "help_text": "Minimum allowed stock level"
+          },
+          "maximum_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": false,
+            "label": "Maximum Stock",
+            "default": 0,
+            "allow_null": false,
+            "help_text": "Maximum allowed stock level"
+          },
+          "name": {
+            "type": "string",
+            "required": true,
+            "read_only": false,
+            "label": "Name",
+            "help_text": "Part name",
+            "max_length": 100,
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "pk": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "ID",
+            "allow_null": false
+          },
+          "purchaseable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Purchaseable",
+            "help_text": "Can this part be purchased from external suppliers?",
+            "allow_null": false,
+            "default": true
+          },
+          "revision": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Revision",
+            "max_length": 100,
+            "default": "",
+            "allow_blank": true,
+            "allow_null": true,
+            "help_text": "Part revision or version number"
+          },
+          "revision_of": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Revision Of",
+            "help_text": "Is this part a revision of another part?",
+            "model": "part",
+            "api_url": "/api/part/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {}
+          },
+          "revision_count": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Revisions",
+            "allow_null": true
+          },
+          "salable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Salable",
+            "help_text": "Can this part be sold to customers?",
+            "allow_null": false,
+            "default": false
+          },
+          "starred": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "label": "Starred",
+            "allow_null": false
+          },
+          "thumbnail": {
+            "type": "string",
+            "required": false,
+            "read_only": true,
+            "label": "Thumbnail",
+            "allow_blank": false,
+            "allow_null": false
+          },
+          "testable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Testable",
+            "help_text": "Can this part have test results recorded against it?",
+            "allow_null": false,
+            "default": false
+          },
+          "trackable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Trackable",
+            "help_text": "Does this part have tracking for unique items?",
+            "allow_null": false,
+            "default": false
+          },
+          "units": {
+            "type": "string",
+            "required": false,
+            "read_only": false,
+            "label": "Units",
+            "help_text": "Units of measure for this part",
+            "max_length": 20,
+            "allow_blank": true,
+            "allow_null": true,
+            "default": ""
+          },
+          "variant_of": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Variant Of",
+            "help_text": "Is this part a variant of another part?",
+            "model": "part",
+            "api_url": "/api/part/",
+            "pk_field": "pk",
+            "allow_null": true,
+            "filters": {
+              "is_template": true
+            }
+          },
+          "virtual": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Virtual",
+            "help_text": "Is this a virtual part, such as a software product or license?",
+            "allow_null": false,
+            "default": false
+          },
+          "consumable": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Consumable",
+            "help_text": "Is this part consumable, such as glue or a fastener?",
+            "allow_null": false,
+            "default": false
+          },
+          "pricing_min": {
+            "type": "decimal",
+            "required": false,
+            "read_only": true,
+            "label": "Pricing min",
+            "max_digits": 19,
+            "decimal_places": 6,
+            "allow_null": true
+          },
+          "pricing_max": {
+            "type": "decimal",
+            "required": false,
+            "read_only": true,
+            "label": "Pricing max",
+            "max_digits": 19,
+            "decimal_places": 6,
+            "allow_null": true
+          },
+          "pricing_updated": {
+            "type": "datetime",
+            "required": false,
+            "read_only": true,
+            "label": "Pricing updated",
+            "allow_null": true
+          },
+          "responsible": {
+            "type": "related field",
+            "required": false,
+            "read_only": false,
+            "label": "Responsible",
+            "model": "owner",
+            "api_url": "/api/user/owner/",
+            "pk_field": "pk",
+            "allow_null": true
+          },
+          "allocated_to_build_orders": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Allocated to build orders",
+            "allow_null": true
+          },
+          "allocated_to_sales_orders": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Allocated to sales orders",
+            "allow_null": true
+          },
+          "building": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Building",
+            "help_text": "Quantity of this part currently being in production",
+            "allow_null": true
+          },
+          "scheduled_to_build": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Scheduled to Build",
+            "help_text": "Outstanding quantity of this part scheduled to be built",
+            "allow_null": true
+          },
+          "category_default_location": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Category default location",
+            "allow_null": true
+          },
+          "in_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "In Stock",
+            "allow_null": true
+          },
+          "ordering": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "On Order",
+            "allow_null": true
+          },
+          "required_for_build_orders": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Required for build orders",
+            "allow_null": true
+          },
+          "required_for_sales_orders": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Required for sales orders",
+            "allow_null": true
+          },
+          "stock_item_count": {
+            "type": "integer",
+            "required": false,
+            "read_only": true,
+            "label": "Stock Items",
+            "allow_null": true
+          },
+          "total_in_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Total Stock",
+            "allow_null": true
+          },
+          "external_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "External Stock",
+            "allow_null": true
+          },
+          "unallocated_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Unallocated Stock",
+            "allow_null": true
+          },
+          "variant_stock": {
+            "type": "float",
+            "required": false,
+            "read_only": true,
+            "label": "Variant Stock",
+            "allow_null": true
+          },
+          "duplicate": {
+            "type": "nested object",
+            "required": false,
+            "read_only": false,
+            "label": "Duplicate Part",
+            "help_text": "Copy initial data from another Part",
+            "children": {
+              "original": {
+                "type": "related field",
+                "required": true,
+                "read_only": false,
+                "label": "Original",
+                "help_text": "Select instance to duplicate",
+                "model": "part",
+                "api_url": "/api/part/",
+                "pk_field": "pk",
+                "allow_null": false
+              },
+              "copy_image": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Image",
+                "help_text": "Copy image from original part",
+                "default": false,
+                "allow_null": false
+              },
+              "copy_bom": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy BOM",
+                "help_text": "Copy bill of materials from original part",
+                "default": false,
+                "allow_null": false
+              },
+              "copy_notes": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Notes",
+                "help_text": "Copy notes from original part",
+                "default": true,
+                "allow_null": false
+              },
+              "copy_tests": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Tests",
+                "help_text": "Copy test templates from original part",
+                "default": false,
+                "allow_null": false
+              },
+              "copy_parameters": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Copy Parameters",
+                "help_text": "Copy parameters from the original item",
+                "default": true,
+                "allow_null": false
+              }
+            },
+            "allow_null": false
+          },
+          "initial_stock": {
+            "type": "nested object",
+            "required": false,
+            "read_only": false,
+            "label": "Initial Stock",
+            "help_text": "Create Part with initial stock quantity",
+            "children": {
+              "quantity": {
+                "type": "decimal",
+                "required": true,
+                "read_only": false,
+                "label": "Initial Stock Quantity",
+                "help_text": "Specify initial stock quantity for this Part. If quantity is zero, no stock is added.",
+                "max_digits": 15,
+                "decimal_places": 5,
+                "allow_null": false
+              },
+              "location": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Initial Stock Location",
+                "help_text": "Specify initial stock location for this Part",
+                "model": "stocklocation",
+                "api_url": "/api/stock/location/",
+                "pk_field": "pk",
+                "allow_null": true
+              }
+            },
+            "allow_null": false
+          },
+          "initial_supplier": {
+            "type": "nested object",
+            "required": false,
+            "read_only": false,
+            "label": "Supplier Information",
+            "help_text": "Add initial supplier information for this part",
+            "children": {
+              "supplier": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Supplier",
+                "help_text": "Select supplier (or leave blank to skip)",
+                "model": "company",
+                "api_url": "/api/company/",
+                "pk_field": "pk",
+                "allow_null": true
+              },
+              "sku": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "SKU",
+                "help_text": "Supplier stock keeping unit",
+                "max_length": 100,
+                "allow_blank": true,
+                "allow_null": false
+              },
+              "manufacturer": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Manufacturer",
+                "help_text": "Select manufacturer (or leave blank to skip)",
+                "model": "company",
+                "api_url": "/api/company/",
+                "pk_field": "pk",
+                "allow_null": true
+              },
+              "mpn": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "MPN",
+                "help_text": "Manufacturer part number",
+                "max_length": 100,
+                "allow_blank": true,
+                "allow_null": false
+              }
+            },
+            "allow_null": false
+          },
+          "copy_category_parameters": {
+            "type": "boolean",
+            "required": false,
+            "read_only": false,
+            "label": "Copy Category Parameters",
+            "help_text": "Copy parameter templates from selected part category",
+            "default": true,
+            "allow_null": false
+          },
+          "category_detail": {
+            "type": "nested object",
+            "required": false,
+            "read_only": true,
+            "children": {
+              "pk": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "ID",
+                "allow_null": false
+              },
+              "name": {
+                "type": "string",
+                "required": true,
+                "read_only": false,
+                "label": "Name",
+                "help_text": "Name",
+                "max_length": 100,
+                "allow_blank": false,
+                "allow_null": false
+              },
+              "description": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Description",
+                "help_text": "Description (optional)",
+                "max_length": 250,
+                "allow_blank": true,
+                "allow_null": false
+              },
+              "default_location": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Default Location",
+                "help_text": "Default location for parts in this category",
+                "model": "stocklocation",
+                "api_url": "/api/stock/location/",
+                "pk_field": "pk",
+                "allow_null": true,
+                "filters": {}
+              },
+              "default_keywords": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Default keywords",
+                "help_text": "Default keywords for parts in this category",
+                "max_length": 250,
+                "allow_blank": true,
+                "allow_null": true
+              },
+              "level": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Level",
+                "allow_null": false
+              },
+              "parent": {
+                "type": "related field",
+                "required": false,
+                "read_only": false,
+                "label": "Parent Category",
+                "help_text": "Parent part category",
+                "model": "partcategory",
+                "api_url": "/api/part/category/",
+                "pk_field": "pk",
+                "allow_null": true,
+                "filters": {}
+              },
+              "part_count": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Parts",
+                "allow_null": true
+              },
+              "subcategories": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Subcategories",
+                "allow_null": true
+              },
+              "pathstring": {
+                "type": "string",
+                "required": false,
+                "read_only": true,
+                "label": "Path",
+                "help_text": "Path",
+                "allow_blank": false,
+                "allow_null": false,
+                "max_length": 250
+              },
+              "starred": {
+                "type": "field",
+                "required": false,
+                "read_only": true,
+                "label": "Starred",
+                "allow_null": false
+              },
+              "structural": {
+                "type": "boolean",
+                "required": false,
+                "read_only": false,
+                "label": "Structural",
+                "help_text": "Parts may not be directly assigned to a structural category, but may be assigned to child categories.",
+                "allow_null": false,
+                "default": false
+              },
+              "icon": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Icon",
+                "help_text": "Icon (optional)",
+                "max_length": 100,
+                "allow_blank": true,
+                "allow_null": true
+              },
+              "parent_default_location": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "Parent default location",
+                "allow_null": true
+              },
+              "path": {
+                "type": "field",
+                "required": false,
+                "read_only": true,
+                "child": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Pk",
+                      "allow_null": false
+                    },
+                    "name": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Name",
+                      "allow_blank": false,
+                      "allow_null": false
+                    }
+                  },
+                  "allow_null": true
+                },
+                "allow_null": true
+              },
+              "parameters": {
+                "type": "field",
+                "required": false,
+                "read_only": true,
+                "child": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "ID",
+                      "allow_null": false
+                    },
+                    "template": {
+                      "type": "related field",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Template",
+                      "help_text": "Parameter template",
+                      "model": "parametertemplate",
+                      "api_url": "/api/parameter/template/",
+                      "pk_field": "pk",
+                      "allow_null": false,
+                      "filters": {}
+                    },
+                    "model_type": {
+                      "type": "choice",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Model Type",
+                      "choices": [
+                        {
+                          "value": "build.build",
+                          "display_name": "Build Order"
+                        },
+                        {
+                          "value": "company.company",
+                          "display_name": "Company"
+                        },
+                        {
+                          "value": "company.manufacturerpart",
+                          "display_name": "Manufacturer Part"
+                        },
+                        {
+                          "value": "company.supplierpart",
+                          "display_name": "Supplier Part"
+                        },
+                        {
+                          "value": "order.purchaseorder",
+                          "display_name": "Purchase Order"
+                        },
+                        {
+                          "value": "order.returnorder",
+                          "display_name": "Return Order"
+                        },
+                        {
+                          "value": "order.salesorder",
+                          "display_name": "Sales Order"
+                        },
+                        {
+                          "value": "order.salesordershipment",
+                          "display_name": "Sales Order Shipment"
+                        },
+                        {
+                          "value": "order.transferorder",
+                          "display_name": "Transfer Order"
+                        },
+                        {
+                          "value": "part.part",
+                          "display_name": "Part"
+                        },
+                        {
+                          "value": "part.partcategory",
+                          "display_name": "Part Category"
+                        },
+                        {
+                          "value": "stock.stocklocation",
+                          "display_name": "Stock Location"
+                        }
+                      ],
+                      "default": "",
+                      "allow_blank": false,
+                      "allow_null": false,
+                      "filters": {}
+                    },
+                    "model_id": {
+                      "type": "integer",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Model ID",
+                      "help_text": "ID of the target model for this parameter",
+                      "min_value": 0,
+                      "max_value": 9223372036854776000,
+                      "allow_null": false
+                    },
+                    "data": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Data",
+                      "help_text": "Parameter Value",
+                      "min_length": 1,
+                      "max_length": 500,
+                      "allow_blank": false,
+                      "allow_null": false
+                    },
+                    "data_numeric": {
+                      "type": "float",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Data numeric",
+                      "allow_null": true,
+                      "default": null
+                    },
+                    "note": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Note",
+                      "help_text": "Optional note field",
+                      "max_length": 500,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "updated": {
+                      "type": "datetime",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Updated",
+                      "help_text": "Timestamp of last update",
+                      "allow_null": true,
+                      "default": null
+                    },
+                    "updated_by": {
+                      "type": "field",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Update By",
+                      "help_text": "User who last updated this object",
+                      "allow_null": true,
+                      "filters": {}
+                    },
+                    "template_detail": {
+                      "type": "nested object",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Template detail",
+                      "children": {
+                        "pk": {
+                          "type": "integer",
+                          "required": false,
+                          "read_only": true,
+                          "label": "ID",
+                          "allow_null": false
+                        },
+                        "name": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": false,
+                          "label": "Name",
+                          "help_text": "Parameter Name",
+                          "max_length": 100,
+                          "allow_blank": false,
+                          "allow_null": false
+                        },
+                        "units": {
+                          "type": "string",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Units",
+                          "help_text": "Physical units for this parameter",
+                          "max_length": 25,
+                          "allow_blank": true,
+                          "allow_null": false
+                        },
+                        "description": {
+                          "type": "string",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Description",
+                          "help_text": "Parameter description",
+                          "max_length": 250,
+                          "allow_blank": true,
+                          "allow_null": false
+                        },
+                        "model_type": {
+                          "type": "choice",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Model Type",
+                          "choices": [
+                            {
+                              "value": "",
+                              "display_name": "---------"
+                            },
+                            {
+                              "value": "build.build",
+                              "display_name": "Build Order"
+                            },
+                            {
+                              "value": "company.company",
+                              "display_name": "Company"
+                            },
+                            {
+                              "value": "company.manufacturerpart",
+                              "display_name": "Manufacturer Part"
+                            },
+                            {
+                              "value": "company.supplierpart",
+                              "display_name": "Supplier Part"
+                            },
+                            {
+                              "value": "order.purchaseorder",
+                              "display_name": "Purchase Order"
+                            },
+                            {
+                              "value": "order.returnorder",
+                              "display_name": "Return Order"
+                            },
+                            {
+                              "value": "order.salesorder",
+                              "display_name": "Sales Order"
+                            },
+                            {
+                              "value": "order.salesordershipment",
+                              "display_name": "Sales Order Shipment"
+                            },
+                            {
+                              "value": "order.transferorder",
+                              "display_name": "Transfer Order"
+                            },
+                            {
+                              "value": "part.part",
+                              "display_name": "Part"
+                            },
+                            {
+                              "value": "part.partcategory",
+                              "display_name": "Part Category"
+                            },
+                            {
+                              "value": "stock.stocklocation",
+                              "display_name": "Stock Location"
+                            }
+                          ],
+                          "default": "",
+                          "allow_blank": false,
+                          "allow_null": true,
+                          "filters": {},
+                          "help_text": "Target model type for this parameter template"
+                        },
+                        "checkbox": {
+                          "type": "boolean",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Checkbox",
+                          "help_text": "Is this parameter a checkbox?",
+                          "allow_null": false,
+                          "default": false
+                        },
+                        "choices": {
+                          "type": "string",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Choices",
+                          "help_text": "Valid choices for this parameter (comma-separated)",
+                          "max_length": 5000,
+                          "allow_blank": true,
+                          "allow_null": false
+                        },
+                        "selectionlist": {
+                          "type": "related field",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Selection List",
+                          "help_text": "Selection list for this parameter",
+                          "model": "selectionlist",
+                          "api_url": "/api/selection/",
+                          "pk_field": "pk",
+                          "allow_null": true,
+                          "filters": {}
+                        },
+                        "enabled": {
+                          "type": "boolean",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Enabled",
+                          "help_text": "Is this parameter template enabled?",
+                          "allow_null": false,
+                          "default": true
+                        },
+                        "unique": {
+                          "type": "choice",
+                          "required": false,
+                          "read_only": false,
+                          "label": "Uniqueness",
+                          "help_text": "Enforce uniqueness of linked parameter values against this template",
+                          "choices": [
+                            {
+                              "value": 0,
+                              "display_name": "No uniqueness required"
+                            },
+                            {
+                              "value": 1,
+                              "display_name": "Unique for model type"
+                            },
+                            {
+                              "value": 2,
+                              "display_name": "Globally unique"
+                            }
+                          ],
+                          "allow_blank": false,
+                          "allow_null": false,
+                          "default": 0
+                        }
+                      },
+                      "allow_null": false
+                    },
+                    "updated_by_detail": {
+                      "type": "nested object",
+                      "required": false,
+                      "read_only": true,
+                      "label": "Updated by detail",
+                      "children": {
+                        "pk": {
+                          "type": "integer",
+                          "required": false,
+                          "read_only": true,
+                          "label": "ID",
+                          "allow_null": false
+                        },
+                        "username": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": true,
+                          "label": "Username",
+                          "help_text": "Username",
+                          "allow_blank": false,
+                          "allow_null": false,
+                          "max_length": 150
+                        },
+                        "first_name": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": false,
+                          "label": "First Name",
+                          "help_text": "First name of the user",
+                          "allow_blank": true,
+                          "allow_null": false,
+                          "max_length": 150
+                        },
+                        "last_name": {
+                          "type": "string",
+                          "required": true,
+                          "read_only": false,
+                          "label": "Last Name",
+                          "help_text": "Last name of the user",
+                          "allow_blank": true,
+                          "allow_null": false,
+                          "max_length": 150
+                        },
+                        "email": {
+                          "type": "email",
+                          "required": true,
+                          "read_only": true,
+                          "label": "Email",
+                          "help_text": "Email address of the user",
+                          "allow_blank": true,
+                          "allow_null": false,
+                          "max_length": 254
+                        }
+                      },
+                      "allow_null": true
+                    }
+                  },
+                  "allow_null": true
+                },
+                "allow_null": true
+              }
+            },
+            "allow_null": true
+          },
+          "category_path": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "child": {
+              "type": "nested object",
+              "required": false,
+              "read_only": true,
+              "children": {
+                "pk": {
+                  "type": "integer",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Pk",
+                  "allow_null": false
+                },
+                "name": {
+                  "type": "string",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Name",
+                  "allow_blank": false,
+                  "allow_null": false
+                }
+              },
+              "allow_null": true
+            },
+            "allow_null": true
+          },
+          "default_location_detail": {
+            "type": "nested object",
+            "required": false,
+            "read_only": true,
+            "children": {
+              "pk": {
+                "type": "integer",
+                "required": false,
+                "read_only": true,
+                "label": "ID",
+                "allow_null": false
+              },
+              "name": {
+                "type": "string",
+                "required": true,
+                "read_only": false,
+                "label": "Name",
+                "help_text": "Name",
+                "max_length": 100,
+                "allow_blank": false,
+                "allow_null": false
+              },
+              "pathstring": {
+                "type": "string",
+                "required": false,
+                "read_only": false,
+                "label": "Path",
+                "help_text": "Path",
+                "max_length": 250,
+                "allow_blank": true,
+                "allow_null": false
+              }
+            },
+            "allow_null": true
+          },
+          "parameters": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "child": {
+              "type": "nested object",
+              "required": false,
+              "read_only": true,
+              "children": {
+                "pk": {
+                  "type": "integer",
+                  "required": false,
+                  "read_only": true,
+                  "label": "ID",
+                  "allow_null": false
+                },
+                "template": {
+                  "type": "related field",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Template",
+                  "help_text": "Parameter template",
+                  "model": "parametertemplate",
+                  "api_url": "/api/parameter/template/",
+                  "pk_field": "pk",
+                  "allow_null": false,
+                  "filters": {}
+                },
+                "model_type": {
+                  "type": "choice",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Model Type",
+                  "choices": [
+                    {
+                      "value": "build.build",
+                      "display_name": "Build Order"
+                    },
+                    {
+                      "value": "company.company",
+                      "display_name": "Company"
+                    },
+                    {
+                      "value": "company.manufacturerpart",
+                      "display_name": "Manufacturer Part"
+                    },
+                    {
+                      "value": "company.supplierpart",
+                      "display_name": "Supplier Part"
+                    },
+                    {
+                      "value": "order.purchaseorder",
+                      "display_name": "Purchase Order"
+                    },
+                    {
+                      "value": "order.returnorder",
+                      "display_name": "Return Order"
+                    },
+                    {
+                      "value": "order.salesorder",
+                      "display_name": "Sales Order"
+                    },
+                    {
+                      "value": "order.salesordershipment",
+                      "display_name": "Sales Order Shipment"
+                    },
+                    {
+                      "value": "order.transferorder",
+                      "display_name": "Transfer Order"
+                    },
+                    {
+                      "value": "part.part",
+                      "display_name": "Part"
+                    },
+                    {
+                      "value": "part.partcategory",
+                      "display_name": "Part Category"
+                    },
+                    {
+                      "value": "stock.stocklocation",
+                      "display_name": "Stock Location"
+                    }
+                  ],
+                  "default": "",
+                  "allow_blank": false,
+                  "allow_null": false,
+                  "filters": {}
+                },
+                "model_id": {
+                  "type": "integer",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Model ID",
+                  "help_text": "ID of the target model for this parameter",
+                  "min_value": 0,
+                  "max_value": 9223372036854776000,
+                  "allow_null": false
+                },
+                "data": {
+                  "type": "string",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Data",
+                  "help_text": "Parameter Value",
+                  "min_length": 1,
+                  "max_length": 500,
+                  "allow_blank": false,
+                  "allow_null": false
+                },
+                "data_numeric": {
+                  "type": "float",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Data numeric",
+                  "allow_null": true,
+                  "default": null
+                },
+                "note": {
+                  "type": "string",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Note",
+                  "help_text": "Optional note field",
+                  "max_length": 500,
+                  "allow_blank": true,
+                  "allow_null": false
+                },
+                "updated": {
+                  "type": "datetime",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Updated",
+                  "help_text": "Timestamp of last update",
+                  "allow_null": true,
+                  "default": null
+                },
+                "updated_by": {
+                  "type": "field",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Update By",
+                  "help_text": "User who last updated this object",
+                  "allow_null": true,
+                  "filters": {}
+                },
+                "template_detail": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Template detail",
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "ID",
+                      "allow_null": false
+                    },
+                    "name": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Name",
+                      "help_text": "Parameter Name",
+                      "max_length": 100,
+                      "allow_blank": false,
+                      "allow_null": false
+                    },
+                    "units": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Units",
+                      "help_text": "Physical units for this parameter",
+                      "max_length": 25,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "description": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Description",
+                      "help_text": "Parameter description",
+                      "max_length": 250,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "model_type": {
+                      "type": "choice",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Model Type",
+                      "choices": [
+                        {
+                          "value": "",
+                          "display_name": "---------"
+                        },
+                        {
+                          "value": "build.build",
+                          "display_name": "Build Order"
+                        },
+                        {
+                          "value": "company.company",
+                          "display_name": "Company"
+                        },
+                        {
+                          "value": "company.manufacturerpart",
+                          "display_name": "Manufacturer Part"
+                        },
+                        {
+                          "value": "company.supplierpart",
+                          "display_name": "Supplier Part"
+                        },
+                        {
+                          "value": "order.purchaseorder",
+                          "display_name": "Purchase Order"
+                        },
+                        {
+                          "value": "order.returnorder",
+                          "display_name": "Return Order"
+                        },
+                        {
+                          "value": "order.salesorder",
+                          "display_name": "Sales Order"
+                        },
+                        {
+                          "value": "order.salesordershipment",
+                          "display_name": "Sales Order Shipment"
+                        },
+                        {
+                          "value": "order.transferorder",
+                          "display_name": "Transfer Order"
+                        },
+                        {
+                          "value": "part.part",
+                          "display_name": "Part"
+                        },
+                        {
+                          "value": "part.partcategory",
+                          "display_name": "Part Category"
+                        },
+                        {
+                          "value": "stock.stocklocation",
+                          "display_name": "Stock Location"
+                        }
+                      ],
+                      "default": "",
+                      "allow_blank": false,
+                      "allow_null": true,
+                      "filters": {},
+                      "help_text": "Target model type for this parameter template"
+                    },
+                    "checkbox": {
+                      "type": "boolean",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Checkbox",
+                      "help_text": "Is this parameter a checkbox?",
+                      "allow_null": false,
+                      "default": false
+                    },
+                    "choices": {
+                      "type": "string",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Choices",
+                      "help_text": "Valid choices for this parameter (comma-separated)",
+                      "max_length": 5000,
+                      "allow_blank": true,
+                      "allow_null": false
+                    },
+                    "selectionlist": {
+                      "type": "related field",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Selection List",
+                      "help_text": "Selection list for this parameter",
+                      "model": "selectionlist",
+                      "api_url": "/api/selection/",
+                      "pk_field": "pk",
+                      "allow_null": true,
+                      "filters": {}
+                    },
+                    "enabled": {
+                      "type": "boolean",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Enabled",
+                      "help_text": "Is this parameter template enabled?",
+                      "allow_null": false,
+                      "default": true
+                    },
+                    "unique": {
+                      "type": "choice",
+                      "required": false,
+                      "read_only": false,
+                      "label": "Uniqueness",
+                      "help_text": "Enforce uniqueness of linked parameter values against this template",
+                      "choices": [
+                        {
+                          "value": 0,
+                          "display_name": "No uniqueness required"
+                        },
+                        {
+                          "value": 1,
+                          "display_name": "Unique for model type"
+                        },
+                        {
+                          "value": 2,
+                          "display_name": "Globally unique"
+                        }
+                      ],
+                      "allow_blank": false,
+                      "allow_null": false,
+                      "default": 0
+                    }
+                  },
+                  "allow_null": false
+                },
+                "updated_by_detail": {
+                  "type": "nested object",
+                  "required": false,
+                  "read_only": true,
+                  "label": "Updated by detail",
+                  "children": {
+                    "pk": {
+                      "type": "integer",
+                      "required": false,
+                      "read_only": true,
+                      "label": "ID",
+                      "allow_null": false
+                    },
+                    "username": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": true,
+                      "label": "Username",
+                      "help_text": "Username",
+                      "allow_blank": false,
+                      "allow_null": false,
+                      "max_length": 150
+                    },
+                    "first_name": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "First Name",
+                      "help_text": "First name of the user",
+                      "allow_blank": true,
+                      "allow_null": false,
+                      "max_length": 150
+                    },
+                    "last_name": {
+                      "type": "string",
+                      "required": true,
+                      "read_only": false,
+                      "label": "Last Name",
+                      "help_text": "Last name of the user",
+                      "allow_blank": true,
+                      "allow_null": false,
+                      "max_length": 150
+                    },
+                    "email": {
+                      "type": "email",
+                      "required": true,
+                      "read_only": true,
+                      "label": "Email",
+                      "help_text": "Email address of the user",
+                      "allow_blank": true,
+                      "allow_null": false,
+                      "max_length": 254
+                    }
+                  },
+                  "allow_null": true
+                }
+              },
+              "allow_null": true
+            },
+            "allow_null": true
+          },
+          "price_breaks": {
+            "type": "field",
+            "required": false,
+            "read_only": true,
+            "child": {
+              "type": "nested object",
+              "required": false,
+              "read_only": true,
+              "children": {
+                "pk": {
+                  "type": "integer",
+                  "required": false,
+                  "read_only": true,
+                  "label": "ID",
+                  "allow_null": false
+                },
+                "part": {
+                  "type": "related field",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Part",
+                  "model": "part",
+                  "api_url": "/api/part/",
+                  "pk_field": "pk",
+                  "allow_null": false,
+                  "filters": {
+                    "salable": true
+                  }
+                },
+                "quantity": {
+                  "type": "float",
+                  "required": true,
+                  "read_only": false,
+                  "label": "Quantity",
+                  "allow_null": false,
+                  "default": 1,
+                  "help_text": "Price break quantity"
+                },
+                "price": {
+                  "type": "decimal",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Price",
+                  "max_digits": 19,
+                  "decimal_places": 6,
+                  "allow_null": true,
+                  "help_text": "Unit price at specified quantity"
+                },
+                "price_currency": {
+                  "type": "choice",
+                  "required": false,
+                  "read_only": false,
+                  "label": "Currency",
+                  "help_text": "Currency for this price break",
+                  "choices": [
+                    {
+                      "value": "AUD",
+                      "display_name": "AUD - Australian Dollar"
+                    },
+                    {
+                      "value": "CAD",
+                      "display_name": "CAD - Canadian Dollar"
+                    },
+                    {
+                      "value": "CNY",
+                      "display_name": "CNY - Chinese Yuan"
+                    },
+                    {
+                      "value": "EUR",
+                      "display_name": "EUR - Euro"
+                    },
+                    {
+                      "value": "GBP",
+                      "display_name": "GBP - British Pound"
+                    },
+                    {
+                      "value": "JPY",
+                      "display_name": "JPY - Japanese Yen"
+                    },
+                    {
+                      "value": "NZD",
+                      "display_name": "NZD - New Zealand Dollar"
+                    },
+                    {
+                      "value": "USD",
+                      "display_name": "USD - US Dollar"
+                    }
+                  ],
+                  "default": "USD",
+                  "allow_blank": false,
+                  "allow_null": false,
+                  "max_length": 3
+                }
+              },
+              "allow_null": true
+            },
+            "allow_null": true
+          },
+          "tags": {
+            "type": "list",
+            "required": false,
+            "read_only": false,
+            "child": {
+              "type": "string",
+              "required": true,
+              "read_only": false,
+              "allow_blank": false,
+              "allow_null": false
+            },
+            "allow_null": false
+          }
+        }
+      },
+      "model": "part"
+    }
+  },
+  "domain_assertions": [],
+  "review": {
+    "status": "Captured",
+    "reviewer": "ChatGPT (automated repository review)",
+    "notes": "Reviewed exact candidate from run 49243609669/job 151495884045/artifact 16730546931; verified pinned SHA, live HTTP outcome and recursively inspected credential-shaped fields, URLs, opaque strings and synthetic identities. All retained cookie/CSRF values are redacted; cookie attributes not retained. Actual collection OPTIONS 200: POST/PUT/GET actions; required name, related category, nested initial_stock and initial_supplier. Preserve all metadata including defaults, choices, constraints and fields. No .NET parity or successful HTTP login claimed."
+  }
+}
