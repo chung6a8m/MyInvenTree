@@ -70,6 +70,8 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - [ ] **Step 4: Chạy lại**, kỳ vọng PASS; rà soát fixtures không chứa user data, token hay secret; review từng case và cập nhật `Captured`.
 - [ ] **Step 5: Commit** validator, fixture đã scrub và matrix.
 
+**Tiến độ Task 2:** đã thêm validator, negative tests, HAR importer, danh mục case và CI; chưa xác nhận chạy red/green trên runner và chưa có live capture. Môi trường triển khai không có Docker, terminal không resolve được GitHub. Giữ checklist Task 2 mở và matrix ở `Not assessed`; strict gate không cho coi bộ fixture rỗng là hoàn thành. Xem [runbook](../../../tests/Compatibility/Fixtures/README.md) (đường dẫn từ root: `tests/Compatibility/Fixtures/README.md`).
+
 ## Task 3 — P0: Spike tương thích React, auth và OPTIONS
 
 **Files:**
