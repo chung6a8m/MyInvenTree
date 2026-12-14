@@ -35,6 +35,21 @@ def exchange(s, method, route, body=None):
     csrf = s.cookies.get("csrftoken")
     extra = {"X-CSRFToken": csrf} if csrf else {}
     res = s.request(method, BASE + route, json=body, headers=extra, timeout=30, allow_redirects=False)
+    print(f"HTTP {method} {route}: {res.status_code}; CSRF header present={bool(csrf)}", flush=True)
+    if route == LOGIN and res.status_code != 200:
+        try:
+            data = res.json()
+            # Only fixed safe classifications, never raw messages/response.
+            codes = {e.get("code") for e in data.get("errors", []) if isinstance(e, dict)}
+            for code in ("email_verification", "invalid_login", "invalid_credentials", "password_mismatch", "required", "invalid", "too_many_requests"):
+                if code in codes:
+                    print("Login error classification:", code, flush=True)
+            flows = data.get("data", {}).get("flows", [])
+            for flow in ("verify_email", "login", "mfa_authenticate", "mfa_login_webauthn"):
+                if any(isinstance(item, dict) and item.get("id") == flow for item in flows):
+                    print("Login flow:", flow, flush=True)
+        except (ValueError, TypeError, AttributeError):
+            pass
     def header_list(h):
         return [{"name": k, "value": v} for k,v in h.items()]
     req = {"url":res.request.url, "method":res.request.method, "headers":header_list(res.request.headers)}
@@ -109,5 +124,7 @@ if __name__=="__main__":
     # Do not print exception payloads, raw response bodies or server credentials.
     try:
         capture()
-    except Exception:
+    except Exception as error:
+        if isinstance(error, RuntimeError) and str(error).startswith('Unexpected upstream outcome: '):
+            print(str(error), flush=True)
         raise SystemExit("Live capture failed; last completed case is listed above. No raw payloads printed.")
