@@ -1,7 +1,7 @@
 # Task 7 — Authentication capture gate (draft)
 
 **Baseline:** InvenTree 1.7.6 @ `0a803ef22a736a479439a73d4776ed26abb59924`.
-**Status:** capture/test-first in progress; no production auth endpoint or parity claim.
+**Status:** captured evidence reviewed; HTTP adapter implementation under review; no parity claim.
 
 ## Scope and provenance
 
@@ -85,3 +85,59 @@ durability and role HTTP tests must follow after capture review.
 
 Do not merge the draft while capture, implementation and security tests are
 incomplete. Do not mark WF-01 or endpoint fixtures Verified from this stage.
+
+
+## Reviewed capture and adapter decisions
+
+Run [49339312299](https://github.com/chung6a8m/MyInvenTree/actions/runs/49339312299)
+passed both HTTP and HTTPS, 30 cases each, with the pinned SHA in every case.
+Downloaded archive digests checked against the run metadata:
+
+- HTTP artifact 16782706683: SHA-256 0fb3209297e92e67f90f48b6e942c171c6d35ad30643a96673bad02bad1b539f
+- HTTPS artifact 16784270622: SHA-256 15c580a48631e609813a6518f33d57dd16a76c91ec6b2749572e1e9737bea9b0
+
+Observed: login 200; wrong password 400; anonymous, revoked, malformed and
+persisted-expired session 401; logout 401; invalid/missing/cross-session CSRF
+header and foreign Origin 403; restricted Part OPTIONS 403. HTTPS session
+cookie is Secure, HttpOnly, Lax, path /, host-only; Max-Age 1209600 seconds.
+The captured config advertises WebAuthn/MFA, and anonymous flows include
+mfa_login_webauthn. The upstream password error message was observed; the
+redacted code was source-audited in django-allauth 65.19.6 account/adapter.py
+(username_password_mismatch). Capture candidates remain distinct from the 11
+original reviewed fixtures. Redacted details require follow-up capture before
+claiming exact parity.
+
+The new HTTP adapter is wired after the capture gate, with the following
+**proposed differences (not accepted divergences)**:
+
+- Browser-only password flow: omit the unsupported WebAuthn login flow and
+  advertise empty MFA/social capabilities; activity tracking is disabled.
+  Tests explicitly remove only the unsupported flow when comparing the
+  original anonymous/logout fixtures.
+- Durable anonymous prelogin session (30 minutes) binds CSRF to the session.
+  Authenticated session uses the observed 14-day TTL; both cookies rotate
+  at login, share the expiry, are host-only/Lax and Secure on HTTPS. No
+  separate year-long CSRF cookie. Explicitly configured loopback HTTP only.
+- Unsafe requests require same origin/referer and a matching cookie/header
+  bound to the persisted session. Return a generic 403 detail without
+  reproducing upstream Django-specific CSRF reason strings.
+- Passwords verified using ASP.NET Core Identity PasswordHasher; per-process
+  IP rate limit 10 attempts/minute is defense in depth, not distributed
+  account throttling. No account provisioning or public signup route yet.
+- Roles and permissions are projected from actual explicit collection grants.
+  No implicit superuser wildcard, object-to-collection elevation, synthetic
+  upstream group memberships or 116 unimplemented model grants. Combined me
+  uses real identity and minimal profile, empty groups/tips. Full profile,
+  ruleset/group projection and exact error payload parity remain open.
+- No Part or bootstrap endpoint added in Task 7. Protected endpoints must
+  explicitly RequirePermission(resource, action, optionalRouteKey) where
+  domain authorization is needed. Fallback policy requires authentication.
+- Reverse proxy deployment needs explicit trusted forwarded-header handling
+  and Authentication:PublicOrigin; the adapter does not trust forwarded
+  headers itself. HTTPS cookie flags are checked via TestServer request
+  scheme; live .NET browser/TLS transport verification remains pending.
+
+Store persistence CI [49340394177](https://github.com/chung6a8m/MyInvenTree/actions/runs/49340394177)
+passed Debug and Release; HTTP RED remained until the adapter commit.
+Do not mark the P1 gate Verified, merge, or begin Task 8 based solely on
+these implementation changes.

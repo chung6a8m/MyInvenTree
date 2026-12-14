@@ -111,6 +111,21 @@ public sealed class OpaqueSessionStore(MyInvenTreeDbContext db, TimeProvider clo
             Encoding.ASCII.GetBytes(stored), Encoding.ASCII.GetBytes(csrfHash));
     }
 
+    // Refresh a lost/stale readable CSRF cookie without authenticating or extending
+    // the session. A concurrent rotation/revocation prevents the update.
+    public async Task<string?> RefreshCsrfAsync(string? sessionKey, CancellationToken ct)
+    {
+        var keyHash = Digest(sessionKey);
+        if (keyHash is null)
+            return null;
+        var now = clock.GetUtcNow().ToUniversalTime();
+        var token = NewToken();
+        var digest = Digest(token)!;
+        var changed = await ActiveSessions(now).Where(x => x.SessionKeyHash == keyHash)
+            .ExecuteUpdateAsync(update => update.SetProperty(x => x.CsrfTokenHash, digest), ct);
+        return changed == 1 ? token : null;
+    }
+
     /// <summary>
     /// Call only after password verification and origin validation by the trusted
     /// authentication adapter. Rotation revokes the predecessor and creates the
