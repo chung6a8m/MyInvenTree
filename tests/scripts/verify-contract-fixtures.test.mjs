@@ -12,10 +12,32 @@ function fixture(id = 'auth-bootstrap-01') {
   const [, method, route] = CASES[id];
   const f = {case_id:id, upstream:{...BASELINE}, source:'synthetic-unit-test-only',
     captured_at:'2026-12-14T00:00:00Z', role:'synthetic', preconditions:'test only',
-    request:{method,url:route || '/api/test-only/',headers:{},body:null},
+    request:{method,url:route || '/api/part/1/',headers:{},body:null},
     expected:{status:200,headers:{},body:id === 'auth-roles-01' ? {permissions:{accesstoken:['view'],idtoken:['add'],refreshtoken:[]}} : {}}, domain_assertions:[],
     review:{status:'Captured',reviewer:'synthetic-test',notes:'test only'}};
-  if (id === 'auth-login-01') f.expected.body = {meta:{is_authenticated:true}};
+  if (id === 'auth-bootstrap-01') f.expected.body={version:BASELINE.tag,apiVersion:570,settings:{}};
+  if (['auth-login-01','auth-session-01'].includes(id)) {
+    f.expected.body={status:200,data:{user:{username:'synthetic'},methods:[{method:'password'}]},meta:{is_authenticated:true}};
+    f.request.headers.cookie=REDACTED;
+    if (id === 'auth-login-01') f.request.body={username:'synthetic',password:REDACTED};
+  }
+  if (['auth-session-anonymous-01','auth-logout-01','auth-expired-01'].includes(id)) {
+    f.expected={status:401,headers:{},body:{status:401,meta:{is_authenticated:false}}};
+    if (id !== 'auth-session-anonymous-01') f.request.headers.cookie=REDACTED;
+  }
+  if (id === 'auth-roles-01') {
+    f.expected.body.is_superuser=true;
+    f.expected.body.roles={part:['add','change','view']};
+    f.expected.body.permissions.part=['add','change','view'];
+  }
+  if (['part-form-options-01','part-form-edit-options-01'].includes(id)) {
+    const action=id==='part-form-options-01'?'POST':'PUT';
+    f.expected.body={model:'part',actions:{[action]:{name:{type:'string',required:true,read_only:false},category:{type:'related field'}}}};
+  }
+  if (id === 'part-form-permission-01') {
+    f.expected={status:403,headers:{},body:{detail:'Forbidden'}};
+    f.request.headers.cookie=REDACTED;
+  }
   if (id === 'part-form-dependent-01') {
     const body = machine => ({plugin:'synthetic',template:1,items:[1],machine});
     const metadata = value => ({actions:{POST:{driver_options:{type:'dependent field',depends_on:['machine'],child:{children:{label:{default:value}}}}}}});
@@ -115,4 +137,38 @@ test('login fixture must represent successful authentication', t => {
   const result=spawnSync(process.execPath,[cli,'--root',root,'--allow-pending'],{encoding:'utf8'});
   assert.equal(result.status,1);
   assert.match(result.stderr,/login capture must show successful/);
+});
+
+test('strict gate rejects semantically invalid case evidence', t => {
+  const root=mkdtempSync(join(tmpdir(),'semantic-contract-test-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const changes=[
+    ['auth-bootstrap-01',f=>{f.expected.body={}},/baseline server info/],
+    ['auth-session-01',f=>{f.expected.body.meta.is_authenticated=false},/session capture/],
+    ['auth-session-anonymous-01',f=>{f.expected.body.meta.is_authenticated=true},/must be unauthenticated/],
+    ['auth-logout-01',f=>{f.expected.status=200},/must be unauthenticated/],
+    ['auth-expired-01',f=>{delete f.request.headers.cookie},/prior redacted cookie/],
+    ['auth-roles-01',f=>{f.expected.body.permissions={}},/permissions map/],
+    ['part-form-options-01',f=>{f.expected.body.actions.POST={}},/writable Part form/],
+    ['part-form-edit-options-01',f=>{f.request.url='/api/stock/1/'},/Part detail route/],
+    ['part-form-edit-options-01',f=>{f.expected.status=401},/writable Part form/],
+    ['part-form-permission-01',f=>{f.request.url='/api/stock/'},/audited route/],
+    ['part-form-permission-01',f=>{f.expected.status=401},/denied POST permission/],
+    ['part-form-permission-01',f=>{f.expected.status=200; f.expected.body={}},/denied POST permission/],
+    ['part-form-dependent-01',f=>{delete f.comparison.request.body.template; delete f.request.body.template},/context changed/],
+    ['part-form-dependent-01',f=>{f.comparison.request.body.extra=true},/context changed/],
+    ['part-form-dependent-01',f=>{f.comparison.expected.body.actions.POST.driver_options.depends_on='machine'},/lacks dependent field/]
+  ];
+  for (const id of Object.keys(CASES)) {
+    const dir=join(root,CASES[id][0]); mkdirSync(dir,{recursive:true});
+    writeFileSync(join(dir,id+'.json'),JSON.stringify(fixture(id)));
+  }
+  for (const [id,change,pattern] of changes) {
+    const path=join(root,CASES[id][0],id+'.json');
+    const f=fixture(id); change(f); writeFileSync(path,JSON.stringify(f));
+    const r=spawnSync(process.execPath,[cli,'--root',root],{encoding:'utf8'});
+    assert.equal(r.status,1,id); assert.match(r.stderr,pattern,id);
+    writeFileSync(path,JSON.stringify(fixture(id)));
+  }
+  assert.equal(spawnSync(process.execPath,[cli,'--root',root],{encoding:'utf8'}).status,0);
 });

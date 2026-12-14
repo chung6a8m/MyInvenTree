@@ -15,7 +15,7 @@ export const CASES = Object.freeze({
   'part-form-options-01': ['part-form', 'OPTIONS', '/api/part/'],
   'part-form-edit-options-01': ['part-form', 'OPTIONS'],
   'part-form-dependent-01': ['part-form', 'OPTIONS', '/api/label/print/'],
-  'part-form-permission-01': ['part-form', 'OPTIONS'],
+  'part-form-permission-01': ['part-form', 'OPTIONS', '/api/part/'],
 });
 export const REDACTED = '[REDACTED]';
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -70,6 +70,8 @@ export function validateFixture(f, file, root = ROOT) {
   try { parsed = new URL(url, 'http://localhost'); } catch { fail('invalid request URL'); }
   check(parsed.origin === 'http://localhost' && parsed.pathname.startsWith('/api/'), 'invalid API URL');
   if (path) check(parsed.pathname === path, 'incorrect audited route');
+  else if (f.case_id === 'part-form-edit-options-01') check(/^\/api\/part\/[1-9]\d*\/$/.test(parsed.pathname), 'incorrect audited Part detail route');
+  check(url.split('?')[0] === parsed.pathname, 'noncanonical API path');
   for (const [k, v] of parsed.searchParams) {
     if (sensitive(k)) check(v === REDACTED, 'unredacted credential in URL');
     scan(v);
@@ -79,18 +81,70 @@ export function validateFixture(f, file, root = ROOT) {
   check(object(f.expected) && Number.isInteger(f.expected.status) && f.expected.status >= 100 && f.expected.status <= 599, 'invalid expected status');
   headers(f.expected.headers);
   check(has(f.expected, 'body'), 'missing expected body');
-  if (f.case_id === 'auth-roles-01') check(object(f.expected.body) && object(f.expected.body.permissions), 'missing permissions map');
+  validateObservedExchange(f);
   check(Array.isArray(f.domain_assertions) && f.domain_assertions.every(nonempty), 'invalid domain_assertions');
   check(object(f.review) && f.review.status === 'Captured' && nonempty(f.review.reviewer) && nonempty(f.review.notes), 'missing capture review');
   return f.case_id;
 }
-// Capture completeness includes the semantic evidence for the paired dependent
-// request and a successful real login; import preflight can process one exchange.
-function validateCommittedEvidence(f) {
-  if (f.case_id === 'auth-login-01') {
-    check(f.expected.status === 200 && f.expected.body?.meta?.is_authenticated === true,
-      'login capture must show successful authentication');
+// Validate the observed pinned case, not just the JSON envelope. This also
+// runs during HAR preflight; paired evidence is validated only at commit gate.
+function validateObservedExchange(f) {
+  const {status, body} = f.expected;
+  const action = name => body?.actions?.[name];
+  const cookie = Object.entries(f.request.headers).some(([k,v]) => k.toLowerCase() === 'cookie' && v === REDACTED);
+  switch (f.case_id) {
+    case 'auth-bootstrap-01':
+      check(status === 200 && body?.version === BASELINE.tag && Number.isInteger(body.apiVersion)
+        && object(body.settings), 'bootstrap capture must contain baseline server info');
+      break;
+    case 'auth-login-01':
+    case 'auth-session-01':
+      check(status === 200 && body?.status === 200 && body?.meta?.is_authenticated === true
+        && object(body.data?.user) && nonempty(body.data.user.username)
+        && Array.isArray(body.data.methods) && body.data.methods.some(m => m?.method === 'password'),
+        f.case_id === 'auth-login-01' ? 'login capture must show successful password authentication' : 'session capture must show successful password authentication');
+      if (f.case_id === 'auth-login-01') check(object(f.request.body) && nonempty(f.request.body.username)
+        && f.request.body.password === REDACTED && f.request.body.username === body.data.user.username,
+        'login request must contain matching user and redacted password');
+      check(cookie, 'authenticated exchange lacks redacted cookie');
+      break;
+    case 'auth-session-anonymous-01':
+    case 'auth-logout-01':
+    case 'auth-expired-01':
+      check(status === 401 && body?.status === 401 && body?.meta?.is_authenticated === false,
+        'anonymous/logout/revoked session must be unauthenticated');
+      if (f.case_id !== 'auth-session-anonymous-01') check(cookie, 'logout/revoked exchange lacks prior redacted cookie');
+      break;
+    case 'auth-roles-01':
+      check(status === 200 && body?.is_superuser === true && object(body.roles) && object(body.permissions)
+        && Object.values(body.roles).every(isPermissionList)
+        && Object.values(body.permissions).every(isPermissionList)
+        && ['add','change','view'].every(p => body.roles.part?.includes(p) && body.permissions.part?.includes(p)),
+        'roles capture must contain superuser Part permissions map');
+      break;
+    case 'part-form-options-01':
+    case 'part-form-edit-options-01': {
+      const metadata = action(f.case_id === 'part-form-options-01' ? 'POST' : 'PUT');
+      check(status === 200 && body?.model === 'part' && object(metadata)
+        && metadata.name?.type === 'string' && metadata.name.required === true
+        && metadata.name.read_only === false && metadata.category?.type === 'related field',
+        'Part OPTIONS capture must contain writable Part form metadata');
+      break;
+    }
+    case 'part-form-permission-01':
+      check((status === 403 && nonempty(body?.detail))
+        || (status === 200 && object(body?.actions) && !has(body.actions,'POST')),
+        'restricted Part OPTIONS must demonstrate denied POST permission, not failed authentication');
+      check(cookie, 'restricted OPTIONS lacks redacted cookie');
+      break;
+    case 'part-form-dependent-01':
+      check(status === 200 && action('POST')?.driver_options?.type === 'dependent field',
+        'dependent OPTIONS must contain dependent field metadata');
+      break;
   }
+}
+
+function validateCommittedEvidence(f) {
   if (f.case_id !== 'part-form-dependent-01') return;
   const before = f.comparison;
   check(object(before) && object(before.request) && object(before.expected), 'missing paired dependent comparison');
@@ -103,13 +157,19 @@ function validateCommittedEvidence(f) {
   const a = before.request.body, b = f.request.body;
   check(object(a) && object(b) && nonempty(a.machine) && nonempty(b.machine) && a.machine !== b.machine,
     'paired dependent parent did not change');
-  check(a.plugin === b.plugin && a.template === b.template && JSON.stringify(a.items) === JSON.stringify(b.items),
+  check(nonempty(a.plugin) && Number.isInteger(a.template) && a.template > 0
+    && Array.isArray(a.items) && a.items.length > 0 && a.items.every(id => Number.isInteger(id) && id > 0)
+    && a.plugin === b.plugin && a.template === b.template
+    && JSON.stringify(a.items) === JSON.stringify(b.items)
+    && Object.keys(a).length === Object.keys(b).length
+    && Object.entries(a).every(([k,val]) => k === 'machine' || JSON.stringify(val) === JSON.stringify(b[k])),
     'paired dependent request context changed');
   check(before.expected.status === 200 && f.expected.status === 200, 'paired dependent response not successful');
   const first = before.expected.body?.actions?.POST?.driver_options;
   const second = f.expected.body?.actions?.POST?.driver_options;
   check(first?.type === 'dependent field' && second?.type === 'dependent field'
-    && first.depends_on?.includes('machine') && second.depends_on?.includes('machine'),
+    && Array.isArray(first.depends_on) && Array.isArray(second.depends_on)
+    && first.depends_on.includes('machine') && second.depends_on.includes('machine'),
     'paired response lacks dependent field metadata');
   const oldDefault = first.child?.children?.label?.default;
   const newDefault = second.child?.children?.label?.default;
