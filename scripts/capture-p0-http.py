@@ -6,6 +6,7 @@ The HAR importer produces review candidates, never final fixtures.
 import datetime
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 
@@ -36,6 +37,11 @@ def exchange(s, method, route, body=None):
     extra = {"X-CSRFToken": csrf} if csrf else {}
     res = s.request(method, BASE + route, json=body, headers=extra, timeout=30, allow_redirects=False)
     print(f"HTTP {method} {route}: {res.status_code}; CSRF header present={bool(csrf)}", flush=True)
+    if res.status_code >= 500:
+        # Django DEBUG HTML may contain secrets. Only extract a restricted type.
+        match = re.search(r'<th>Exception Type:</th>\s*<td>([A-Za-z_][A-Za-z0-9_]{0,79})</td>', res.text)
+        if match:
+            print("Upstream exception type:", match.group(1), flush=True)
     if route == LOGIN and res.status_code != 200:
         try:
             data = res.json()
@@ -81,7 +87,14 @@ def save(case, role, pre, entry, assertions=()):
     finally:
         RAW.unlink(missing_ok=True)
 
+def seeded_client(role):
+    s = client()
+    values = json.loads((Path(os.environ["RUNNER_TEMP"]) / "p0-sessions.json").read_text())
+    s.cookies.set(values["cookie_name"], values[role], domain="127.0.0.1", path="/")
+    return s
+
 def capture():
+    login_ok = False
     admin=client()
     res,e=exchange(admin,"GET","/api/")
     require(res.status_code==200 and res.json().get("version")=="1.7.6","auth-bootstrap-01")
@@ -90,36 +103,48 @@ def capture():
     require(auth_state(res,False),"auth-session-anonymous-01")
     save("auth-session-anonymous-01","anonymous","fresh browser-equivalent HTTP session; no credentials",e,["Session is not authenticated"])
     res,e=exchange(admin,"POST",LOGIN,{"username":"p0-admin","password":PASSWORD})
-    require(res.status_code==200 and auth_state(res,True),"auth-login-01")
-    save("auth-login-01","superuser","synthetic superuser; obtained CSRF cookie from session GET",e,["Session becomes authenticated"])
+    login_ok = res.status_code == 200 and auth_state(res,True)
+    if login_ok:
+        save("auth-login-01","superuser","synthetic superuser; obtained CSRF cookie from session GET",e,["Session becomes authenticated"])
+    else:
+        print("Login failed; testing independent authenticated cases using an explicitly seeded Django session.", flush=True)
+        admin = seeded_client("admin")
+    session_pre = "logged in with synthetic account" if login_ok else "synthetic account with a server-side Django session seeded in isolated database (not a successful HTTP login)"
     res,e=exchange(admin,"GET",SESSION)
     require(res.status_code==200 and auth_state(res,True),"auth-session-01")
-    save("auth-session-01","superuser","logged in with synthetic account",e,["Session is authenticated"])
+    save("auth-session-01","superuser",session_pre,e,["Session is authenticated"])
     res,e=exchange(admin,"GET","/api/user/me/roles/")
     require(res.status_code==200,"auth-roles-01")
-    save("auth-roles-01","superuser","authenticated synthetic superuser",e)
+    save("auth-roles-01","superuser",session_pre,e)
     res,e=exchange(admin,"OPTIONS","/api/part/")
     require(res.status_code==200 and "POST" in res.json().get("actions",{}),"part-form-options-01")
-    save("part-form-options-01","superuser","authenticated; Part add permission; English locale",e)
+    save("part-form-options-01","superuser",session_pre+"; Part add permission; English locale",e)
     res,e=exchange(admin,"OPTIONS","/api/part/"+str(PART)+"/")
     require(res.status_code==200 and "PUT" in res.json().get("actions",{}),"part-form-edit-options-01")
-    save("part-form-edit-options-01","superuser","existing synthetic Part "+str(PART)+"; authenticated with edit permission",e)
+    save("part-form-edit-options-01","superuser",session_pre+"; existing synthetic Part "+str(PART)+"; edit permission",e)
     stale=client()
     stale.cookies.update(admin.cookies)
     res,e=exchange(admin,"DELETE",SESSION)
     require(res.status_code in (200,204,401),"auth-logout-01")
-    save("auth-logout-01","superuser","active session; stale cookie retained in separate in-memory client",e,["Subsequent request with prior session must be unauthenticated; see auth-expired-01"])
+    save("auth-logout-01","superuser",session_pre+"; stale cookie retained in separate in-memory client",e,["Subsequent request with prior session must be unauthenticated; see auth-expired-01"])
     res,e=exchange(stale,"GET",SESSION)
     require(auth_state(res,False),"auth-expired-01")
-    save("auth-expired-01","revoked-session","prior session cookie replayed after logout; revocation rather than wall-clock expiry",e,["Revoked session is not authenticated"])
+    save("auth-expired-01","revoked-session",session_pre+"; prior cookie replayed after logout; revocation rather than wall-clock expiry",e,["Revoked session is not authenticated"])
     limited=client()
     exchange(limited,"GET",SESSION)
     res,_=exchange(limited,"POST",LOGIN,{"username":"p0-restricted","password":PASSWORD})
-    require(res.status_code==200 and auth_state(res,True),"restricted login")
+    restricted_pre = "authenticated synthetic user without Part add permission"
+    if not (res.status_code==200 and auth_state(res,True)):
+        limited = seeded_client("restricted")
+        res,_ = exchange(limited,"GET",SESSION)
+        require(res.status_code==200 and auth_state(res,True),"restricted seeded session")
+        restricted_pre += "; server-side Django session seeded, not HTTP login"
     res,e=exchange(limited,"OPTIONS","/api/part/")
     require(res.status_code in (401,403) or (res.status_code==200 and "POST" not in res.json().get("actions",{})),"part-form-permission-01")
-    save("part-form-permission-01","restricted","authenticated synthetic user without Part add permission",e,["Cannot obtain permitted POST metadata"])
-    
+    save("part-form-permission-01","restricted",restricted_pre,e,["Cannot obtain permitted POST metadata"])
+    if not login_ok:
+        raise RuntimeError("Unexpected upstream outcome: auth-login-01 (independent cases attempted)")
+
 if __name__=="__main__":
     # Do not print exception payloads, raw response bodies or server credentials.
     try:

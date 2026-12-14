@@ -62,6 +62,9 @@ jobs:
           export P0_CAPTURE_PASSWORD
           python manage.py shell -c 'import os; from django.contrib.auth import get_user_model; from allauth.account.models import EmailAddress; from part.models import Part; u=get_user_model(); p=os.environ["P0_CAPTURE_PASSWORD"]; a=u.objects.create_superuser("p0-admin","p0-admin@example.invalid",p); l=u.objects.create_user("p0-restricted","p0-restricted@example.invalid",p); EmailAddress.objects.create(user=a,email=a.email,verified=True,primary=True); EmailAddress.objects.create(user=l,email=l.email,verified=True,primary=True); part=Part.objects.create(name="P0 synthetic part",description="P0 contract capture"); open(os.path.join(os.environ["RUNNER_TEMP"],"p0-part-id"),"w").write(str(part.pk))'
           echo "P0_CAPTURE_PART_ID=$(cat "$RUNNER_TEMP/p0-part-id")" >> "$GITHUB_ENV"
+          # Independent authenticated state for cases that do not test login.
+          umask 077
+          python manage.py shell -c 'import json,os; from importlib import import_module; from django.conf import settings; from django.contrib.auth import get_user_model, SESSION_KEY, BACKEND_SESSION_KEY, HASH_SESSION_KEY; Store=import_module(settings.SESSION_ENGINE).SessionStore; result={"cookie_name":settings.SESSION_COOKIE_NAME}; exec("for role,name in [(\"admin\",\"p0-admin\"),(\"restricted\",\"p0-restricted\")]:\n u=get_user_model().objects.get(username=name)\n s=Store()\n s[SESSION_KEY]=str(u.pk)\n s[BACKEND_SESSION_KEY]=\"django.contrib.auth.backends.ModelBackend\"\n s[HASH_SESSION_KEY]=u.get_session_auth_hash()\n s.create()\n result[role]=s.session_key"); open(os.path.join(os.environ["RUNNER_TEMP"],"p0-sessions.json"),"w").write(json.dumps(result))'
       - name: Run real server and capture wire responses
         run: |
           bash scripts/verify-upstream.sh
@@ -71,7 +74,7 @@ jobs:
             exec python manage.py runserver 127.0.0.1:8000 --noreload
           ) > "$RUNNER_TEMP/p0-server.log" 2>&1 &
           server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f "$RUNNER_TEMP/p0-sessions.json"' EXIT
           ready=0
           for attempt in $(seq 1 60); do
             if curl --silent --fail --max-time 3 http://127.0.0.1:8000/api/ >/dev/null; then ready=1; break; fi
