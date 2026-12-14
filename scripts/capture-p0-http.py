@@ -31,7 +31,7 @@ def client():
     return s
 
 def exchange(s, method, route, body=None):
-    start = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    start = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds')
     csrf = s.cookies.get("csrftoken")
     extra = {"X-CSRFToken": csrf} if csrf else {}
     res = s.request(method, BASE + route, json=body, headers=extra, timeout=30, allow_redirects=False)
@@ -92,7 +92,7 @@ def capture():
     stale=client()
     stale.cookies.update(admin.cookies)
     res,e=exchange(admin,"DELETE",SESSION)
-    require(200<=res.status_code<500 and res.status_code!=403,"auth-logout-01")
+    require(res.status_code in (200,204,401),"auth-logout-01")
     save("auth-logout-01","superuser","active session; stale cookie retained in separate in-memory client",e,["Subsequent request with prior session must be unauthenticated; see auth-expired-01"])
     res,e=exchange(stale,"GET",SESSION)
     require(auth_state(res,False),"auth-expired-01")

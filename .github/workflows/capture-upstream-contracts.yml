@@ -25,7 +25,6 @@ jobs:
       INVENTREE_DEBUG: 'true'
       INVENTREE_LOG_LEVEL: WARNING
       INVENTREE_PLUGINS_ENABLED: 'false'
-      SETUP_INITIALIZING: '1'
       UV_SYSTEM_PYTHON: '1'
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +43,8 @@ jobs:
           bash scripts/verify-upstream.sh
       - name: Install upstream prerequisites
         working-directory: .upstream/inventree
+        env:
+          SETUP_INITIALIZING: '1'
         run: |
           sudo apt-get update
           sudo apt-get install -y gettext poppler-utils libpango-1.0-0 libpangoft2-1.0-0 libjpeg-dev webp
