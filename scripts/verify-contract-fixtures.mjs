@@ -84,6 +84,38 @@ export function validateFixture(f, file, root = ROOT) {
   check(object(f.review) && f.review.status === 'Captured' && nonempty(f.review.reviewer) && nonempty(f.review.notes), 'missing capture review');
   return f.case_id;
 }
+// Capture completeness includes the semantic evidence for the paired dependent
+// request and a successful real login; import preflight can process one exchange.
+function validateCommittedEvidence(f) {
+  if (f.case_id === 'auth-login-01') {
+    check(f.expected.status === 200 && f.expected.body?.meta?.is_authenticated === true,
+      'login capture must show successful authentication');
+  }
+  if (f.case_id !== 'part-form-dependent-01') return;
+  const before = f.comparison;
+  check(object(before) && object(before.request) && object(before.expected), 'missing paired dependent comparison');
+  check(nonempty(before.captured_at) && Number.isFinite(Date.parse(before.captured_at))
+    && Date.parse(before.captured_at) <= Date.parse(f.captured_at), 'invalid paired capture time');
+  check(before.request.method === 'OPTIONS' && before.request.url === f.request.url,
+    'paired dependent request route/method mismatch');
+  headers(before.request.headers);
+  headers(before.expected.headers);
+  const a = before.request.body, b = f.request.body;
+  check(object(a) && object(b) && nonempty(a.machine) && nonempty(b.machine) && a.machine !== b.machine,
+    'paired dependent parent did not change');
+  check(a.plugin === b.plugin && a.template === b.template && JSON.stringify(a.items) === JSON.stringify(b.items),
+    'paired dependent request context changed');
+  check(before.expected.status === 200 && f.expected.status === 200, 'paired dependent response not successful');
+  const first = before.expected.body?.actions?.POST?.driver_options;
+  const second = f.expected.body?.actions?.POST?.driver_options;
+  check(first?.type === 'dependent field' && second?.type === 'dependent field'
+    && first.depends_on?.includes('machine') && second.depends_on?.includes('machine'),
+    'paired response lacks dependent field metadata');
+  const oldDefault = first.child?.children?.label?.default;
+  const newDefault = second.child?.children?.label?.default;
+  check(nonempty(oldDefault) && nonempty(newDefault) && oldDefault !== newDefault,
+    'paired dependent child metadata did not change');
+}
 export function verify(root = ROOT, {allowPending = false} = {}) {
   const seen = new Set();
   function walk(dir) {
@@ -98,6 +130,7 @@ export function verify(root = ROOT, {allowPending = false} = {}) {
       try { f = JSON.parse(readFileSync(file, 'utf8')); } catch { fail('invalid fixture JSON: ' + basename(file)); }
       try {
         const id = validateFixture(f, file, root);
+        validateCommittedEvidence(f);
         check(!seen.has(id), 'duplicate case_id');
         seen.add(id);
       } catch (error) { fail(basename(file) + ': ' + error.message); }
