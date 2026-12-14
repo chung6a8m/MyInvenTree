@@ -10,7 +10,7 @@ namespace MyInvenTree.Api.Compatibility;
 
 /// <summary>Selected Part collection and detail form descriptors, independent of test fixtures.
 /// Metadata is a form schema, not a promise that the corresponding write is implemented.</summary>
-internal sealed class PartCollectionMetadataProvider(ICurrentActor actor, IPermissionEvaluator permissions, MyInvenTreeDbContext db, LabelMetadataProvider labels)
+internal sealed partial class PartCollectionMetadataProvider(ICurrentActor actor, IPermissionEvaluator permissions, MyInvenTreeDbContext db, LabelMetadataProvider labels)
     : IOptionsMetadataProvider
 {
     public async Task<JsonObject> GetOptionsAsync(OptionsMetadataContext context, CancellationToken cancellationToken)
@@ -50,14 +50,15 @@ internal sealed class PartCollectionMetadataProvider(ICurrentActor actor, IPermi
         return BuildFields(detail, exists ? context.ResourceId : null, context.Action);
     }
 
-    private static JsonObject Field(string type, string label, bool required = false,
+    private static JsonObject Field(string type, string? label, bool required = false,
         bool readOnly = false, bool nullable = false, string? help = null)
     {
         var field = new JsonObject
         {
-            ["type"] = type, ["label"] = label, ["required"] = required,
+            ["type"] = type, ["required"] = required,
             ["read_only"] = readOnly, ["allow_null"] = nullable
         };
+        if (label is not null) field["label"] = label;
         if (help is not null) field["help_text"] = help;
         return field;
     }
@@ -207,6 +208,7 @@ internal sealed class PartCollectionMetadataProvider(ICurrentActor actor, IPermi
                 ["mpn"] = Text("MPN", "Manufacturer part number", 100)
             }, "Add initial supplier information for this part");
         }
+        AddAdditionalFields(fields, action);
         return fields;
     }
 }

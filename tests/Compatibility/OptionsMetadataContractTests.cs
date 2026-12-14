@@ -30,6 +30,43 @@ public sealed class OptionsMetadataContractTests
         return await client.SendAsync(request, ct);
     }
 
+    private static void AssertSchema(JsonNode expected, JsonNode actual, string path)
+    {
+        // Original P0 JS importer rounded Int64.MaxValue in these descriptors.
+        // Normalize only the known max_value property; verify the exact bound in
+        // the actual response, including recursively nested model_id fields.
+        if (expected is JsonObject eo && actual is JsonObject ao)
+        {
+            Assert.Equal(eo.Select(x => x.Key).Order(), ao.Select(x => x.Key).Order());
+            foreach (var (key, value) in eo)
+            {
+                if (key == "max_value" && value?.ToJsonString() == "9223372036854776000" &&
+                    (path.EndsWith(".default_expiry", StringComparison.Ordinal) ||
+                     path.EndsWith(".model_id", StringComparison.Ordinal)))
+                {
+                    Assert.Equal(long.MaxValue, ao[key]!.GetValue<long>());
+                    continue;
+                }
+                if (value is not null && ao[key] is not null)
+                    AssertSchema(value, ao[key]!, path + "." + key);
+                else
+                    Assert.True(JsonNode.DeepEquals(value, ao[key]), path + "." + key);
+            }
+            return;
+        }
+        if (expected is JsonArray ea && actual is JsonArray aa)
+        {
+            Assert.Equal(ea.Count, aa.Count);
+            for (int index = 0; index < ea.Count; index++)
+                if (ea[index] is not null && aa[index] is not null)
+                    AssertSchema(ea[index]!, aa[index]!, path + "[" + index + "]");
+                else
+                    Assert.True(JsonNode.DeepEquals(ea[index], aa[index]), path + "[" + index + "]");
+            return;
+        }
+        Assert.True(JsonNode.DeepEquals(expected, actual), path);
+    }
+
     private static async Task Login(HttpClient client, string username, string password, CancellationToken ct)
     {
         using var session = await client.GetAsync("/api/auth/v1/auth/session", ct);
@@ -146,32 +183,14 @@ public sealed class OptionsMetadataContractTests
         var expected = fixture["body"]!;
         foreach (var key in new[] { "name", "description", "model" })
             Assert.True(JsonNode.DeepEquals(expected[key], body[key]));
-        var fields = new[] { "pk", "name", "description", "IPN", "revision", "units", "keywords", "link",
-            "active", "assembly", "component", "purchaseable", "salable", "testable", "trackable",
-            "virtual", "consumable", "is_template", "locked", "default_expiry", "minimum_stock", "maximum_stock",
-            "category", "default_location", "revision_of", "variant_of", "responsible", "starred", "full_name",
-            "creation_date", "tags", "default_location_detail", "copy_category_parameters", "duplicate",
-            "initial_stock", "initial_supplier" };
+        var fields = expected["actions"]!["POST"]!.AsObject().Select(x => x.Key).ToArray();
+        Assert.Equal(64, fields.Length);
         Assert.Equal(new[] { "GET", "POST", "PUT" }, body["actions"]!.AsObject().Select(x => x.Key).Order());
         foreach (var method in new[] { "GET", "POST", "PUT" })
         {
             var actual = body["actions"]![method]!.AsObject();
             Assert.Equal(fields.Order(), actual.Select(x => x.Key).Order());
-            // Selected descriptor coverage only; remaining upstream fields are an open gate.
-            foreach (var field in fields)
-            {
-                var oracle = expected["actions"]![method]![field]!.DeepClone();
-                // The P0 Node HAR importer rounded Int64.MaxValue through a
-                // JavaScript Number. Supplemental live capture retains the exact
-                // 9223372036854775807. Normalize only this documented field.
-                if (field == "default_expiry")
-                {
-                    Assert.Equal("9223372036854776000", oracle["max_value"]!.ToJsonString());
-                    oracle["max_value"] = long.MaxValue;
-                    Assert.Equal(long.MaxValue, actual[field]!["max_value"]!.GetValue<long>());
-                }
-                Assert.True(JsonNode.DeepEquals(oracle, actual[field]), method + "." + field);
-            }
+            AssertSchema(expected["actions"]![method]!, actual, method);
         }
 
         using var forged = await Options(reader, ct, new { actor = "editor", action = "POST", id = 1, name = "untrusted" });
@@ -210,7 +229,15 @@ public sealed class OptionsMetadataContractTests
         Assert.Equal(detailFixture["name"]!.GetValue<string>(), metadata["name"]!.GetValue<string>());
         Assert.Equal(new[] { "DELETE", "GET", "PUT" }, metadata["actions"]!.AsObject().Select(x => x.Key).Order());
         Assert.Equal(42L, metadata["actions"]!["PUT"]!["variant_of"]!["instance_filters"]!["exclude_tree"]!.GetValue<long>());
-        Assert.True(JsonNode.DeepEquals(detailFixture["actions"]!["PUT"]!["name"], metadata["actions"]!["PUT"]!["name"]));
+        foreach (var method in new[] { "GET", "PUT" })
+        {
+            var oracle = detailFixture["actions"]![method]!.DeepClone();
+            Assert.Equal(60, oracle.AsObject().Count);
+            Assert.Equal(1L, oracle["variant_of"]!["instance_filters"]!["exclude_tree"]!.GetValue<long>());
+            oracle["variant_of"]!["instance_filters"]!["exclude_tree"] = 42L;
+            AssertSchema(oracle, metadata["actions"]![method]!, "detail." + method);
+        }
+        Assert.Empty(metadata["actions"]!["DELETE"]!.AsObject());
         Assert.Null(metadata["actions"]!["PUT"]!["initial_stock"]);
         using var context = await Options(editor, ct, route: "/api/part/42/?context=true");
         Assert.Empty((await Body(context, ct))["context"]!.AsObject());
