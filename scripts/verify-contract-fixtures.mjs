@@ -14,7 +14,7 @@ export const CASES = Object.freeze({
   'auth-expired-01': ['boot-auth', 'GET', '/api/auth/v1/auth/session'],
   'part-form-options-01': ['part-form', 'OPTIONS', '/api/part/'],
   'part-form-edit-options-01': ['part-form', 'OPTIONS'],
-  'part-form-dependent-01': ['part-form', 'OPTIONS'],
+  'part-form-dependent-01': ['part-form', 'OPTIONS', '/api/label/print/'],
   'part-form-permission-01': ['part-form', 'OPTIONS'],
 });
 export const REDACTED = '[REDACTED]';
