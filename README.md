@@ -2,7 +2,7 @@
 
 **Port backend InvenTree sang ASP.NET Core 10**, giữ frontend React ở giai đoạn đầu.
 
-> **Trạng thái (14/12/2026):** P0 Tasks 1–3 đã merge, 11/11 upstream contract fixtures và 13/13 React/.NET spike smoke groups PASS. Prototype isolated, không phải production backend. Task 4 scope/gate đã owner sign-off; **P0 exit PASS (7/7) tại Task 4**; [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) đã merge. P1 Task 5 đã triển khai solution/host/test harness và Debug/Release build/test PASS trên [PR #5](https://github.com/chung6a8m/MyInvenTree/pull/5), chờ review/merge; chưa có production migration, auth, business API hoặc workflow Verified.
+> **Trạng thái (14/12/2026):** P0 Tasks 1–3 đã merge, 11/11 upstream contract fixtures và 13/13 React/.NET spike smoke groups PASS. Prototype isolated, không phải production backend. Task 4 scope/gate đã owner sign-off; **P0 exit PASS (7/7) tại Task 4**; [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) đã merge. P1 Task 5 đã triển khai solution/host/test harness và Debug/Release build/test PASS trên [PR #5](https://github.com/chung6a8m/MyInvenTree/pull/5), đã merge. Task 6 bổ sung EF Core/PostgreSQL migration đầu tiên và outbox skeleton; CI test-first RED và GREEN, migration đã commit được kiểm tra Debug/Release trên [PR #6](https://github.com/chung6a8m/MyInvenTree/pull/6); xem PR để biết kết quả CI của head hiện hành và trạng thái merge. Chưa có auth, business API hoặc workflow Verified.
 
 - **Upstream:** [inventree/InvenTree](https://github.com/inventree/InvenTree)
 - **Baseline cố định:** release `1.7.6`, commit `0a803ef22a736a479439a73d4776ed26abb59924` ([quy tắc theo dõi upstream](UPSTREAM.md)).
@@ -30,7 +30,7 @@
 
 ## Quy trình bắt đầu
 
-P0 đã có baseline, captured contracts, spike và [MVP scope/gate PASS](docs/mvp-scope.md). Owner duyệt browser-only, D-01 greenfield và provisional sizing. PR #4 đã merge vào main. Task 5 dựng solution/host/test harness độc lập với spike; các task tiếp theo sẽ bổ sung PostgreSQL, auth, compatibility adapter và React. Không dùng spike làm production backend.
+P0 đã có baseline, captured contracts, spike và [MVP scope/gate PASS](docs/mvp-scope.md). Owner duyệt browser-only, D-01 greenfield và provisional sizing. PR #4 đã merge vào main. Task 5 dựng solution/host/test harness độc lập với spike; Task 6 dựng persistence và PostgreSQL riêng; Task 7–9 sẽ bổ sung auth, compatibility adapter và React. Không dùng spike làm production backend.
 
 [Lộ trình](docs/roadmap.md) đã re-estimate P1–P3 theo planning basis một engineer; chưa phải lịch cam kết. Re-estimate mỗi gate; actual capacity/QA/UAT còn cần xác nhận.
 
@@ -51,6 +51,33 @@ Trong terminal khác:
 ```
 
 Kỳ vọng `200`. Liveness chỉ báo process HTTP còn hoạt động, không kiểm tra DB/readiness và không tiết lộ thông tin dependency. Unit và Compatibility là test project skeleton cho các task sau; chưa có test nghiệp vụ hoặc test parity .NET ở hai project này. 11 fixture upstream hiện có vẫn được quản lý bằng quy trình P0. Chưa cần database hoặc credentials để chạy Task 5.
+
+## PostgreSQL development (P1 Task 6)
+
+Cần Docker Engine/Compose v2, .NET SDK 10 và PowerShell 7. PostgreSQL 17 chạy local qua loopback; healthcheck đợi server TCP chính thức (không phải server Unix socket tạm của initdb); không dùng compose này cho production. Tạo một password dev ngẫu nhiên lần đầu, giữ lại an toàn nếu tái sử dụng volume. Không đưa password/connection string vào Git; .env local được ignore.
+
+```powershell
+if (-not $env:MYINVENTREE_POSTGRES_PASSWORD) {
+    $env:MYINVENTREE_POSTGRES_PASSWORD = [Guid]::NewGuid().ToString('N')
+}
+$port = if ($env:MYINVENTREE_POSTGRES_PORT) { $env:MYINVENTREE_POSTGRES_PORT } else { '5432' }
+$env:ConnectionStrings__MyInvenTree = "Host=127.0.0.1;Port=$port;Database=myinventree;Username=myinventree;Password=$env:MYINVENTREE_POSTGRES_PASSWORD"
+docker compose config --quiet
+docker compose up -d --wait
+dotnet restore MyInvenTree.slnx
+dotnet tool restore
+dotnet ef database update --project src/MyInvenTree.Infrastructure --startup-project src/MyInvenTree.Api
+```
+
+Lệnh `dotnet ef database update` có thể chạy lại. Host không tự chạy migration khi khởi động; liveness vẫn chạy được khi không có database/config. Configuration key là `ConnectionStrings:MyInvenTree` (environment variable `ConnectionStrings__MyInvenTree`); dùng secret provider phù hợp ở môi trường triển khai. Ví dụ trên dành cho password hex sinh ngẫu nhiên; nếu dùng password có ký tự đặc biệt, tạo connection string bằng connection-string builder/secret provider. Đổi password env không tự đổi password đã lưu trong volume PostgreSQL.
+
+Kiểm thử độc lập, không cần Compose instance hoặc connection string local: Testcontainers tự tạo PostgreSQL container dùng password và host port ngẫu nhiên. Không có skip khi Docker không khả dụng.
+
+```powershell
+dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter 'FullyQualifiedName~DatabaseMigrationTests'
+```
+
+CI kiểm tra Debug/Release, khởi động Compose với volume dev sạch và chạy EF CLI database update, migration history/model snapshot, chạy migration hai lần, unique primary key, và pg_dump/pg_restore dữ liệu synthetic vào PostgreSQL instance sạch độc lập; kiểm tra payload, state, timestamp và unique constraint sau restore. Backup smoke không phải production recovery runbook. EF Core 10.0.16 / Npgsql EF provider 10.0.4 / PostgreSQL 17-bookworm; tag theo major có thể nhận patch updates. Bảng `outbox_messages` mới là durability schema: UUID do caller cung cấp, state, JSONB payload, UTC timestamps và index state/created_at_utc; chưa có dispatcher hoặc bảo đảm delivery/retry. `docker compose down` dừng container, giữ volume. Chỉ dùng `docker compose down -v` khi cố ý xóa toàn bộ dữ liệu dev synthetic.
 
 ## Giấy phép
 

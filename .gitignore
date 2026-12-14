@@ -5,3 +5,8 @@
 **/bin/
 **/obj/
 **/TestResults/
+
+# Local development secrets
+.env
+.env.*
+!.env.example

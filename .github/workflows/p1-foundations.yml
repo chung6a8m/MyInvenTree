@@ -4,9 +4,12 @@ on:
     branches:
       - 'main'
       - 'p1/task-5-solution-host-test-harness'
+      - 'p1/task-6-postgresql-durability'
     paths:
       - 'MyInvenTree.slnx'
       - 'global.json'
+      - 'compose.yaml'
+      - '.config/dotnet-tools.json'
       - 'src/**'
       - 'tests/**/*.cs'
       - 'tests/**/*.csproj'
@@ -16,6 +19,8 @@ on:
     paths:
       - 'MyInvenTree.slnx'
       - 'global.json'
+      - 'compose.yaml'
+      - '.config/dotnet-tools.json'
       - 'src/**'
       - 'tests/**/*.cs'
       - 'tests/**/*.csproj'
@@ -56,14 +61,39 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Validate development Compose
+        run: |
+          $env:MYINVENTREE_POSTGRES_PASSWORD = [Guid]::NewGuid().ToString('N')
+          docker compose config --quiet
+          if ($LASTEXITCODE -ne 0) { throw "Compose validation failed ($LASTEXITCODE)" }
       - name: Build solution
         run: |
           dotnet build MyInvenTree.slnx --configuration $env:BUILD_PROFILE
           if ($LASTEXITCODE -ne 0) { throw "Solution build failed ($LASTEXITCODE)" }
+      - name: Smoke test development Compose and EF CLI
+        run: |
+          $env:MYINVENTREE_POSTGRES_PASSWORD = [Guid]::NewGuid().ToString('N')
+          $env:MYINVENTREE_POSTGRES_PORT = '15432'
+          $env:ConnectionStrings__MyInvenTree = "Host=127.0.0.1;Port=$env:MYINVENTREE_POSTGRES_PORT;Database=myinventree;Username=myinventree;Password=$env:MYINVENTREE_POSTGRES_PASSWORD"
+          try {
+            docker compose up -d --wait --wait-timeout 90
+            if ($LASTEXITCODE -ne 0) { throw "PostgreSQL startup failed ($LASTEXITCODE)" }
+            dotnet tool restore
+            if ($LASTEXITCODE -ne 0) { throw "EF tool restore failed ($LASTEXITCODE)" }
+            dotnet ef database update --project src/MyInvenTree.Infrastructure --startup-project src/MyInvenTree.Api --configuration $env:BUILD_PROFILE --no-build
+            if ($LASTEXITCODE -ne 0) { throw "EF CLI migration failed ($LASTEXITCODE)" }
+          } finally {
+            docker compose down -v
+            if ($LASTEXITCODE -ne 0) { throw "Compose cleanup failed ($LASTEXITCODE)" }
+          }
       - name: Test HTTP liveness contract
         run: |
           dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~HealthEndpointTests' --logger 'trx;LogFileName=health.trx'
           if ($LASTEXITCODE -ne 0) { throw "Liveness tests failed ($LASTEXITCODE)" }
+      - name: Test PostgreSQL migrations and backup/restore
+        run: |
+          dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~DatabaseMigrationTests' --logger 'trx;LogFileName=database.trx'
+          if ($LASTEXITCODE -ne 0) { throw "PostgreSQL tests failed ($LASTEXITCODE)" }
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
