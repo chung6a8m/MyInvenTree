@@ -29,15 +29,15 @@ P0 phải ghi **đường dẫn thực tế** từ API/router/frontend baseline,
 | Case ID | Method + path | Client / use case | Role / precondition | Fixture path | Test path | Divergence / decision | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `auth-bootstrap-01` | GET `/api/` (source audit) | React bootstrap | Anonymous | — | — | Chưa capture | Not assessed |
-| `auth-session-anonymous-01` | GET, audit tiếp | Anonymous session | Anonymous | — | — | Chưa capture | Not assessed |
-| `auth-login-01` | POST, audit tiếp | Login | Synthetic valid user | — | — | Chưa capture | Not assessed |
-| `auth-session-01` | GET, audit tiếp | Session | Authenticated | — | — | Chưa capture | Not assessed |
+| `auth-session-anonymous-01` | GET `/api/auth/v1/auth/session` (source audit) | Anonymous session | Anonymous | — | — | Chưa capture | Not assessed |
+| `auth-login-01` | POST `/api/auth/v1/auth/login` (source audit) | Login | Synthetic valid user | — | — | Chưa capture | Not assessed |
+| `auth-session-01` | GET `/api/auth/v1/auth/session` (source audit) | Session | Authenticated | — | — | Chưa capture | Not assessed |
 | `auth-roles-01` | GET `/api/user/me/roles/` (source audit) | Roles | Authenticated | — | — | Chưa capture | Not assessed |
-| `auth-logout-01` | DELETE dự kiến, audit tiếp | Logout | Active session | — | — | Chưa capture | Not assessed |
-| `auth-expired-01` | GET, audit tiếp | Expired/revoked session | Expired session | — | — | Chưa capture | Not assessed |
+| `auth-logout-01` | DELETE `/api/auth/v1/auth/session` (source audit) | Logout | Active session | — | — | Chưa capture | Not assessed |
+| `auth-expired-01` | GET `/api/auth/v1/auth/session` (source audit) | Expired/revoked session | Expired session | — | — | Chưa capture | Not assessed |
 | `part-form-options-01` | OPTIONS `/api/part/` (source audit) | Create Part form | Part add role | — | — | Chưa capture | Not assessed |
 | `part-form-edit-options-01` | OPTIONS, audit detail route | Edit Part | Existing synthetic Part | — | — | Chưa capture | Not assessed |
-| `part-form-dependent-01` | OPTIONS dự kiến, audit tiếp | Dependent fields | Changed form state | — | — | Chưa capture | Not assessed |
+| `part-form-dependent-01` | OPTIONS, field/route chưa xác định | Dependent fields | Changed form state | — | — | Chưa capture | Not assessed |
 | `part-form-permission-01` | OPTIONS, audit tiếp | Restricted Part form | Restricted role | — | — | Chưa capture | Not assessed |
 | `stock-transfer-01` | **Chưa capture** | Transfer Stock | Chưa biết | — | — | — | Not assessed |
 

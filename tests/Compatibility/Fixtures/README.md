@@ -21,18 +21,18 @@ Baseline: InvenTree 1.7.6 @ 0a803ef22a736a479439a73d4776ed26abb59924.
 | ID | Method / audit route | Tiền điều kiện |
 |---|---|---|
 | auth-bootstrap-01 | GET /api/ | Anonymous server info |
-| auth-session-anonymous-01 | GET, audit React | Anonymous session state |
-| auth-login-01 | POST, audit React/allauth | Synthetic valid account, session + CSRF if used |
-| auth-session-01 | GET, audit React/allauth | Authenticated session state |
+| auth-session-anonymous-01 | GET /api/auth/v1/auth/session | Anonymous session state |
+| auth-login-01 | POST /api/auth/v1/auth/login | Synthetic valid account, session + CSRF if used |
+| auth-session-01 | GET /api/auth/v1/auth/session | Authenticated session state |
 | auth-roles-01 | GET /api/user/me/roles/ | Authenticated role permissions |
-| auth-logout-01 | DELETE, verify React/allauth | Active session; verify next session state |
-| auth-expired-01 | GET, audit React/allauth | Expired/revoked session |
+| auth-logout-01 | DELETE /api/auth/v1/auth/session | Active session; verify next session state |
+| auth-expired-01 | GET /api/auth/v1/auth/session | Expired/revoked session |
 | part-form-options-01 | OPTIONS /api/part/ | Role with Part add permission |
 | part-form-edit-options-01 | OPTIONS, Part detail route | Existing synthetic Part, edit role |
 | part-form-dependent-01 | OPTIONS, audit frontend | Changed parent/form state, preserve full query and body |
 | part-form-permission-01 | OPTIONS, audit frontend | Restricted role; capture actual missing action or error |
 
-Routes fixed only where pinned router confirms them. Other routes/methods (including assumed logout DELETE and dependent OPTIONS) are proposed capture expectations; adjust case inventory in the same PR if audit proves a different actual wire method. If dependent fields use another request, record exact request and justify change; do not manufacture OPTIONS body.
+Routes fixed only where pinned router confirms them. Auth login/session/logout are confirmed by React ApiEndpoints, auth.tsx, UserState.tsx and upstream TestAuth. DependentField.tsx sends OPTIONS with current form values and extracts POST metadata. A real Part field using this mechanism is not yet identified in the audited Part serializer; the pinned label machine plugin uses DependentField, but is not evidence for Part. Keep the dependent case pending until the actual in-scope UI/endpoint is identified or the scope is revised. Do not manufacture an OPTIONS body.
 
 Audit sources:
 - [Root API router](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree/InvenTree/urls.py)
@@ -40,6 +40,12 @@ Audit sources:
 - [Part API and router](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree/part/api.py)
 - [PartOptionsAPITest](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/backend/InvenTree/part/test_api.py#L673) — source audit, not live response.
 - [ApiForm.tsx](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend/src/components/forms/ApiForm.tsx#L85-L106)
+
+## Automated live HTTP candidate capture (GitHub Actions)
+
+The separate `Capture upstream contracts` workflow checks out the exact upstream SHA, installs its dependencies using the upstream QC setup commands, migrates an isolated SQLite database, seeds two synthetic users and a Part, and starts the actual Django HTTP server bound to loopback. It runs `scripts/capture-p0-http.py` to exercise ten known cases (including browser-session login, logout, stale revoked session, Part create/edit metadata and a restricted role). It exports only scrubbed candidates after validator preflight; raw HAR, database, passwords, cookies and server logs are not uploaded. The workflow does not auto-commit or self-approve fixtures. Review the candidate artifact against its run evidence and promote individually as above. This is backend wire capture, not a browser E2E test. Dependent field capture remains manual/pending because the actual in-scope field is not established.
+
+Source audit: [ApiEndpoints](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend/lib/enums/ApiEndpoints.tsx), [auth.tsx](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend/src/functions/auth.tsx), [UserState](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend/src/states/UserState.tsx), [DependentField](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend/src/components/forms/fields/DependentField.tsx).
 
 ## Validation
 

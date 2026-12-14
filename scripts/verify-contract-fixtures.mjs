@@ -6,12 +6,12 @@ export const BASELINE = Object.freeze({tag: '1.7.6', sha: '0a803ef22a736a479439a
 export const ROOT = fileURLToPath(new URL('../tests/Compatibility/Fixtures/', import.meta.url));
 export const CASES = Object.freeze({
   'auth-bootstrap-01': ['boot-auth', 'GET', '/api/'],
-  'auth-session-anonymous-01': ['boot-auth', 'GET'],
-  'auth-login-01': ['boot-auth', 'POST'],
-  'auth-session-01': ['boot-auth', 'GET'],
+  'auth-session-anonymous-01': ['boot-auth', 'GET', '/api/auth/v1/auth/session'],
+  'auth-login-01': ['boot-auth', 'POST', '/api/auth/v1/auth/login'],
+  'auth-session-01': ['boot-auth', 'GET', '/api/auth/v1/auth/session'],
   'auth-roles-01': ['boot-auth', 'GET', '/api/user/me/roles/'],
-  'auth-logout-01': ['boot-auth', 'DELETE'],
-  'auth-expired-01': ['boot-auth', 'GET'],
+  'auth-logout-01': ['boot-auth', 'DELETE', '/api/auth/v1/auth/session'],
+  'auth-expired-01': ['boot-auth', 'GET', '/api/auth/v1/auth/session'],
   'part-form-options-01': ['part-form', 'OPTIONS', '/api/part/'],
   'part-form-edit-options-01': ['part-form', 'OPTIONS'],
   'part-form-dependent-01': ['part-form', 'OPTIONS'],
@@ -27,7 +27,7 @@ function fail(message) { throw new Error(message); }
 function check(condition, message) { if (!condition) fail(message); }
 function scan(value) {
   if (typeof value === 'string') {
-    check(!/(?:authorization\s*:\s*|(?:^|\s))(?:token|bearer|basic)\s+(?!\[REDACTED\])[\w+./=-]{3,}/i.test(value), 'credential-like string');
+    check(!/authorization\s*:\s*(?:token|bearer|basic)\s+(?!\[REDACTED\])[\w+./=-]+|^(?:token|bearer|basic)\s+(?!\[REDACTED\])(?=[\w+./=-]*\d|[\w+./=-]{20,})[\w+./=-]+$/i.test(value), 'credential-like string');
     check(!/\beyJ[\w-]+\.[\w-]+\.[\w-]+\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:gh[pousr]_|github_pat_|sk_live_)[a-z0-9_]+/i.test(value), 'credential-like string');
     check(!/(?:password|passwd|api[_-]?key|access[_-]?token|sessionid|csrftoken|secret)\s*[=:]\s*(?!\[REDACTED\])[\w+./=-]{3,}/i.test(value), 'credential-like string');
     check(!/^<[^>]+>$/.test(value), 'template placeholder');

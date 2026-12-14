@@ -64,13 +64,13 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - Produces: fixture JSON gồm `case_id`, `upstream`, `role`, `request`, `expected`, `preconditions`, `source` và `domain_assertions`; validator CLI exit 0 nếu tất cả hợp lệ, non-zero nếu SHA sai, chưa đủ required fields hoặc có credential.
 - Không cố định exact API URL trước khi audit frontend/backend.
 
-- [ ] **Step 1: Tạo fixture giả lỗi** sai SHA và có chuỗi `Authorization: Token ...`; thêm test cho validator phát hiện lỗi.
-- [ ] **Step 2: Chạy** `node scripts/verify-contract-fixtures.mjs`, kỳ vọng FAIL ở fixture sai.
+- [x] **Step 1: Tạo fixture giả lỗi** sai SHA và có chuỗi `Authorization: Token ...`; thêm test cho validator phát hiện lỗi.
+- [x] **Step 2: Chạy** `node scripts/verify-contract-fixtures.mjs`, kỳ vọng FAIL ở fixture sai.
 - [ ] **Step 3: Viết validator tối thiểu**, loại bỏ test fixture giả khỏi bộ fixture hợp lệ, ghi P0 case-ID matrix và capture các request thật từ hệ upstream (auth/bootstrap, Part `OPTIONS`, dependent fields, error permission).
 - [ ] **Step 4: Chạy lại**, kỳ vọng PASS; rà soát fixtures không chứa user data, token hay secret; review từng case và cập nhật `Captured`.
 - [ ] **Step 5: Commit** validator, fixture đã scrub và matrix.
 
-**Tiến độ Task 2:** đã thêm validator, negative tests, HAR importer, danh mục case và CI; chưa xác nhận chạy red/green trên runner và chưa có live capture. Môi trường triển khai không có Docker, terminal không resolve được GitHub. Giữ checklist Task 2 mở và matrix ở `Not assessed`; strict gate không cho coi bộ fixture rỗng là hoàn thành. Xem [runbook](../../../tests/Compatibility/Fixtures/README.md) (đường dẫn từ root: `tests/Compatibility/Fixtures/README.md`).
+**Tiến độ Task 2:** đã thêm validator, negative tests, HAR importer, danh mục case và CI. [Run 49237307338](https://github.com/chung6a8m/MyInvenTree/actions/runs/49237307338): validator PASS (synthetic invalid fixtures được từ chối), strict gate FAIL do thiếu 11 case. Thêm workflow live HTTP capture chạy source pinned trong SQLite isolated runner; candidate chưa review, không tự commit. Môi trường triển khai local không có Docker, terminal không resolve được GitHub. Dependent field của Part chưa xác định từ source audit. Giữ Step 3–5 mở và matrix ở `Not assessed`; strict gate không cho coi bộ fixture rỗng là hoàn thành. Xem [runbook](../../../tests/Compatibility/Fixtures/README.md) (đường dẫn từ root: `tests/Compatibility/Fixtures/README.md`).
 
 ## Task 3 — P0: Spike tương thích React, auth và OPTIONS
 
