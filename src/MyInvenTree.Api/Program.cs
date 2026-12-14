@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using MyInvenTree.Infrastructure.Persistence;
+using MyInvenTree.Api.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHealthChecks();
@@ -14,13 +15,16 @@ builder.Services.AddDbContext<MyInvenTreeDbContext>((services, options) =>
     options.UseNpgsql(connectionString);
 });
 
+builder.Services.AddMyInvenTreeAuthentication();
 var app = builder.Build();
+app.UseMyInvenTreeSecurity();
+app.MapMyInvenTreeAuthentication();
 
 // Liveness checks the HTTP process only; future dependency checks belong to readiness.
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
-}).AllowAnonymous();
+}).AllowAnonymous().WithMetadata(new SkipSessionAuthenticationMetadata());
 
 app.Run();
 
