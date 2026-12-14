@@ -4,16 +4,17 @@
     "tag": "1.7.6",
     "sha": "0a803ef22a736a479439a73d4776ed26abb59924"
   },
-  "source": "github-actions-49243609669",
-  "captured_at": "2026-12-14T08:26:30.330+00:00",
+  "source": "github-actions-49245352637",
+  "captured_at": "2026-12-14T08:37:24.934+00:00",
   "role": "superuser",
-  "preconditions": "synthetic account with a server-side Django session seeded in isolated database (not a successful HTTP login)",
+  "preconditions": "logged in with synthetic account",
   "request": {
     "method": "GET",
     "url": "/api/auth/v1/auth/session",
     "headers": {
       "accept": "application/json",
       "accept-language": "en",
+      "x-csrftoken": "[REDACTED]",
       "cookie": "[REDACTED]"
     },
     "body": null
@@ -36,7 +37,13 @@
           "has_usable_password": true,
           "username": "p0-admin"
         },
-        "methods": []
+        "methods": [
+          {
+            "method": "password",
+            "at": 1797237444.8550317,
+            "username": "p0-admin"
+          }
+        ]
       },
       "meta": {
         "is_authenticated": true
@@ -48,7 +55,7 @@
   ],
   "review": {
     "status": "Captured",
-    "reviewer": "ChatGPT (automated repository review)",
-    "notes": "Reviewed exact candidate from run 49243609669/job 151495884045/artifact 16730546931; verified pinned SHA, live HTTP outcome and recursively inspected credential-shaped fields, URLs, opaque strings and synthetic identities. All retained cookie/CSRF values are redacted; cookie attributes not retained. Actual session GET returned 200 and is_authenticated true for seeded synthetic account. Username/email are deliberately synthetic example.invalid; methods is empty because HTTP login did not succeed. Recapture after successful login for method-specific behavior. No .NET parity or successful HTTP login claimed."
+    "reviewer": "ChatGPT (automated artifact review)",
+    "notes": "Real isolated upstream HTTP capture; run 49245352637, job 151501768091, artifact 16731911285, candidate SHA-256 66135a6467792fa99e181ca860d841cfc3644498e2ddc8a644b37ee64dd8e008. Synthetic user/email; cookie and CSRF values redacted; cookie attributes not retained. User ID and method timestamp are environment-specific/volatile; retain observed values, normalize only for parity comparison. HTTP login and following session GET succeeded after seeding UserProfile. Later Part detail request returned 401; not evidence of a passing full capture run."
   }
 }
