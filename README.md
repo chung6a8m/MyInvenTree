@@ -1,0 +1,39 @@
+# MyInvenTree
+
+**Port backend InvenTree sang ASP.NET Core 10**, giữ frontend React ở giai đoạn đầu.
+
+> **Trạng thái (14/12/2026):** dự án ở giai đoạn thiết kế / P0; repository này mới chứa tài liệu khởi động. Chưa có backend .NET, frontend chạy được, migration hay mức tương thích API nào được xác nhận.
+
+- **Upstream:** [inventree/InvenTree](https://github.com/inventree/InvenTree)
+- **Baseline cố định:** release `1.7.6`, commit `0a803ef22a736a479439a73d4776ed26abb59924` ([quy tắc theo dõi upstream](UPSTREAM.md)).
+- **Hướng đi đã chọn:** giữ React, thay Django/DRF backend bằng ASP.NET Core 10; cấu trúc backend dạng *modular monolith*, PostgreSQL + EF Core 10.
+- **Mục tiêu:** hành vi nghiệp vụ được kiểm chứng, API cần thiết tương thích với client đã lựa chọn, dữ liệu được chuyển đổi và đối soát an toàn.
+- **Không phải mục tiêu của MVP:** viết lại toàn bộ frontend, tương thích tất cả Python plugin, sao chép schema Django hoặc đạt parity 100% mọi tính năng ngay lập tức.
+
+## Đọc tài liệu theo thứ tự
+
+1. [Thiết kế đã chốt](docs/superpowers/specs/2026-12-14-port-strategy-design.md) — phạm vi, quyết định, ràng buộc và nguyên tắc.
+2. [Lộ trình P0–P7](docs/roadmap.md) — milestone, phạm vi ưu tiên, điều kiện nghiệm thu.
+3. [Kiến trúc đích](docs/architecture/overview.md) và [ADR](docs/architecture/adr/0001-use-react-and-modular-monolith.md) — ranh giới module và quyết định kỹ thuật.
+4. [Hợp đồng API](docs/compatibility/contracts.md) / [ma trận tương thích](docs/compatibility/matrix.md) — cách kiểm tra parity; chưa đánh dấu endpoint là hoàn tất khi chưa thử nghiệm.
+5. [Chiến lược kiểm thử](docs/testing/strategy.md) và [migration](docs/migration/strategy.md) — cách chứng minh đúng và chuyển dữ liệu.
+6. [Kế hoạch thực thi P0–P1](docs/superpowers/plans/2026-12-14-p0-p1-foundations.md) — backlog kỹ thuật đầu tiên; **chưa triển khai**.
+7. [Quy tắc đóng góp](CONTRIBUTING.md), [thông báo bên thứ ba](THIRD_PARTY_NOTICES.md).
+
+## Các nguyên tắc không thương lượng
+
+- **Inventory sở hữu mọi biến động tồn kho.** Purchasing, Manufacturing, Sales không tự ghi thẳng số lượng tồn.
+- Bảo toàn transaction, kiểm soát cạnh tranh, quyền hạn, truy vết serial/batch và lịch sử.
+- Đối chiếu hành vi với một phiên bản InvenTree được khóa; khi có khác biệt phải ghi rõ và được chấp nhận.
+- Tương thích HTTP/API **không đồng nghĩa** tương thích Python plugin hoặc tương thích nguyên schema Django.
+- Không cho Django và .NET cùng ghi vào cơ sở dữ liệu production trong quá trình chuyển đổi mặc định.
+
+## Quy trình bắt đầu
+
+Bắt đầu bằng **P0**: kiểm kê endpoint/use case thực sự cần, chạy upstream baseline độc lập, chụp contract, đánh giá dữ liệu hiện hữu và làm spike để chứng minh React có thể khởi động/login/form với backend .NET. Sau đó mới triển khai P1 theo kế hoạch đã phê duyệt.
+
+Các ước lượng trong [lộ trình](docs/roadmap.md) là tham chiếu theo giả định về đội ngũ, phải ước lượng lại sau P0.
+
+## Giấy phép
+
+Xem [LICENSE](LICENSE) và [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Upstream InvenTree dùng giấy phép MIT. Khi sao chép phần đáng kể của upstream (ví dụ frontend), phải giữ thông báo copyright và permission đi kèm. Việc có tài liệu trong repository này **không có nghĩa** mã nguồn upstream đã được import.
