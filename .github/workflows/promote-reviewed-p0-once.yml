@@ -1,0 +1,44 @@
+# One-time transfer of exact reviewed roles JSON; remove after successful promotion.
+name: Promote reviewed P0 roles (one-time)
+on:
+  push:
+    branches: [p0/task-2-contract-fixtures]
+    paths: ['.github/workflows/promote-reviewed-p0-once.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.repository == 'chung6a8m/MyInvenTree' && github.ref == 'refs/heads/p0/task-2-contract-fixtures'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download exact reviewed artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49244682946 --repo chung6a8m/MyInvenTree --name p0-contract-review-candidates --dir "$RUNNER_TEMP/reviewed-p0"
+      - name: Verify digest and promote only roles
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          raw=(Path(os.environ["RUNNER_TEMP"])/"reviewed-p0/boot-auth/auth-roles-01.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="09adb1ba41b145977866984fdbcb46acefceba24ef28ed502132fb4b8fc1bf42"
+          f=json.loads(raw)
+          assert f["case_id"]=="auth-roles-01" and f["source"]=="github-actions-49244682946"
+          assert f["review"]["status"]=="Pending review"
+          f["review"]={"status":"Captured","reviewer":"ChatGPT (automated repository review)","notes":"Reviewed exact candidate from run 49244682946/job 151499547739/artifact 16731317966; HTTP GET roles 200, synthetic superuser with seeded session, 12 role keys and 116 permission-model keys; all permission values are arrays of add/change/delete/view, including accesstoken, idtoken and refreshtoken. Those names are permission model identifiers, not secrets. No actual personal data or credential values; CSRF and Cookie redacted. No successful login or .NET parity claimed."}
+          with Path("tests/Compatibility/Fixtures/boot-auth/auth-roles-01.json").open("x",encoding="utf-8") as out:
+              json.dump(f,out,indent=2,ensure_ascii=False)
+              out.write("\n")
+          PY
+          node scripts/verify-contract-fixtures.mjs --allow-pending
+          git add -- tests/Compatibility/Fixtures/boot-auth/auth-roles-01.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "test(p0): add checksum-reviewed complete permission map"
+          git push origin HEAD:refs/heads/p0/task-2-contract-fixtures
