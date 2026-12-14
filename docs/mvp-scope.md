@@ -1,7 +1,7 @@
 # Phạm vi MVP và P0 exit gate — MyInvenTree
 
 - **Ngày đánh giá:** 2026-12-14.
-- **Trạng thái:** Approved — P0 exit **PASS (7/7)** trên PR #4, chờ review/merge vào main; P1 chưa bắt đầu.
+- **Trạng thái:** Approved — P0 exit **PASS (7/7)** tại Task 4; [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) là gate tích hợp trước P1; P1 chưa bắt đầu tại snapshot này.
 - **Baseline:** InvenTree `1.7.6` @ `0a803ef22a736a479439a73d4776ed26abb59924`; MyInvenTree main đầu vào `95955c5a3b88b800a93ff1831e5cfee90b480e0d`.
 - **Quyết định đã duyệt ở cấp kiến trúc:** giữ React, ASP.NET Core 10 modular monolith, PostgreSQL/EF Core 10, schema riêng, Inventory sở hữu stock mutation.
 - Phạm vi chi tiết, D-01 và giả định sizing đã được người dùng dự án phê duyệt ngày 2026-12-14 qua ChatGPT; [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) là bản ghi lại theo yêu cầu, không phải chữ ký/review độc lập trên GitHub. Nguồn: [design](superpowers/specs/2026-12-14-port-strategy-design.md), [implementation plan](superpowers/plans/2026-12-14-p0-p1-foundations.md), [matrix](compatibility/matrix.md).
@@ -150,4 +150,4 @@ Khoảng trên là effort tuần tự với dự phòng, không phải delivery 
 - [x] Quyết định 3 — **Greenfield, không có dữ liệu production hiện hữu cần migration**; dùng synthetic test data, PostgreSQL riêng; D-01 Approved.
 - [x] Quyết định 4 — Tạm lấy một engineer .NET/full-stack và sizing P1–P3 mục 6; 54–89 ED cơ sở, 69–112 ED có dự phòng. QA/UAT, actual capacity và calendar không được cam kết.
 
-Bốn quyết định giải quyết các mục A–C của checklist trước phê duyệt; yêu cầu kiểm tra lại exit gate được thực hiện tại mục 7 (mục D), kết quả 7/7 PASS. Không diễn giải yêu cầu này thành lệnh merge hoặc approval riêng trên GitHub. Nếu scope, data source hoặc capacity assumptions thay đổi, review lại quyết định/gate liên quan. Không yêu cầu secret, DB dump hoặc credential công khai.
+Bốn quyết định A–D trong approval record đã được phê duyệt; yêu cầu kiểm tra lại exit gate được thực hiện riêng tại mục 7, kết quả 7/7 PASS. Không diễn giải yêu cầu này thành lệnh merge hoặc approval riêng trên GitHub. Nếu scope, data source hoặc capacity assumptions thay đổi, review lại quyết định/gate liên quan. Không yêu cầu secret, DB dump hoặc credential công khai.

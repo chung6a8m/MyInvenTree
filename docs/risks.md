@@ -35,6 +35,6 @@
 | R-08 | High / open | Task 6 durable outbox skeleton với unique ID, retry/consumer evidence sau đó | P1/P3 |
 | R-09 | Critical / open | ADR-0004 + negative smoke support direction nhưng chưa actual cookie attrs/TLS/TTL/durable auth/identity-bound CSRF/media ACL. Security/API owner có mandatory P1 tests; không downgrade Critical | P1–P7 |
 | R-10 | High / P0 blocker resolved, planning risk open | Owner duyệt 54–89 ED cơ sở, 69–112 ED có contingency và một engineer planning basis; actual capacity, QA/UAT, calendar chưa cam kết. Re-estimate từng gate | P1–P7 |
-| R-11 | High / sign-off blocker resolved | [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609); G04–G07 PASS, P1 chỉ bắt đầu sau PR #4 review/CI/merge. Review lại nếu scope/data/assumptions thay đổi | P0/P1 |
+| R-11 | High / sign-off blocker resolved | [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609); G04–G07 PASS, P1 chỉ bắt đầu từ main sau khi [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) qua review/CI/merge. Review lại nếu scope/data/assumptions thay đổi | P0/P1 |
 
 Owner role ở bảng là vai trò đề xuất, chưa phân công người cụ thể. P0 decision blockers R-03/R-05/R-10/R-11 đã được giải quyết bằng sign-off; residual risks và mandatory tests không bị đóng/waive chỉ vì gate PASS. Xem [MVP scope/gate](mvp-scope.md) cho decision record. R-01 giảm vì feasibility có bằng chứng, không đóng. Không có thay đổi parity hoặc waiver bảo mật.

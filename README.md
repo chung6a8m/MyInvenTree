@@ -2,7 +2,7 @@
 
 **Port backend InvenTree sang ASP.NET Core 10**, giữ frontend React ở giai đoạn đầu.
 
-> **Trạng thái (14/12/2026):** P0 Tasks 1–3 đã merge, 11/11 upstream contract fixtures và 13/13 React/.NET spike smoke groups PASS. Prototype isolated, không phải production backend. Task 4 scope/gate đã owner sign-off; **P0 exit PASS (7/7) trên PR #4**, chờ review/CI/merge, P1 chưa bắt đầu. Chưa có production migration hoặc workflow Verified.
+> **Trạng thái (14/12/2026):** P0 Tasks 1–3 đã merge, 11/11 upstream contract fixtures và 13/13 React/.NET spike smoke groups PASS. Prototype isolated, không phải production backend. Task 4 scope/gate đã owner sign-off; **P0 exit PASS (7/7) tại Task 4**; [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) là gate tích hợp trước P1. P1 chưa bắt đầu tại snapshot này. Chưa có production migration hoặc workflow Verified.
 
 - **Upstream:** [inventree/InvenTree](https://github.com/inventree/InvenTree)
 - **Baseline cố định:** release `1.7.6`, commit `0a803ef22a736a479439a73d4776ed26abb59924` ([quy tắc theo dõi upstream](UPSTREAM.md)).
@@ -32,7 +32,7 @@
 
 P0 đã có baseline, captured contracts, spike và [MVP scope/gate PASS](docs/mvp-scope.md). Owner duyệt browser-only, D-01 greenfield và provisional sizing. Sau review/CI/merge PR #4 vào main, bước kế tiếp là Task 5 — P1 solution/host/test harness; chưa bắt đầu trong PR này. Không dùng spike làm production backend.
 
-Các ước lượng trong [lộ trình](docs/roadmap.md) là tham chiếu theo giả định về đội ngũ, phải ước lượng lại sau P0.
+[Lộ trình](docs/roadmap.md) đã re-estimate P1–P3 theo planning basis một engineer; chưa phải lịch cam kết. Re-estimate mỗi gate; actual capacity/QA/UAT còn cần xác nhận.
 
 ## Giấy phép
 
