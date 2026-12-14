@@ -1,0 +1,45 @@
+name: Verify upstream baseline
+
+on:
+  push:
+    paths:
+      - .github/workflows/verify-upstream.yml
+      - .gitignore
+      - UPSTREAM.md
+      - docs/superpowers/plans/2026-12-14-p0-p1-foundations.md
+      - scripts/verify-upstream.sh
+      - tests/scripts/verify-upstream.test.sh
+  pull_request:
+    paths:
+      - .github/workflows/verify-upstream.yml
+      - .gitignore
+      - UPSTREAM.md
+      - docs/superpowers/plans/2026-12-14-p0-p1-foundations.md
+      - scripts/verify-upstream.sh
+      - tests/scripts/verify-upstream.test.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout MyInvenTree
+        uses: actions/checkout@v4
+      - name: Check expected failures
+        run: bash tests/scripts/verify-upstream.test.sh
+      - name: Clone exact upstream release
+        run: |
+          mkdir -p .upstream
+          git clone --depth 1 --single-branch --branch 1.7.6 \
+            https://github.com/inventree/InvenTree.git .upstream/inventree
+      - name: Verify actual InvenTree checkout
+        env:
+          UPSTREAM_TEST_REAL_DIR: .upstream/inventree
+        run: |
+          bash scripts/verify-upstream.sh
+          bash tests/scripts/verify-upstream.test.sh
+          git check-ignore -q .upstream/inventree

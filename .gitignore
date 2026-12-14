@@ -1,0 +1,2 @@
+# Upstream is a pinned, independently cloned test oracle, not vendored source.
+.upstream/
