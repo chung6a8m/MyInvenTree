@@ -171,6 +171,10 @@ public static class AuthEndpoints
         return (roles, permissions);
     }
 
+    // The pinned React client treats is_superuser as an unconditional role/model
+    // permission and is_staff as access to administrative screens. Neither broad
+    // capability exists in Task 7. Do not project stored legacy flags as supported
+    // capabilities; authorization and the advertised grants remain explicit.
     private static async Task<IResult> GetRolesAsync(HttpContext context, ICurrentActor actor,
         MyInvenTreeDbContext db, IPermissionGrantSource source, CancellationToken ct)
     {
@@ -180,7 +184,7 @@ public static class AuthEndpoints
             return Results.Json(new { detail = "Authentication credentials were not provided." }, statusCode: 401);
         var (roles, permissions) = await ProjectGrantsAsync(account, source, ct);
         return Results.Json(new { user = account.Id, username = account.Username, roles, permissions,
-            is_staff = account.IsStaff, is_superuser = account.IsSuperuser });
+            is_staff = false, is_superuser = false });
     }
 
     private static async Task<IResult> GetMeAsync(HttpContext context, ICurrentActor actor,
@@ -194,7 +198,7 @@ public static class AuthEndpoints
         return Results.Json(new
         {
             pk = account.Id, username = account.Username, first_name = "", last_name = "", email = account.Email,
-            groups = Array.Empty<object>(), is_staff = account.IsStaff, is_superuser = account.IsSuperuser,
+            groups = Array.Empty<object>(), is_staff = false, is_superuser = false,
             is_active = account.IsActive,
             profile = new { language = (string?)null, theme = (string?)null, widgets = (object?)null,
                 displayname = account.DisplayName, position = (string?)null, status = (string?)null,

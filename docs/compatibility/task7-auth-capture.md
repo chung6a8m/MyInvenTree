@@ -58,8 +58,8 @@ resource/action/object grants, not client-supplied roles. No implicit
 collection-to-object grant or superuser wildcard is assumed. Action vocabulary
 is limited to view/add/change/delete until explicit domain authorization is
 designed. The second implementation stage added the independent PostgreSQL
-store now adds a separate auth migration: users, exact grants, and sessions
-with SHA-256 digests of high-entropy random keys and CSRF tokens, nullable
+store added a separate auth migration: users, exact grants, and sessions
+with SHA-256 digests of high-entropy session keys and session-bound CSRF tokens, nullable
 actor for pre-login sessions, explicit expiry and revocation. Both login
 rotation and logout use conditional atomic updates; rotation and successor
 insert share one transaction. Session resolution and grant lookup exclude
@@ -124,8 +124,10 @@ The new HTTP adapter is wired after the capture gate, with the following
   account throttling. No account provisioning or public signup route yet.
 - Roles and permissions are projected from actual explicit collection grants.
   No implicit superuser wildcard, object-to-collection elevation, synthetic
-  upstream group memberships or 116 unimplemented model grants. Combined me
-  uses real identity and minimal profile, empty groups/tips. Full profile,
+  upstream group memberships or 116 unimplemented model grants. Both roles and
+  me deliberately project is_staff/is_superuser as false until those broad
+  capabilities have actual enforcement; persisted legacy flags are unchanged.
+  Combined me uses real identity and minimal profile, empty groups/tips. Full profile,
   ruleset/group projection and exact error payload parity remain open.
 - No Part or bootstrap endpoint added in Task 7. Protected endpoints must
   explicitly RequirePermission(resource, action, optionalRouteKey) where
@@ -153,6 +155,16 @@ claimed.
 
 ## PR #7 security review hardening
 
-The initial full adapter CI [49342682925](https://github.com/chung6a8m/MyInvenTree/actions/runs/49342682925) passed both profiles before this review. Three review findings are addressed in code: (1) unclassified mapped routes now deny even authenticated users, (2) the loopback HTTP exception requires a loopback connection peer and does not trust forwarding headers, and (3) the session GET endpoint has a per-process/per-IP budget of 60 requests/minute, enforced with the existing login limit before authentication/persistence access. Rejections are 429/no-store and issue no cookies or session rows. Regression assertions are in AuthContractTests. The new CI run must verify the changes.
+The initial full adapter CI [49342682925](https://github.com/chung6a8m/MyInvenTree/actions/runs/49342682925) passed both profiles before this review. Three review findings are addressed in code: (1) unclassified mapped routes now deny even authenticated users, (2) the loopback HTTP exception requires a loopback connection peer and does not trust forwarding headers, and (3) the session GET endpoint has a per-process/per-IP budget of 60 requests/minute, enforced with the existing login limit before authentication/persistence access. Rejections are 429/no-store and issue no cookies or session rows. Regression assertions are in AuthContractTests. Round 1 verified: [49344480471](https://github.com/chung6a8m/MyInvenTree/actions/runs/49344480471) passed both profiles; [49344480528](https://github.com/chung6a8m/MyInvenTree/actions/runs/49344480528) passed HTTP/HTTPS capture and [49344480551](https://github.com/chung6a8m/MyInvenTree/actions/runs/49344480551) verified upstream at bc96e70.
 
 The session GET limit mitigates anonymous row amplification but does not replace a global/distributed limit, a retention/cleanup policy, or operational capacity controls. Those and real browser/TLS verification remain open before production readiness. No capture fixture was modified and no compatibility exception is accepted by this review.
+
+## PR #7 review round 2
+
+Three additional findings at bc96e70:
+
+- Capability projection: pinned [UserState.tsx](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend/src/states/UserState.tsx#L152-L201) returns true for all role/model permission checks when is_superuser is true; [NavigationDrawer.tsx](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend/src/components/nav/NavigationDrawer.tsx#L145-L157) exposes admin/system navigation for is_staff. The Task 7 backend intentionally has neither broad capability. Both DTOs now suppress the flags while retaining explicit grants and the database fields. The HTTP test seeds both stored flags true and checks projection plus actual 403 for missing grants. This is a proposed compatibility divergence, not approval of it.
+- CSRF recovery: pinned [auth.tsx](https://github.com/inventree/InvenTree/blob/0a803ef22a736a479439a73d4776ed26abb59924/src/frontend/src/functions/auth.tsx#L75-L86) clears the readable cookie before basic login. Previously two repairs of the same session could return different tokens, so out-of-order responses could leave a valid session with an invalid CSRF pair. Use a domain-separated HMAC-SHA256 keyed by the random 256-bit HttpOnly session key to derive a stable CSRF token per session; persist only both SHA-256 digests. Different sessions (including login rotations) derive different tokens. A CSRF token/digest cannot be used to recover the session key; someone already possessing the bearer key could recover CSRF through GET session anyway. No extra shared secret or schema change. Earlier random-CSRF rows remain valid until repair, which converges on the derived digest. Tests cover separate PostgreSQL contexts and hosts, stale cookies, cross-session mismatch, revoke and expiry. This fixes same-session concurrent repairs, not every possible browser ordering across login/logout/session rotation.
+- Process liveness: the previous skip used an exact path string, not the selected endpoint; casing/trailing-slash variants could still resolve persistence with a stale cookie. The old regression could also pass because TestServer had no allowed peer. The liveness endpoint now has explicit skip-session metadata and the test sets the canonical HTTPS origin with an empty DB connection string, testing canonical and alternate paths.
+
+Fresh Debug/Release tests are required. Real browser/TLS, capture redactions, role/profile parity acceptance, distributed rate limiting, session cleanup and account provisioning remain open. Account administration must revoke old sessions on disable/password change before reactivation is supported; Task 7 has no such mutation endpoint. No fixtures, migration or Task 8 endpoint changes.

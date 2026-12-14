@@ -28,6 +28,15 @@ public sealed class OpaqueSessionStore(MyInvenTreeDbContext db, TimeProvider clo
 {
     private static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
 
+    // A session key is an independent random 256-bit bearer secret, kept in an
+    // HttpOnly cookie. Derive a domain-separated, pseudorandom CSRF token so a
+    // lost readable cookie can be reissued identically by any host. Neither the
+    // CSRF token nor the stored digests disclose the session key. Possession of
+    // the session key already permits CSRF recovery through GET session.
+    private static string CsrfForSession(string sessionKey) =>
+        Convert.ToHexString(HMACSHA256.HashData(
+            Convert.FromHexString(sessionKey), "MyInvenTree/CSRF/v1"u8)).ToLowerInvariant();
+
     private static string? Digest(string? token)
     {
         if (token is null || token.Length != 64 ||
@@ -60,7 +69,7 @@ public sealed class OpaqueSessionStore(MyInvenTreeDbContext db, TimeProvider clo
         DateTimeOffset expires, CancellationToken ct)
     {
         var key = NewToken();
-        var csrf = NewToken();
+        var csrf = CsrfForSession(key);
         var session = new AuthSession
         {
             SessionKeyHash = Digest(key)!,
@@ -111,19 +120,29 @@ public sealed class OpaqueSessionStore(MyInvenTreeDbContext db, TimeProvider clo
             Encoding.ASCII.GetBytes(stored), Encoding.ASCII.GetBytes(csrfHash));
     }
 
-    // Refresh a lost/stale readable CSRF cookie without authenticating or extending
-    // the session. A concurrent rotation/revocation prevents the update.
+    // Reissue a lost/stale readable CSRF cookie without authenticating, changing
+    // the active session's token, or extending its lifetime. Independent hosts
+    // return the same token even if responses arrive out of order. Rows issued by
+    // the earlier random-token implementation converge on the derived digest
+    // once repaired; revoked/expired/disabled sessions cannot be repaired.
     public async Task<string?> RefreshCsrfAsync(string? sessionKey, CancellationToken ct)
     {
         var keyHash = Digest(sessionKey);
         if (keyHash is null)
             return null;
         var now = clock.GetUtcNow().ToUniversalTime();
-        var token = NewToken();
+        var token = CsrfForSession(sessionKey!);
         var digest = Digest(token)!;
-        var changed = await ActiveSessions(now).Where(x => x.SessionKeyHash == keyHash)
+        var active = ActiveSessions(now).Where(x => x.SessionKeyHash == keyHash);
+        if (await active.AnyAsync(x => x.CsrfTokenHash == digest, ct))
+            return token;
+
+        var changed = await active.Where(x => x.CsrfTokenHash != digest)
             .ExecuteUpdateAsync(update => update.SetProperty(x => x.CsrfTokenHash, digest), ct);
-        return changed == 1 ? token : null;
+        // PostgreSQL rechecks the predicate after concurrent updates. A competing
+        // repair may already have written the same digest; it is not a failure.
+        return changed == 1 || await active.AnyAsync(x => x.CsrfTokenHash == digest, ct)
+            ? token : null;
     }
 
     /// <summary>

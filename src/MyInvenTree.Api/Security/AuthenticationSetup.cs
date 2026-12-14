@@ -81,6 +81,10 @@ public static class AuthenticationSetup
             .AddRequirements(new PermissionRequirement(resource, action, objectRouteKey)));
 }
 
+// Mark only endpoints that must not resolve a session, even when a cookie
+// is present. Routing metadata works for case/trailing-slash variants too.
+internal sealed class SkipSessionAuthenticationMetadata { }
+
 internal sealed record PermissionRequirement(string Resource, string Action, string? ObjectRouteKey)
     : IAuthorizationRequirement;
 
@@ -114,7 +118,8 @@ internal sealed class OpaqueSessionAuthenticationHandler(
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         // Process liveness must not resolve database services, even with stale cookies.
-        if (Request.Path == "/health/live" || !AuthTransport.IsAllowed(Context) ||
+        if (Context.GetEndpoint()?.Metadata.GetMetadata<SkipSessionAuthenticationMetadata>() is not null ||
+            !AuthTransport.IsAllowed(Context) ||
             !Request.Cookies.TryGetValue(AuthTransport.SessionCookie, out var token) || token.Length != 64)
             return AuthenticateResult.NoResult();
 

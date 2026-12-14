@@ -29,7 +29,7 @@ app.MapMyInvenTreeAuthentication();
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
-}).AllowAnonymous();
+}).AllowAnonymous().WithMetadata(new SkipSessionAuthenticationMetadata());
 
 app.Run();
 

@@ -123,7 +123,8 @@ public sealed class AuthContractTests
             var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
             await db.Database.MigrateAsync(ct);
             var account = new AuthUser { Username = "p0-admin", NormalizedUsername = "P0-ADMIN",
-                DisplayName = "p0-admin", Email = "p0-admin@example.invalid", PasswordHash = "" };
+                DisplayName = "p0-admin", Email = "p0-admin@example.invalid", PasswordHash = "",
+                IsStaff = true, IsSuperuser = true };
             account.PasswordHash = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AuthUser>>().HashPassword(account, password);
             db.AuthUsers.Add(account);
             await db.SaveChangesAsync(ct);
@@ -182,6 +183,10 @@ public sealed class AuthContractTests
         Assert.Equal("view", roleBody["roles"]!["part"]![0]!.GetValue<string>());
         Assert.Null(roleBody["roles"]!["stock"]);
         Assert.Null(roleBody["permissions"]!["stock"]);
+        // Upstream React treats these flags as broad grants/capabilities.
+        // Stored legacy flags must not contradict the explicit backend grants.
+        Assert.False(roleBody["is_staff"]!.GetValue<bool>());
+        Assert.False(roleBody["is_superuser"]!.GetValue<bool>());
         var rolesFixture = (await Fixture("auth-roles-01", ct))["expected"]!["body"]!;
         Assert.Equal(rolesFixture.AsObject().Select(x => x.Key).OrderBy(x => x),
             roleBody.AsObject().Select(x => x.Key).OrderBy(x => x));
@@ -191,7 +196,12 @@ public sealed class AuthContractTests
         // superuser's 116 model permissions. This is an open projection divergence.
         Assert.Single(roleBody["permissions"]!.AsObject());
         using var me = await Send(second, HttpMethod.Get, Me, live, ct);
-        Assert.Equal(accountId, (await Body(me, ct))["pk"]!.GetValue<long>());
+        var meBody = await Body(me, ct);
+        Assert.Equal(accountId, meBody["pk"]!.GetValue<long>());
+        Assert.False(meBody["is_staff"]!.GetValue<bool>());
+        Assert.False(meBody["is_superuser"]!.GetValue<bool>());
+        Assert.True(JsonNode.DeepEquals(roleBody["roles"], meBody["roles"]));
+        Assert.True(JsonNode.DeepEquals(roleBody["permissions"], meBody["permissions"]));
 
         // Exercise the production RequirePermission policy on test-only routes,
         // rather than registering a fake Part API before Task 8.
@@ -248,6 +258,24 @@ public sealed class AuthContractTests
         Assert.Equal(HttpStatusCode.Forbidden, badOrigin.StatusCode);
         using var stillValid = await Send(second, HttpMethod.Get, Session, live, ct);
         Assert.Equal(HttpStatusCode.OK, stillValid.StatusCode);
+
+        // React deletes the readable CSRF cookie before password login. Two
+        // tabs/hosts repairing the same live session must not invalidate each
+        // other's responses. Keep the HttpOnly session key, omit the CSRF cookie.
+        var withoutCsrf = new Cookies(live.Session, "");
+        var repairs = await Task.WhenAll(
+            Send(client, HttpMethod.Get, Session, withoutCsrf, ct, csrf: false),
+            Send(second, HttpMethod.Get, Session, withoutCsrf, ct, csrf: false));
+        foreach (var repair in repairs)
+        {
+            using (repair)
+            {
+                Assert.Equal(HttpStatusCode.OK, repair.StatusCode);
+                var cookie = Assert.Single(repair.Headers.GetValues("Set-Cookie"));
+                Assert.True(cookie.StartsWith("csrftoken=" + live.Csrf + ";", StringComparison.Ordinal),
+                    "A repair must reissue the existing CSRF cookie, not overwrite the session key or rotate CSRF.");
+            }
+        }
 
         using var logout = await Send(second, HttpMethod.Delete, Session, live, ct);
         await AssertAnonymous(logout, "auth-logout-01", ct);

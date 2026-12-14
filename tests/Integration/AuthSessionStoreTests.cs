@@ -153,6 +153,58 @@ public sealed class AuthSessionStoreTests
     }
 
     [Fact]
+    public async Task ConcurrentCsrfRecoveryConvergesAcrossContextsWithoutChangingSession()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var pg = CreatePostgres();
+        await pg.StartAsync(ct);
+        var connection = pg.GetConnectionString();
+        var clock = new TestClock();
+        IssuedSession session;
+        IssuedSession other;
+        // Simulate a row created by the prior random-CSRF implementation.
+        var legacyToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        var legacyDigest = Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes(legacyToken))).ToLowerInvariant();
+        var keyDigest = "";
+        await using (var seed = Open(connection))
+        {
+            var id = await SeedAsync(seed, ct);
+            var store = new OpaqueSessionStore(seed, clock);
+            var prelogin = await store.CreateAnonymousAsync(Lifetime, ct);
+            var rotated = await store.RotateToAuthenticatedAsync(prelogin.SessionKey,
+                prelogin.CsrfToken, prelogin.CsrfToken, id, Lifetime, ct);
+            Assert.NotNull(rotated);
+            session = rotated;
+            other = await store.CreateAnonymousAsync(Lifetime, ct);
+            keyDigest = Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes(session.SessionKey))).ToLowerInvariant();
+            await seed.AuthSessions.Where(x => x.SessionKeyHash == keyDigest)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.CsrfTokenHash, legacyDigest), ct);
+        }
+
+        await using var left = Open(connection);
+        await using var right = Open(connection);
+        var results = await Task.WhenAll(
+            new OpaqueSessionStore(left, clock).RefreshCsrfAsync(session.SessionKey, ct),
+            new OpaqueSessionStore(right, clock).RefreshCsrfAsync(session.SessionKey, ct));
+        Assert.True(results.All(x => x == session.CsrfToken), "Both repairs must return the same valid CSRF token.");
+
+        await using var verify = Open(connection);
+        var verifier = new OpaqueSessionStore(verify, clock);
+        Assert.Equal(session.State, await verifier.ResolveAsync(session.SessionKey, ct));
+        Assert.True(await verifier.ValidateCsrfAsync(session.SessionKey, results[0], results[1], ct));
+        Assert.False(await verifier.ValidateCsrfAsync(session.SessionKey, legacyToken, legacyToken, ct));
+        Assert.False(await verifier.ValidateCsrfAsync(other.SessionKey, results[0], results[1], ct));
+        Assert.True(await verifier.RefreshCsrfAsync(session.SessionKey, ct) == session.CsrfToken);
+        var saved = await verify.AuthSessions.AsNoTracking().SingleAsync(x => x.SessionKeyHash == keyDigest, ct);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes(session.CsrfToken))).ToLowerInvariant(),
+            saved.CsrfTokenHash);
+        Assert.True(await verifier.RevokeAsync(session.SessionKey, results[0], results[1], ct));
+        Assert.Null(await verifier.RefreshCsrfAsync(session.SessionKey, ct));
+        clock.Now = clock.Now.Add(Lifetime);
+        Assert.Null(await verifier.RefreshCsrfAsync(other.SessionKey, ct));
+    }
+
+    [Fact]
     public async Task DisabledAccountAndUnknownOrMissingGrantsDeny()
     {
         var ct = TestContext.Current.CancellationToken;
