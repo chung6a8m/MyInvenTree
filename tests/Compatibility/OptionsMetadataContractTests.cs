@@ -259,15 +259,15 @@ public sealed class OptionsMetadataContractTests
         {
             ["plugin"] = "inventreelabelmachine", ["template"] = 1, ["items"] = new JsonArray(42)
         };
-        foreach (var (suffix, expected) in new[] {
+        foreach (var (suffix, labelExpected) in new[] {
             ("1", labelOracle["comparison"]!["expected"]!),
             ("2", labelOracle["expected"]!) })
         {
             labelForm["machine"] = "00000000-0000-4000-8000-00000000000" + suffix;
             using var labelResponse = await Options(editor, ct, labelForm, labelRoute);
-            Assert.Equal((HttpStatusCode)expected["status"]!.GetValue<int>(), labelResponse.StatusCode);
+            Assert.Equal((HttpStatusCode)labelExpected["status"]!.GetValue<int>(), labelResponse.StatusCode);
             var actual = await Body(labelResponse, ct);
-            Assert.True(JsonNode.DeepEquals(expected["body"]!["actions"], actual["actions"]));
+            Assert.True(JsonNode.DeepEquals(labelExpected["body"]!["actions"], actual["actions"]));
             Assert.Equal("Label Print", actual["name"]!.GetValue<string>());
             Assert.Equal("OPTIONS", Assert.Single(labelResponse.Content.Headers.Allow));
         }
