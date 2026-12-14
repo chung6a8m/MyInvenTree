@@ -3,7 +3,7 @@
 - **Ngày lập:** 2026-12-14
 - **Phương án:** React giữ nguyên giai đoạn đầu, ASP.NET Core 10 modular monolith.
 - **Baseline:** [InvenTree 1.7.6](../UPSTREAM.md).
-- **Tình trạng (Task 4):** P0 Tasks 1–3 đã merge; owner đã duyệt bốn quyết định Task 4 ngày 2026-12-14. **P0 exit PASS (7/7)** trên PR #4, chờ review/CI/merge; P1–P7 chưa bắt đầu. Xem [MVP scope và gate](mvp-scope.md).
+- **Tình trạng (Task 4):** P0 Tasks 1–3 đã merge; owner đã duyệt bốn quyết định Task 4 ngày 2026-12-14. **P0 exit PASS (7/7)** tại Task 4; [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) là gate tích hợp trước P1; P1–P7 chưa bắt đầu tại snapshot này. Xem [MVP scope và gate](mvp-scope.md).
 - **Nguyên tắc:** hoàn thành luồng nghiệp vụ có test, không dựa trên % model/endpoint đã viết.
 
 Bảng P1–P3 dùng sizing cập nhật Task 4: engineering days (ED) cho một engineer, chưa gồm 25% dự phòng; không phải lịch cam kết. P0 và P4–P7 giữ tham chiếu ban đầu theo giả định hai backend .NET, một full-stack, QA và chuyên gia nghiệp vụ bán thời gian; không cộng trực tiếp hai hệ đơn vị. Owner đã duyệt planning basis một engineer và re-estimate P1–P3; actual capacity/QA/UAT vẫn cần xác nhận khi lập kế hoạch thực thi, re-estimate mỗi gate.
@@ -40,7 +40,7 @@ Bảng P1–P3 dùng sizing cập nhật Task 4: engineering days (ED) cho một
 - Database migrations độc lập; shared transaction strategy và audit/outbox skeleton nếu cần cho luồng đầu tiên.
 - Logging/health checks/secrets, Docker Compose dev và tài liệu local run.
 
-**Gate P1:** setup clean, app khởi động ổn định và luồng React đã chọn thực sự dùng API .NET; không chỉ UI mock hoặc controller CRUD.
+**Gate P1:** setup clean, app khởi động ổn định và luồng React đã chọn thực sự dùng API .NET; không chỉ UI mock hoặc controller CRUD. Toàn bộ mandatory acceptance tại [MVP scope §2/§4](mvp-scope.md) phải PASS (11 fixtures hiện có + capture bổ sung, production security/contract tests, PostgreSQL migration/restore, real browser E2E và build profiles); P0 evidence không thay thế P1 tests.
 
 ## P2–P3 — Pilot quản lý kho
 

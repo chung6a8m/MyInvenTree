@@ -4,7 +4,7 @@
 - **Snapshot:** 2026-12-14
 - **Tình trạng:** đã audit một phần source và lập danh mục P0; 11/11 endpoint cases đã live capture và review. Mọi workflow trong phạm vi vẫn ở `Not assessed`; riêng plugin/Django admin được đánh dấu `Out of scope`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
 
-**Task 4 scope approved:** [MVP scope](../mvp-scope.md) quy định MUST/SHOULD/OUT-OF-SCOPE theo workflow ID; [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) xác nhận scope/client/plugin, greenfield và sizing. P0 exit PASS (7/7) trên PR #4, P1 chưa bắt đầu; chờ review/CI/merge. Scope priority không phải parity status. Giữ nguyên tất cả các trạng thái dưới đây.
+**Task 4 scope approved:** [MVP scope](../mvp-scope.md) quy định MUST/SHOULD/OUT-OF-SCOPE theo workflow ID; [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) xác nhận scope/client/plugin, greenfield và sizing. P0 exit PASS (7/7) tại Task 4; chỉ bắt đầu P1 từ main sau khi [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) qua review/CI và merge. Scope priority không phải parity status. Giữ nguyên tất cả các trạng thái dưới đây.
 
 ## Workflow parity
 
@@ -21,7 +21,7 @@
 | WF-09 | BOM/build allocation/consumption/output | P5 | Tracked vs untracked, component-output trace tests | Not assessed |
 | WF-10 | Sales order → partial shipment/returns | P6 | Stock/fulfillment/status transitions | Not assessed |
 | WF-11 | Attachment, barcode, report/label thiết yếu | P2/P3/P7 | Media auth, output, scan and print tests | Not assessed |
-| WF-12 | Migration, backup/restore, cutover | P0/P7 | Rehearsal logs + reconciliation | Not assessed |
+| WF-12 | Migration, backup/restore, cutover | P0/P3/P7 | D-01 greenfield source decision; pilot restore test; schema/backup/restore and release rehearsal; import/reconciliation only if existing-source approved | Not assessed |
 | WF-13 | Python plugins/Django admin đầy đủ | Future | Scope review/extension plan | Out of scope |
 
 ## Endpoint contract inventory
@@ -36,7 +36,7 @@ P0 phải ghi **đường dẫn thực tế** từ API/router/frontend baseline,
 | `auth-session-01` | GET `/api/auth/v1/auth/session` | Session | Authenticated | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-session-01.json) | — | 200 after successful HTTP login; password method; [Run 49245352637](https://github.com/chung6a8m/MyInvenTree/actions/runs/49245352637) | Captured |
 | `auth-roles-01` | GET `/api/user/me/roles/` | Roles | Authenticated seeded superuser | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-roles-01.json) | — | 200; 12 roles and 116 permission-model keys; [Run 49244682946](https://github.com/chung6a8m/MyInvenTree/actions/runs/49244682946) | Captured |
 | `auth-logout-01` | DELETE `/api/auth/v1/auth/session` | Logout | Active session | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-logout-01.json) | — | 401; anonymous after logout; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
-| `auth-expired-01` | GET `/api/auth/v1/auth/session` | Expired/revoked session | Expired session | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-expired-01.json) | — | 401; prior session revoked; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
+| `auth-expired-01` | GET `/api/auth/v1/auth/session` | Revoked session replay (TTL expiry chưa capture) | Prior session revoked | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-expired-01.json) | — | 401; prior session revoked; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
 | `part-form-options-01` | OPTIONS `/api/part/` | Create Part form | Part add role | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-options-01.json) | — | 200; POST/PUT/GET metadata; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
 | `part-form-edit-options-01` | OPTIONS `/api/part/1/` | Edit Part | Existing synthetic Part | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-edit-options-01.json) | — | 200; PUT/GET metadata; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
 | `part-form-dependent-01` | OPTIONS `/api/label/print/` | Representative server-dependent metadata in Part label form, not Part create/edit | Two upstream test machines; changed selection; no actual print | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-dependent-01.json) | — | Both 200; label default 12 → 24; [Run 49245135824](https://github.com/chung6a8m/MyInvenTree/actions/runs/49245135824); no P1 label scope expansion | Captured |
