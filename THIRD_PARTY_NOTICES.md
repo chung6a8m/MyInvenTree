@@ -1,0 +1,23 @@
+# Third-party notices và provenance
+
+MyInvenTree là dự án port dựa trên hành vi, tài liệu và (khi được lựa chọn) mã nguồn của [InvenTree](https://github.com/inventree/InvenTree). Upstream phát hành theo **MIT License**; bản gốc [LICENSE](https://github.com/inventree/InvenTree/blob/1.7.6/LICENSE) ghi bản quyền `Copyright (c) 2017 - InvenTree Developers`.
+
+## Hiện trạng
+
+Tại ngày 14/12/2026, repository ban đầu chỉ có tài liệu lập kế hoạch, **chưa import backend/frontend hay thư viện upstream**. Bảng sau là danh sách dự kiến quản lý, không phải một SBOM hoặc tuyên bố đã tích hợp:
+
+| Nguồn | Phiên bản/baseline | Loại sử dụng dự kiến | Việc cần làm khi import |
+| --- | --- | --- | --- |
+| `inventree/InvenTree` | `1.7.6` @ `0a803ef22a736a479439a73d4776ed26abb59924` | Tham chiếu hành vi, API và có thể copy frontend | Giữ notice/LICENSE trong phần sao chép; nêu rõ thay đổi |
+| React frontend và dependencies từ upstream | Theo baseline | Giữ frontend khi thay backend | Kiểm tra license từng dependency, lockfile và notices |
+| .NET / EF Core / PostgreSQL và libraries khác | Chưa chọn phiên bản package cụ thể | Backend mới | Rà soát license, bản phát hành và quy định phân phối trước khi đưa vào |
+
+## Quy định khi thêm mã nguồn hoặc asset bên thứ ba
+
+- Xác định chính xác nguồn, commit/tag, đường dẫn, license và thay đổi so với upstream trong PR.
+- Không loại bỏ header bản quyền của file gốc; lưu bản license/notice bắt buộc theo đúng điều kiện từng thành phần.
+- Đối với hình ảnh, font, icon, plugin, template báo cáo, bản dịch và nội dung dữ liệu, **không mặc định** tất cả đều cùng license với backend.
+- Cập nhật tài liệu này khi nhập code hoặc tài sản; chạy kiểm tra dependency/license trong quy trình release.
+- Nếu chỉ dùng ý tưởng hoặc hợp đồng API mà không copy code, mô tả nguồn đối chiếu nhưng không tuyên bố sở hữu code upstream.
+
+Tài liệu này không thay thế việc kiểm tra điều khoản license riêng của từng dependency.
