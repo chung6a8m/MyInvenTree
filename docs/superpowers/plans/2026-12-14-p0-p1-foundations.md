@@ -1,0 +1,213 @@
+# MyInvenTree P0–P1 Foundations Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Xác nhận được baseline InvenTree 1.7.6, thu thập hợp đồng React/API và triển khai nền tảng ASP.NET Core 10 có thể chạy/test một hành trình bootstrap + authentication + dynamic form.
+
+**Architecture:** Giữ React baseline, chạy API .NET 10 modular monolith, dùng compatibility adapter và PostgreSQL/EF Core 10 riêng. P0 là discovery và spike; P1 chỉ dựng nền và form flow nhỏ, không tự nhận đã port Catalog hay Inventory.
+
+**Tech Stack:** ASP.NET Core 10, C#/.NET SDK 10, EF Core 10, PostgreSQL, xUnit, ASP.NET Core integration test host, React baseline, Node/Playwright, Docker; các package/queue bổ trợ phải được đánh giá trước khi thêm.
+
+**Spec:** [2026-12-14-port-strategy-design.md](../specs/2026-12-14-port-strategy-design.md)
+
+## Global Constraints
+
+- Upstream cố định `1.7.6` / `0a803ef22a736a479439a73d4776ed26abb59924`; không dựa trên `master` trôi.
+- Backend dùng ASP.NET Core **10**, EF Core **10**, PostgreSQL; React giữ theo baseline ở giai đoạn đầu.
+- Không tự đoán API path/response/`OPTIONS`/auth: lấy từ capture P0 rồi mới implement.
+- Không đưa plugin Python, Django admin, migration production hay tất cả module nghiệp vụ vào P1.
+- API adapter không lấn vào domain; server-side permission mặc định deny.
+- Dữ liệu/test DB riêng, không ghi dữ liệu production/secret vào repo; không dual-write Django/.NET.
+- Mỗi task phải tạo kết quả kiểm chứng được, commit nhỏ, test-first khi có hành vi.
+- Chỉ đổi `Not assessed` → `Captured`/`Verified` trong [parity matrix](../../compatibility/matrix.md) khi có bằng chứng.
+
+## Review Focus
+
+Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
+1. **Unknown auth/session settings**: client phải nhận lỗi đúng khi không đăng nhập/expired (Task 7).
+2. **Form metadata phụ thuộc giá trị trường**: OPTIONS theo form state phải trả đủ fields/choices (Task 8).
+3. **Untrusted data / secret trong fixture**: validator phải từ chối token/credential và upstream SHA sai (Task 2).
+4. **Schema migrations chạy lại**: clean PostgreSQL phải migrate lặp an toàn (Task 6).
+5. **Frontend lệch bootstrap contract**: test browser không chỉ kiểm tra HTTP 200, phải render/login/load form (Task 9).
+
+---
+
+## Task 1 — P0: Baseline nguồn có thể tái tạo
+
+**Files:**
+- Create: `scripts/verify-upstream.sh`
+- Modify: `UPSTREAM.md` (nếu có phát hiện chênh lệch)
+- Test: shell command tích hợp trong script.
+
+**Interfaces:**
+- Consumes: `UPSTREAM_DIR` (mặc định `.upstream/inventree`).
+- Produces: kiểm tra `git rev-parse HEAD` đúng pinned SHA; exit 0 khi đúng, non-zero khi sai hoặc không có source. Không check-in clone upstream.
+
+- [ ] **Step 1: Viết test/validator** kiểm tra thiếu checkout và checkout SHA khác phải thất bại; dùng shell `test` và `git -C ... rev-parse HEAD`.
+- [ ] **Step 2: Xác nhận red case**: chạy `bash scripts/verify-upstream.sh` khi chưa có checkout, kỳ vọng non-zero với thông báo thiếu baseline.
+- [ ] **Step 3: Lấy baseline** trong thư mục ngoài Git tracking: `git clone https://github.com/inventree/InvenTree.git .upstream/inventree`, `git -C .upstream/inventree checkout 1.7.6`.
+- [ ] **Step 4: Xác nhận green case**: `bash scripts/verify-upstream.sh` exit 0; SHA output chính xác; negative test dùng checkout khác (trong temp clone) phải fail.
+- [ ] **Step 5: Commit** script, .gitignore entry `.upstream/` (nếu cần) và cập nhật tài liệu; không commit bản sao upstream.
+
+## Task 2 — P0: Thu thập và kiểm soát contract fixtures
+
+**Files:**
+- Create: `tests/Compatibility/Fixtures/README.md`
+- Create: `scripts/verify-contract-fixtures.mjs`
+- Create: `tests/Compatibility/Fixtures/boot-auth/<case-id>.json` và `tests/Compatibility/Fixtures/part-form/<case-id>.json` theo capture thật.
+- Modify: `docs/compatibility/matrix.md`
+
+**Interfaces:**
+- Consumes: live upstream 1.7.6 isolated instance và schema trong [contracts.md](../../compatibility/contracts.md).
+- Produces: fixture JSON gồm `case_id`, `upstream`, `role`, `request`, `expected`, `preconditions`, `source` và `domain_assertions`; validator CLI exit 0 nếu tất cả hợp lệ, non-zero nếu SHA sai, chưa đủ required fields hoặc có credential.
+- Không cố định exact API URL trước khi audit frontend/backend.
+
+- [ ] **Step 1: Tạo fixture giả lỗi** sai SHA và có chuỗi `Authorization: Token ...`; thêm test cho validator phát hiện lỗi.
+- [ ] **Step 2: Chạy** `node scripts/verify-contract-fixtures.mjs`, kỳ vọng FAIL ở fixture sai.
+- [ ] **Step 3: Viết validator tối thiểu**, loại bỏ test fixture giả khỏi bộ fixture hợp lệ, ghi P0 case-ID matrix và capture các request thật từ hệ upstream (auth/bootstrap, Part `OPTIONS`, dependent fields, error permission).
+- [ ] **Step 4: Chạy lại**, kỳ vọng PASS; rà soát fixtures không chứa user data, token hay secret; review từng case và cập nhật `Captured`.
+- [ ] **Step 5: Commit** validator, fixture đã scrub và matrix.
+
+## Task 3 — P0: Spike tương thích React, auth và OPTIONS
+
+**Files:**
+- Create: `docs/compatibility/p0-spike-findings.md`
+- Update: `docs/architecture/adr/0002-compatibility-boundary-and-database.md` hoặc ADR mới nếu quyết định khác.
+- Temporary/uncommitted: `spikes/frontend-compat/` nếu cần prototype throwaway.
+
+**Interfaces:**
+- Consumes: captured fixtures Task 2, React baseline và thử nghiệm API .NET nhỏ không dùng dữ liệu thật.
+- Produces: bảng `works / fails / unknown` cho bootstrap, login, GET/OPTIONS form, dependent fields, logout/expired session; quyết định auth/CSRF và metadata strategy.
+
+- [ ] **Step 1: Ghi các acceptance smoke cases**: anonymous load, auth flow, form opening, OPTIONS with changed parent value, expired credentials.
+- [ ] **Step 2: Thử với prototype nhỏ** (có thể mock DB; không nhận là sản phẩm), ghi các case thất bại và nguyên nhân.
+- [ ] **Step 3: Sửa prototype vừa đủ** chứng minh feasibility hoặc xác định blocker; lặp lại các smoke cases.
+- [ ] **Step 4: Ghi quyết định**: protocol auth, required bootstrap fields, method-specific OPTIONS, CORS/CSRF, unsupported frontend features và chi phí.
+- [ ] **Step 5: Commit** chỉ spike findings + ADR/compatibility matrix; không mặc định giữ prototype.
+
+## Task 4 — P0: Exit gate và phạm vi chính thức
+
+**Files:**
+- Create: `docs/mvp-scope.md`
+- Update: `docs/roadmap.md`, `docs/risks.md`, `docs/compatibility/matrix.md`
+
+**Interfaces:**
+- Consumes: Tasks 1–3, audit client/plugin, data/source inventory và resource estimate.
+- Produces: signed-off list MUST/SHOULD/OUT-OF-SCOPE, mandatory contract fixtures, migration source determination, auth decision, revised P1/P2/P3 estimates.
+
+- [ ] **Step 1: Đưa scope/unknowns lên review** với workflow IDs và acceptance metrics cụ thể.
+- [ ] **Step 2: Kiểm tra gate**: không thiếu quyết định auth/metadata bắt buộc; nếu thiếu, ghi blocker và không coi P0 complete.
+- [ ] **Step 3: Cập nhật tài liệu** với phạm vi, excluded plugins/clients và quyết định nguồn dữ liệu.
+- [ ] **Step 4: Commit** scope và roadmap; chỉ bắt đầu P1 khi gate được thông qua.
+
+## Task 5 — P1: Solution, host và test harness
+
+**Files:**
+- Create: `MyInvenTree.slnx`
+- Create: `src/MyInvenTree.Api/MyInvenTree.Api.csproj`, `src/MyInvenTree.Api/Program.cs`
+- Create: `src/MyInvenTree.Core/MyInvenTree.Core.csproj`
+- Create: `src/MyInvenTree.Infrastructure/MyInvenTree.Infrastructure.csproj`
+- Create: `tests/Unit/MyInvenTree.UnitTests.csproj`, `tests/Integration/MyInvenTree.IntegrationTests.csproj`, `tests/Compatibility/MyInvenTree.CompatibilityTests.csproj`
+- Test: `tests/Integration/HealthEndpointTests.cs`
+
+**Interfaces:**
+- Produces: `GET /health/live` trả 200 trong test host; `Program` entrypoint cho WebApplicationFactory; dependency direction API → Core, Infrastructure → Core.
+
+- [ ] **Step 1: Viết failing HTTP test** `HealthEndpoint_ReturnsOk` dùng WebApplicationFactory, check 200 cho `/health/live`.
+- [ ] **Step 2: Chạy** `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter HealthEndpoint_ReturnsOk`, kỳ vọng test FAIL/endpoint chưa có.
+- [ ] **Step 3: Tạo solution/projects/host**, register health endpoint và testing entrypoint. Chưa tạo Catalog/Stock CRUD chỉ để có cấu trúc.
+- [ ] **Step 4: Chạy** `dotnet build MyInvenTree.slnx` và `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter HealthEndpoint_ReturnsOk`, kỳ vọng PASS.
+- [ ] **Step 5: Commit** scaffold và test.
+
+## Task 6 — P1: PostgreSQL + EF migration và durability skeleton
+
+**Files:**
+- Create: `src/MyInvenTree.Infrastructure/Persistence/MyInvenTreeDbContext.cs`
+- Create: `src/MyInvenTree.Infrastructure/Persistence/OutboxMessage.cs`
+- Create: `src/MyInvenTree.Infrastructure/Persistence/Migrations/<generated-files>`
+- Create: `tests/Integration/DatabaseMigrationTests.cs`
+- Create: `compose.yaml` (development PostgreSQL, không chứa production secrets)
+
+**Interfaces:**
+- Produces: `MyInvenTreeDbContext` EF Core 10 với unique `OutboxMessage.Id`, state/payload/timestamps và migration EF; kết nối DB cung cấp qua config/secret env. Không quyết định vendor của job queue ở task này.
+- Consumes: solution Task 5.
+
+- [ ] **Step 1: Viết failing integration test** `FreshDatabase_MigratesTwiceWithoutError` trên PostgreSQL container; thêm test `DuplicateOutboxId_IsRejected`.
+- [ ] **Step 2: Chạy** `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter "FullyQualifiedName~DatabaseMigrationTests"`, kỳ vọng FAIL.
+- [ ] **Step 3: Implement** DbContext, migration, constraints, DB connection registration; không dùng EF InMemory để thay PostgreSQL test.
+- [ ] **Step 4: Chạy lại**, kỳ vọng PASS; `docker compose config` hợp lệ, credentials không hardcode cho production.
+- [ ] **Step 5: Commit** DB layer và tests.
+
+## Task 7 — P1: Current actor, authentication adapter và authorization
+
+**Files:**
+- Create: `src/MyInvenTree.Core/Security/ICurrentActor.cs`
+- Create: `src/MyInvenTree.Core/Security/IPermissionEvaluator.cs`
+- Create: `src/MyInvenTree.Api/Security/CurrentActor.cs`
+- Create: `src/MyInvenTree.Api/Security/AuthenticationSetup.cs`
+- Test: `tests/Integration/AuthContractTests.cs`, `tests/Unit/PermissionEvaluatorTests.cs`
+
+**Interfaces:**
+- `ICurrentActor`: `string? SubjectId { get; }`, `bool IsAuthenticated { get; }`.
+- `IPermissionEvaluator`: `ValueTask<bool> IsGrantedAsync(string resource, string action, string? resourceId, CancellationToken ct)`.
+- Consumes: **protocol được xác nhận trong Task 3**; không tự chọn JWT thay cookie/token nếu frontend không phù hợp.
+- Produces: backend identity và deny-by-default permission policy cho protected API.
+
+- [ ] **Step 1: Test trước**: anonymous access bị từ chối, missing permission bị từ chối, expired/malformed auth thất bại như captured contract; đúng user có quyền được chấp thuận.
+- [ ] **Step 2: Chạy** `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter "FullyQualifiedName~AuthContractTests"`, kỳ vọng FAIL trước khi có auth adapter.
+- [ ] **Step 3: Implement** adapter/auth handler, current actor và permission policy, không đưa permissions vào riêng frontend.
+- [ ] **Step 4: Chạy integration + unit tests**, kỳ vọng PASS; xác nhận CSRF/session behavior khi protocol yêu cầu.
+- [ ] **Step 5: Commit** security và tests.
+
+## Task 8 — P1: Bootstrap, OPTIONS metadata và HTTP compatibility
+
+**Files:**
+- Create: `src/MyInvenTree.Core/Contracts/IOptionsMetadataProvider.cs`
+- Create: `src/MyInvenTree.Api/Compatibility/BootstrapEndpoints.cs`
+- Create: `src/MyInvenTree.Api/Compatibility/OptionsEndpoints.cs`
+- Create: `tests/Compatibility/BootstrapContractTests.cs`
+- Create: `tests/Compatibility/OptionsMetadataContractTests.cs`
+- Modify: `docs/compatibility/matrix.md`
+
+**Interfaces:**
+- `IOptionsMetadataProvider.GetOptionsAsync(string endpointKey, string httpMethod, JsonObject? formValues, CancellationToken ct) : Task<JsonObject>` (namespace `System.Text.Json.Nodes`).
+- Route/method/DTO mapping dựa trên **fixture Task 2**, không đoán endpoint;
+- Consumes: Task 7 auth/permissions. Output: method-specific field metadata, dependent fields and bootstrap settings cho những case trong phạm vi P1; không expose private settings.
+
+- [ ] **Step 1: Viết failing HTTP contract tests** dùng request fixtures cho bootstrap, `OPTIONS` POST/PATCH and dependent-field payload, cả authenticated/forbidden cases.
+- [ ] **Step 2: Chạy** `dotnet test tests/Compatibility/MyInvenTree.CompatibilityTests.csproj`, kỳ vọng FAIL.
+- [ ] **Step 3: Implement** small compatibility adapter + typed metadata provider; tránh hardcode thông tin nhận dạng trong test-only controllers production.
+- [ ] **Step 4: Chạy lại tests**, kỳ vọng PASS; so expected JSON/status/error với upstream, rà soát không có invalid “Verified”.
+- [ ] **Step 5: Commit** adapter/tests/matrix.
+
+## Task 9 — P1: React integration, reproducible dev env và CI
+
+**Files:**
+- Create: `src/MyInvenTree.Web/` (source frontend từ upstream baseline, giữ notices/lockfiles)
+- Create: `src/MyInvenTree.Web/e2e/Bootstrap.spec.ts` (đường dẫn chỉnh theo layout frontend sau khi import)
+- Create: `.github/workflows/ci.yml`
+- Create: `docs/development.md`
+- Modify: `THIRD_PARTY_NOTICES.md`, `README.md`, `compose.yaml`
+
+**Interfaces:**
+- Consumes: Task 8 API và captured bootstrap/auth/form contract.
+- Produces: hướng dẫn setup một lệnh/thao tác rõ ràng, CI build .NET + unit/integration/contract tests, E2E bootstrap/form thuộc scope, frontend served với backend mới.
+
+- [ ] **Step 1: Viết failing browser test** app load/login, form opened với metadata server, anonymous protected action refused, expired session handled; xác nhận case fail khi backend chưa kết nối.
+- [ ] **Step 2: Import source frontend tại pinned commit**, không cập nhật dependencies hoặc redesign UI trong cùng PR; giữ MIT/notice theo yêu cầu.
+- [ ] **Step 3: Đấu API base, bootstrap/auth/metadata adapter**, thêm dev configuration, chỉ sửa frontend khi có bằng chứng thật sự cần.
+- [ ] **Step 4: Chạy** `dotnet build MyInvenTree.slnx`, `dotnet test MyInvenTree.slnx`, Playwright theo command upstream frontend và `docker compose config`; expected PASS với mọi test trong P1 scope.
+- [ ] **Step 5: Thêm CI** lặp lại build/tests và hướng dẫn local setup; cập nhật parity matrix. Nếu một test chưa tự động hóa, ghi lý do và release blocker/exception.
+- [ ] **Step 6: Commit** React + license provenance + E2E + CI + docs.
+
+## P0–P1 completion checklist
+
+- [ ] Upstream SHA và nguồn fixture có thể verify lại.
+- [ ] Scope và danh sách must-have clients/plugins/data được sign off.
+- [ ] Auth/CSRF/bootstrap/`OPTIONS` compatibility decision có evidence.
+- [ ] Clean .NET 10 build, PostgreSQL migrations + restore smoke, CI chạy.
+- [ ] React baseline có E2E login/bootstrap/form với .NET backend.
+- [ ] Không có claim Catalog/Inventory hoàn tất trước P2/P3.
+- [ ] Risk register, parity matrix và next-phase estimate cập nhật.
+
+Sau P1, lập plan/PR cụ thể cho **P2 Catalog vertical slice** và **P3 Inventory**. Không triển khai P2–P7 chỉ vì file roadmap đã được commit.
