@@ -43,11 +43,13 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - Consumes: `UPSTREAM_DIR` (mặc định `.upstream/inventree`).
 - Produces: kiểm tra `git rev-parse HEAD` đúng pinned SHA; exit 0 khi đúng, non-zero khi sai hoặc không có source. Không check-in clone upstream.
 
-- [ ] **Step 1: Viết test/validator** kiểm tra thiếu checkout và checkout SHA khác phải thất bại; dùng shell `test` và `git -C ... rev-parse HEAD`.
-- [ ] **Step 2: Xác nhận red case**: chạy `bash scripts/verify-upstream.sh` khi chưa có checkout, kỳ vọng non-zero với thông báo thiếu baseline.
-- [ ] **Step 3: Lấy baseline** trong thư mục ngoài Git tracking: `git clone https://github.com/inventree/InvenTree.git .upstream/inventree`, `git -C .upstream/inventree checkout 1.7.6`.
-- [ ] **Step 4: Xác nhận green case**: `bash scripts/verify-upstream.sh` exit 0; SHA output chính xác; negative test dùng checkout khác (trong temp clone) phải fail.
-- [ ] **Step 5: Commit** script, .gitignore entry `.upstream/` (nếu cần) và cập nhật tài liệu; không commit bản sao upstream.
+- [x] **Step 1: Viết test/validator** kiểm tra thiếu checkout và checkout SHA khác phải thất bại; dùng shell `test` và `git -C ... rev-parse HEAD`.
+- [x] **Step 2: Xác nhận red case**: chạy `bash scripts/verify-upstream.sh` khi chưa có checkout, kỳ vọng non-zero với thông báo thiếu baseline.
+- [x] **Step 3: Lấy baseline** trong thư mục ngoài Git tracking: `git clone https://github.com/inventree/InvenTree.git .upstream/inventree`, `git -C .upstream/inventree checkout 1.7.6`.
+- [x] **Step 4: Xác nhận green case**: `bash scripts/verify-upstream.sh` exit 0; SHA output chính xác; negative test dùng checkout khác (trong temp clone) phải fail.
+- [x] **Step 5: Commit** script, .gitignore entry `.upstream/` (nếu cần) và cập nhật tài liệu; không commit bản sao upstream.
+
+**Bằng chứng hoàn thành (14/12/2026):** [PR #1](https://github.com/chung6a8m/MyInvenTree/pull/1), [GitHub Actions — kiểm thử từ checkout thật](https://github.com/chung6a8m/MyInvenTree/actions/runs/49235479735). Bốn negative cases và authentic checkout `1.7.6` @ `0a803ef22a736a479439a73d4776ed26abb59924` đã PASS; chưa chạy ứng dụng upstream hoặc capture contract (thuộc Task 2–3).
 
 ## Task 2 — P0: Thu thập và kiểm soát contract fixtures
 
