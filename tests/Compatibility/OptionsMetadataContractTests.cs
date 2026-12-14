@@ -23,9 +23,9 @@ public sealed class OptionsMetadataContractTests
         => JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures",
             "part-form", name + ".json"), ct))!["expected"]!;
 
-    private static async Task<HttpResponseMessage> Options(HttpClient client, CancellationToken ct, object? payload = null)
+    private static async Task<HttpResponseMessage> Options(HttpClient client, CancellationToken ct, object? payload = null, string route = Route)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Options, Route);
+        using var request = new HttpRequestMessage(HttpMethod.Options, route);
         if (payload is not null) request.Content = JsonContent.Create(payload);
         return await client.SendAsync(request, ct);
     }
@@ -67,6 +67,10 @@ public sealed class OptionsMetadataContractTests
             var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
             await db.Database.MigrateAsync(ct);
             var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AuthUser>>();
+            db.CatalogParts.Add(new CatalogPart { Id = 42, Name = "Persisted edit example",
+                Description = "Read from PostgreSQL", InternalPartNumber = "ABC-42", Revision = "B",
+                MinimumStock = 1.234567m, CreationDate = new DateOnly(2026, 12, 14) });
+            await db.SaveChangesAsync(ct);
             foreach (var (username, grants) in new[] {
                 ("editor", new[] { "view", "add", "change" }),
                 ("reader", new[] { "view" }),
@@ -79,6 +83,11 @@ public sealed class OptionsMetadataContractTests
                 await db.SaveChangesAsync(ct);
                 db.AuthPermissionGrants.AddRange(grants.Select(a => new AuthPermissionGrant
                     { AccountId = user.Id, Resource = "part", Action = a }));
+                if (username == "editor")
+                    foreach (var resourceId in new[] { "42", "43" })
+                        db.AuthPermissionGrants.AddRange(new[] { "view", "change", "delete" }
+                            .Select(a => new AuthPermissionGrant { AccountId = user.Id, Resource = "part",
+                                Action = a, ResourceId = resourceId }));
                 await db.SaveChangesAsync(ct);
             }
         }
@@ -107,7 +116,8 @@ public sealed class OptionsMetadataContractTests
                 .ThenBy(x => x.Resource).ThenBy(x => x.Action).ThenBy(x => x.ResourceId)
                 .Select(x => new { x.AccountId, x.Resource, x.Action, x.ResourceId }).ToListAsync(ct);
             // Hash the projection in memory; never put session digests into assertion output.
-            var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { sessions, grants });
+            var parts = await db.CatalogParts.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct);
+            var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { sessions, grants, parts });
             return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
         }
 
@@ -122,7 +132,10 @@ public sealed class OptionsMetadataContractTests
             Assert.True(JsonNode.DeepEquals(expected[key], body[key]));
         var fields = new[] { "pk", "name", "description", "IPN", "revision", "units", "keywords", "link",
             "active", "assembly", "component", "purchaseable", "salable", "testable", "trackable",
-            "virtual", "consumable", "is_template", "locked", "default_expiry", "minimum_stock", "maximum_stock" };
+            "virtual", "consumable", "is_template", "locked", "default_expiry", "minimum_stock", "maximum_stock",
+            "category", "default_location", "revision_of", "variant_of", "responsible", "starred", "full_name",
+            "creation_date", "tags", "default_location_detail", "copy_category_parameters", "duplicate",
+            "initial_stock", "initial_supplier" };
         Assert.Equal(new[] { "GET", "POST", "PUT" }, body["actions"]!.AsObject().Select(x => x.Key).Order());
         foreach (var method in new[] { "GET", "POST", "PUT" })
         {
@@ -158,6 +171,44 @@ public sealed class OptionsMetadataContractTests
         Assert.True(JsonNode.DeepEquals(body, await Body(unknown, ct)));
         using var invalid = await Options(editor, ct, new[] { "not an object" });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using var detail = await editor.GetAsync("/api/part/42/", ct);
+        Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
+        var read = await Body(detail, ct);
+        Assert.Equal(42L, read["pk"]!.GetValue<long>());
+        Assert.Equal("Persisted edit example", read["name"]!.GetValue<string>());
+        Assert.Equal("Read from PostgreSQL", read["description"]!.GetValue<string>());
+        Assert.Equal("ABC-42", read["IPN"]!.GetValue<string>());
+        Assert.Equal("ABC-42 | Persisted edit example | B", read["full_name"]!.GetValue<string>());
+        Assert.Equal(1.234567m, read["minimum_stock"]!.GetValue<decimal>());
+        Assert.False(read.AsObject().ContainsKey("in_stock"));
+        using var headRequest = new HttpRequestMessage(HttpMethod.Head, "/api/part/42/");
+        using var head = await editor.SendAsync(headRequest, ct);
+        Assert.Equal(HttpStatusCode.OK, head.StatusCode);
+        Assert.Empty(await head.Content.ReadAsByteArrayAsync(ct));
+        using var noSlash = await editor.GetAsync("/api/part/42", ct);
+        Assert.Equal(HttpStatusCode.NotFound, noSlash.StatusCode);
+        using var detailOptions = await Options(editor, ct, new { pk = 43, actor = "restricted" }, "/api/part/42/");
+        Assert.Equal(HttpStatusCode.OK, detailOptions.StatusCode);
+        var metadata = await Body(detailOptions, ct);
+        var detailFixture = (await Fixture("part-form-edit-options-01", ct))["body"]!;
+        Assert.Equal(detailFixture["name"]!.GetValue<string>(), metadata["name"]!.GetValue<string>());
+        Assert.Equal(new[] { "DELETE", "GET", "PUT" }, metadata["actions"]!.AsObject().Select(x => x.Key).Order());
+        Assert.Equal(42L, metadata["actions"]!["PUT"]!["variant_of"]!["instance_filters"]!["exclude_tree"]!.GetValue<long>());
+        Assert.True(JsonNode.DeepEquals(detailFixture["actions"]!["PUT"]!["name"], metadata["actions"]!["PUT"]!["name"]));
+        Assert.Null(metadata["actions"]!["PUT"]!["initial_stock"]);
+        using var context = await Options(editor, ct, route: "/api/part/42/?context=true");
+        Assert.Empty((await Body(context, ct))["context"]!.AsObject());
+        using var missing = await editor.GetAsync("/api/part/43/", ct);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        using var missingOptions = await Options(editor, ct, route: "/api/part/43/");
+        Assert.Equal(HttpStatusCode.OK, missingOptions.StatusCode);
+        Assert.Null((await Body(missingOptions, ct))["actions"]!["PUT"]);
+        using var deniedRead = await reader.GetAsync("/api/part/42/", ct);
+        Assert.Equal(HttpStatusCode.Forbidden, deniedRead.StatusCode);
+        using var deniedDetail = await Options(reader, ct, new { pk = 42 }, "/api/part/42/");
+        Assert.Equal(HttpStatusCode.Forbidden, deniedDetail.StatusCode);
+        using var anonDetail = await anon.GetAsync("/api/part/42/", ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonDetail.StatusCode);
         Assert.Equal(before, await Snapshot());
     }
 }

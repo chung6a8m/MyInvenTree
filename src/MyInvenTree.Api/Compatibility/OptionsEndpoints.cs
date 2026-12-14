@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using MyInvenTree.Api.Security;
 using MyInvenTree.Core.Contracts;
+using MyInvenTree.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace MyInvenTree.Api.Compatibility;
 
@@ -13,13 +15,61 @@ internal static class OptionsEndpoints
     {
         app.MapMethods("/api/part/", new[] { "OPTIONS" }, CollectionAsync)
             .RequirePermission("part", "view");
+        app.MapMethods("/api/part/{id:long:min(1)}/", new[] { "OPTIONS" }, DetailOptionsAsync)
+            .RequirePermission("part", "view", "id");
+        app.MapMethods("/api/part/{id:long:min(1)}/", new[] { "GET", "HEAD" }, DetailAsync)
+            .RequirePermission("part", "view", "id");
     }
 
-    private static async Task<IResult> CollectionAsync(HttpContext context,
-        IOptionsMetadataProvider provider, CancellationToken ct)
+    private static Task<IResult> CollectionAsync(HttpContext context, IOptionsMetadataProvider provider,
+        CancellationToken ct) => OptionsAsync(context, provider, null, ct);
+
+    private static Task<IResult> DetailOptionsAsync(long id, HttpContext context, IOptionsMetadataProvider provider,
+        CancellationToken ct) => OptionsAsync(context, provider, id, ct);
+
+    private static async Task<IResult> DetailAsync(long id, HttpContext context, MyInvenTreeDbContext db,
+        CancellationToken ct)
     {
         AuthTransport.NoStore(context);
+        context.Response.Headers.Vary = "Accept, origin, Accept-Language, Cookie";
         if (!AuthTransport.IsAllowed(context)) return Results.StatusCode(403);
+        if (!context.Request.Path.Value!.EndsWith('/'))
+            return Results.Json(new { detail = "Not found." }, statusCode: 404);
+        var part = await db.CatalogParts.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct);
+        if (part is null) return Results.Json(new { detail = "Not found." }, statusCode: 404);
+        context.Response.Headers.Allow = "GET, HEAD, OPTIONS";
+        if (HttpMethods.IsHead(context.Request.Method))
+        {
+            context.Response.ContentType = "application/json";
+            return Results.Ok();
+        }
+        // Only persisted scalar edit values and the baseline default name format.
+        // Related entities and aggregates are absent in P1; never fabricate stock.
+        return Results.Json(new
+        {
+            pk = part.Id, name = part.Name, description = part.Description,
+            IPN = part.InternalPartNumber, revision = part.Revision, units = part.Units,
+            keywords = part.Keywords, link = part.Link, active = part.Active, assembly = part.Assembly,
+            component = part.Component, purchaseable = part.Purchaseable, salable = part.Salable,
+            testable = part.Testable, trackable = part.Trackable, @virtual = part.Virtual,
+            consumable = part.Consumable, is_template = part.IsTemplate, locked = part.Locked,
+            default_expiry = part.DefaultExpiry, minimum_stock = part.MinimumStock,
+            maximum_stock = part.MaximumStock, creation_date = part.CreationDate,
+            full_name = string.Join(" | ", new[] { part.InternalPartNumber, part.Name, part.Revision }
+                .Where(value => !string.IsNullOrEmpty(value))),
+            category = (long?)null, default_location = (long?)null, responsible = (long?)null,
+            revision_of = (long?)null, variant_of = (long?)null
+        }, new JsonSerializerOptions());
+    }
+
+    private static async Task<IResult> OptionsAsync(HttpContext context,
+        IOptionsMetadataProvider provider, long? id, CancellationToken ct)
+    {
+        AuthTransport.NoStore(context);
+        context.Response.Headers.Vary = "Accept, origin, Accept-Language, Cookie";
+        if (!AuthTransport.IsAllowed(context)) return Results.StatusCode(403);
+        if (!context.Request.Path.Value!.EndsWith('/'))
+            return Results.Json(new { detail = "Not found." }, statusCode: 404);
         if (context.Request.ContentLength is > MaxBodyBytes) return Results.StatusCode(413);
         // Bound chunked bodies as well as Content-Length. Read only; no persistence mutation.
         var bytes = new byte[MaxBodyBytes + 1];
@@ -52,30 +102,42 @@ internal static class OptionsEndpoints
         }
 
         var actions = new JsonObject();
-        foreach (var (action, method) in new[] {
-            (OptionsAction.Get, "GET"), (OptionsAction.Post, "POST"), (OptionsAction.Put, "PUT") })
+        var endpoint = id.HasValue ? OptionsEndpoint.PartDetail : OptionsEndpoint.PartCollection;
+        var methods = id.HasValue
+            ? new[] { (OptionsAction.Get, "GET"), (OptionsAction.Put, "PUT"), (OptionsAction.Delete, "DELETE") }
+            : new[] { (OptionsAction.Get, "GET"), (OptionsAction.Post, "POST"), (OptionsAction.Put, "PUT") };
+        foreach (var (action, method) in methods)
         {
             try
             {
                 actions[method] = await provider.GetOptionsAsync(
-                    new OptionsMetadataContext(OptionsEndpoint.PartCollection, action, null, values), ct);
+                    new OptionsMetadataContext(endpoint, action, id, values), ct);
             }
             catch (UnauthorizedAccessException)
             {
                 // No descriptor for a denied action. Never infer permission from form data.
             }
+            catch (KeyNotFoundException) when (id.HasValue && action == OptionsAction.Put)
+            {
+                // Pinned metadata omits PUT on missing detail instances.
+            }
         }
         if (actions.Count == 0)
             return Results.Json(new { detail = "You do not have permission to perform this action." }, statusCode: 403);
         // No pretend GET/write routes or HTML/form parsers. Only OPTIONS is implemented.
-        context.Response.Headers.Allow = "OPTIONS";
-        return Results.Json(new
+        context.Response.Headers.Allow = id.HasValue ? "GET, HEAD, OPTIONS" : "OPTIONS";
+        var body = new JsonObject
         {
-            name = "Part List",
-            description = "API endpoint for accessing a list of Part objects, or creating a new Part instance.",
-            renders = new[] { "application/json" },
-            parses = new[] { "application/json" },
-            actions, model = "part"
-        });
+            ["name"] = id.HasValue ? "Part Detail" : "Part List",
+            ["description"] = id.HasValue ? "API endpoint for detail view of a single Part object."
+                : "API endpoint for accessing a list of Part objects, or creating a new Part instance.",
+            ["renders"] = new JsonArray("application/json"),
+            ["parses"] = new JsonArray("application/json"),
+            ["actions"] = actions,
+            ["model"] = "part"
+        };
+        if (context.Request.Query["context"] == "true")
+            body["context"] = new JsonObject();
+        return Results.Json(body);
     }
 }

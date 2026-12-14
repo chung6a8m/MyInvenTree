@@ -30,7 +30,7 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                     salable = table.Column<bool>(type: "boolean", nullable: false),
                     testable = table.Column<bool>(type: "boolean", nullable: false),
                     trackable = table.Column<bool>(type: "boolean", nullable: false),
-                    virtual = table.Column<bool>(type: "boolean", nullable: false),
+                    @virtual = table.Column<bool>(type: "boolean", nullable: false),
                     consumable = table.Column<bool>(type: "boolean", nullable: false),
                     is_template = table.Column<bool>(type: "boolean", nullable: false),
                     locked = table.Column<bool>(type: "boolean", nullable: false),
