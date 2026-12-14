@@ -14,7 +14,7 @@
 
 - Upstream cố định `1.7.6` / `0a803ef22a736a479439a73d4776ed26abb59924`; không dựa trên `master` trôi.
 - Backend dùng ASP.NET Core **10**, EF Core **10**, PostgreSQL; React giữ theo baseline ở giai đoạn đầu.
-- Không tự đoán API path/response/`OPTIONS`/auth: lấy từ capture P0 rồi mới implement.
+- Không tự đoán API path/response/`OPTIONS`/auth: lấy từ capture P0 và capture bổ sung từ pinned upstream trước khi implement endpoint tương ứng. [MVP scope §2/§4](../../mvp-scope.md) và [ADR-0004](../../architecture/adr/0004-p0-react-cookie-and-options-spike.md) là acceptance bắt buộc cho P1, không chỉ là thông tin tham khảo.
 - Không đưa plugin Python, Django admin, migration production hay tất cả module nghiệp vụ vào P1.
 - API adapter không lấn vào domain; server-side permission mặc định deny.
 - Dữ liệu/test DB riêng, không ghi dữ liệu production/secret vào repo; không dual-write Django/.NET.
@@ -96,7 +96,7 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 
 **First spike CI / fix:** [Run 49266587822](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587822) Release/linux-x64 restore/build/publish PASS, strict 11/11, 5/11 smoke PASS; React actual login/logout PASS, OPTIONS 204 and form tests FAIL. [Baseline PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587791). Step 2 observed failure; Vite 7.3.7 CORS before proxy is the source-supported hypothesis. Disable only spike Vite CORS middleware (same-origin), add direct/proxied regression; Step 3 was confirmed by the final CI below. See findings. No fixture changes or workflow parity upgrade.
 
-**Final Task 3 evidence:** [Run 49290434451](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434451) PASS (code `6e9182a8d5af0bd5a60ff48b73c2e1871cd8465d`; Release/Linux x64 build/publish 0 warnings/errors; strict 11/11 fixtures; 13/13 smoke, failures 0), [Run 49290434436](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434436) PASS. Direct/proxy OPTIONS 401/200/403 and JSON identical, actual React login/form/dependent/logout green. Steps 3–5 completed in this PR (implementation, ADR and documentation); review/merge pending. Remaining P1 gaps: real bootstrap/config/profile/settings response capture, cookie attrs/TLS, TTL expiry, production Identity/permissions/metadata and full selected browser journeys; no full Part CRUD/label printing. Debug build selectable, not executed. [Findings and tentative Task 7–9 effort inputs](../../compatibility/p0-spike-findings.md); Task 4 still open for scope/sign-off/estimate, P1 not started. No fixture changes, no parity promotion.
+**Final Task 3 evidence:** [Run 49290434451](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434451) PASS (code `6e9182a8d5af0bd5a60ff48b73c2e1871cd8465d`; Release/Linux x64 build/publish 0 warnings/errors; strict 11/11 fixtures; 13/13 smoke, failures 0), [Run 49290434436](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434436) PASS. Direct/proxy OPTIONS 401/200/403 and JSON identical, actual React login/form/dependent/logout green. Steps 3–5 completed in PR #3 (implementation, ADR and documentation); review/merge completed (PR #3 merged into main on 2026-12-14). Remaining P1 gaps: real bootstrap/config/profile/settings response capture, cookie attrs/TLS, TTL expiry, production Identity/permissions/metadata and full selected browser journeys; no full Part CRUD/label printing. Debug build selectable, not executed. [Findings and tentative Task 7–9 effort inputs](../../compatibility/p0-spike-findings.md); At Task 3 completion, Task 4 was still open; see the Task 4 deliverable below for its subsequent sign-off. No fixture changes, no parity promotion.
 
 ## Task 4 — P0: Exit gate và phạm vi chính thức
 
@@ -108,10 +108,12 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - Consumes: Tasks 1–3, audit client/plugin, data/source inventory và resource estimate.
 - Produces: signed-off list MUST/SHOULD/OUT-OF-SCOPE, mandatory contract fixtures, migration source determination, auth decision, revised P1/P2/P3 estimates.
 
-- [ ] **Step 1: Đưa scope/unknowns lên review** với workflow IDs và acceptance metrics cụ thể.
-- [ ] **Step 2: Kiểm tra gate**: không thiếu quyết định auth/metadata bắt buộc; nếu thiếu, ghi blocker và không coi P0 complete.
-- [ ] **Step 3: Cập nhật tài liệu** với phạm vi, excluded plugins/clients và quyết định nguồn dữ liệu.
-- [ ] **Step 4: Commit** scope và roadmap; chỉ bắt đầu P1 khi gate được thông qua.
+- [x] **Step 1: Đưa scope/unknowns lên review** với workflow IDs và acceptance metrics cụ thể.
+- [x] **Step 2: Kiểm tra gate**: không thiếu quyết định auth/metadata bắt buộc; nếu thiếu, ghi blocker và không coi P0 complete.
+- [x] **Step 3: Cập nhật tài liệu** với phạm vi, excluded plugins/clients và quyết định nguồn dữ liệu (D-01 greenfield; owner đã xác nhận).
+- [x] **Step 4: Commit** scope và roadmap; chỉ bắt đầu P1 khi gate được thông qua.
+
+**Task 4 deliverable:** [MVP scope và P0 exit gate](../../mvp-scope.md), [roadmap](../../roadmap.md), [risk register](../../risks.md), [matrix](../../compatibility/matrix.md). Source-level client/plugin/data audit giới hạn và re-estimate P1 14–24 ED, P2 15–25 ED, P3 25–40 ED (chưa contingency). G01–G03 PASS theo CI/evidence Tasks 1–3. Ngày 2026-12-14, [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) xác nhận cả bốn quyết định: scope, browser-only/client/plugin exclusions, D-01 greenfield, provisional one-engineer estimate. G04–G07 PASS sau recheck; **P0 exit PASS (7/7) trên PR #4**. Baseline CI của commit đề xuất [push PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49295432417) và [PR PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49295530645). Task 4 hoàn thành deliverables/sign-off trên nhánh [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4); chỉ bắt đầu Task 5–9 từ main sau khi PR này qua review/CI và merge. Không đổi fixture/parity, không waive production auth/metadata/security/DB/browser acceptance. QA/UAT/capacity thực tế còn là planning risks.
 
 ## Task 5 — P1: Solution, host và test harness
 
@@ -148,7 +150,7 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - [ ] **Step 1: Viết failing integration test** `FreshDatabase_MigratesTwiceWithoutError` trên PostgreSQL container; thêm test `DuplicateOutboxId_IsRejected`.
 - [ ] **Step 2: Chạy** `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter "FullyQualifiedName~DatabaseMigrationTests"`, kỳ vọng FAIL.
 - [ ] **Step 3: Implement** DbContext, migration, constraints, DB connection registration; không dùng EF InMemory để thay PostgreSQL test.
-- [ ] **Step 4: Chạy lại**, kỳ vọng PASS; `docker compose config` hợp lệ, credentials không hardcode cho production.
+- [ ] **Step 4: Chạy lại**, kỳ vọng PASS; `docker compose config` hợp lệ, credentials không hardcode cho production. Smoke backup/restore dữ liệu synthetic vào PostgreSQL sạch, xác nhận schema và dữ liệu/constraints sau restore; không import dữ liệu production.
 - [ ] **Step 5: Commit** DB layer và tests.
 
 ## Task 7 — P1: Current actor, authentication adapter và authorization
@@ -163,13 +165,13 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 **Interfaces:**
 - `ICurrentActor`: `string? SubjectId { get; }`, `bool IsAuthenticated { get; }`.
 - `IPermissionEvaluator`: `ValueTask<bool> IsGrantedAsync(string resource, string action, string? resourceId, CancellationToken ct)`.
-- Consumes: **protocol được xác nhận trong Task 3**; không tự chọn JWT thay cookie/token nếu frontend không phù hợp.
+- Consumes: ADR-0004 và [MVP scope §4](../../mvp-scope.md#4-quyết-định-authmetadata-và-contract-gate); browser same-origin password-session, không tự chọn JWT. Capture auth/config/session/roles và cookie/negative cases từ pinned upstream trước implementation, scrub secret/cookie values, giữ attributes. Phối hợp Task 8–9 capture startup requests còn thiếu.
 - Produces: backend identity và deny-by-default permission policy cho protected API.
 
-- [ ] **Step 1: Test trước**: anonymous access bị từ chối, missing permission bị từ chối, expired/malformed auth thất bại như captured contract; đúng user có quyền được chấp thuận.
+- [ ] **Step 1: Capture bổ sung và test trước**: 7 auth fixtures hiện có + required auth/config/session/roles và negative captures tại scope §4. Test invalid password, anonymous/revoked/TTL-expired/malformed session (TTL riêng với revoked replay), missing permission, missing/invalid/cross-session CSRF và invalid origin, HTTPS cookie attributes, rotation sau login, logout/replay và session durability trên PostgreSQL; đúng actor có quyền được chấp thuận. Không ghi credential/cookie value vào fixture.
 - [ ] **Step 2: Chạy** `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter "FullyQualifiedName~AuthContractTests"`, kỳ vọng FAIL trước khi có auth adapter.
-- [ ] **Step 3: Implement** adapter/auth handler, current actor và permission policy, không đưa permissions vào riêng frontend.
-- [ ] **Step 4: Chạy integration + unit tests**, kỳ vọng PASS; xác nhận CSRF/session behavior khi protocol yêu cầu.
+- [ ] **Step 3: Implement** adapter/auth handler, current actor và server-side permission policy deny-by-default, opaque session store bền vững, rotation/revoke/expiry và antiforgery gắn session/identity cho unsafe methods theo ADR-0004; không copy dictionary/double-submit sơ khai từ spike.
+- [ ] **Step 4: Chạy integration + unit + auth contract tests**, tất cả required cases PASS; kiểm chứng CSRF/session/HTTPS/permission trên implementation thật, không đánh dấu PASS từ spike hoặc test skip.
 - [ ] **Step 5: Commit** security và tests.
 
 ## Task 8 — P1: Bootstrap, OPTIONS metadata và HTTP compatibility
@@ -183,13 +185,13 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - Modify: `docs/compatibility/matrix.md`
 
 **Interfaces:**
-- `IOptionsMetadataProvider.GetOptionsAsync(string endpointKey, string httpMethod, JsonObject? formValues, CancellationToken ct) : Task<JsonObject>` (namespace `System.Text.Json.Nodes`).
-- Route/method/DTO mapping dựa trên **fixture Task 2**, không đoán endpoint;
+- `IOptionsMetadataProvider.GetOptionsAsync(...) : Task<JsonObject>` (namespace `System.Text.Json.Nodes`); context phải bao gồm endpoint, action method, actor (current actor hoặc explicit argument), object/resource ID khi applicable, và form values. Actor/resource context lấy từ request đã xác thực, không tin client body; kiểm tra permission trước trả metadata, unknown context/action fail closed. Chốt signature cụ thể ở Task 8 theo ADR-0004.
+- Route/method/DTO mapping dựa trên **fixture Task 2 và capture bổ sung scope §4**, không đoán endpoint;
 - Consumes: Task 7 auth/permissions. Output: method-specific field metadata, dependent fields and bootstrap settings cho những case trong phạm vi P1; không expose private settings.
 
-- [ ] **Step 1: Viết failing HTTP contract tests** dùng request fixtures cho bootstrap, `OPTIONS` POST/PATCH and dependent-field payload, cả authenticated/forbidden cases.
+- [ ] **Step 1: Capture trước và viết failing HTTP contract tests** cho bootstrap/config/settings/status/icons/startup routes còn thiếu, Part detail GET dùng cho edit, 4 form fixtures hiện có và negative metadata contexts/methods. HTTP OPTIONS trả `actions.POST`/`actions.PUT`/`actions.GET` theo captured behavior; PATCH maps to PUT trong frontend. Test body-dependent metadata, actor/object permissions (401/403 theo contract), unknown fields/actions và no side effects.
 - [ ] **Step 2: Chạy** `dotnet test tests/Compatibility/MyInvenTree.CompatibilityTests.csproj`, kỳ vọng FAIL.
-- [ ] **Step 3: Implement** small compatibility adapter + typed metadata provider; tránh hardcode thông tin nhận dạng trong test-only controllers production.
+- [ ] **Step 3: Implement** small compatibility adapter + typed metadata provider và selected Part detail read để mở form edit; không Part save/label print/full CRUD. Không replay fixture/stub làm production provider, không expose private settings hay giả mạo capability.
 - [ ] **Step 4: Chạy lại tests**, kỳ vọng PASS; so expected JSON/status/error với upstream, rà soát không có invalid “Verified”.
 - [ ] **Step 5: Commit** adapter/tests/matrix.
 
@@ -206,21 +208,22 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - Consumes: Task 8 API và captured bootstrap/auth/form contract.
 - Produces: hướng dẫn setup một lệnh/thao tác rõ ràng, CI build .NET + unit/integration/contract tests, E2E bootstrap/form thuộc scope, frontend served với backend mới.
 
-- [ ] **Step 1: Viết failing browser test** app load/login, form opened với metadata server, anonymous protected action refused, expired session handled; xác nhận case fail khi backend chưa kết nối.
+- [ ] **Step 1: Viết failing browser test** trên actual pinned React app: load/login/bootstrap → create/edit form với metadata và edit value thực → dependent OPTIONS → logout/revoked replay; anonymous/forbidden/expired/invalid CSRF negative paths. Không mock network/API; capture các startup routes chưa biết trước endpoint implementation và xác nhận case fail khi backend chưa kết nối.
 - [ ] **Step 2: Import source frontend tại pinned commit**, không cập nhật dependencies hoặc redesign UI trong cùng PR; giữ MIT/notice theo yêu cầu.
 - [ ] **Step 3: Đấu API base, bootstrap/auth/metadata adapter**, thêm dev configuration, chỉ sửa frontend khi có bằng chứng thật sự cần.
-- [ ] **Step 4: Chạy** `dotnet build MyInvenTree.slnx`, `dotnet test MyInvenTree.slnx`, Playwright theo command upstream frontend và `docker compose config`; expected PASS với mọi test trong P1 scope.
-- [ ] **Step 5: Thêm CI** lặp lại build/tests và hướng dẫn local setup; cập nhật parity matrix. Nếu một test chưa tự động hóa, ghi lý do và release blocker/exception.
+- [ ] **Step 4: Chạy** clean .NET 10 build/test solution, Playwright theo command upstream frontend và `docker compose config`; dùng PowerShell, selectable Debug/Release, Linux x64 theo yêu cầu build đã ghi ở Task 3. Release tối thiểu trong CI, có Debug verification trước P1 gate. 11 fixtures hiện có + toàn bộ capture bổ sung required, real PostgreSQL và negative/security/browser tests PASS; không tính fixture validation/spike hoặc skip là .NET parity.
+- [ ] **Step 5: Thêm CI** lặp lại build/tests và hướng dẫn local setup; cập nhật parity matrix, required denominator/test locations và evidence. Mandatory tests chưa PASS là P1 blocker, không tự waive; nếu phát hiện protocol incompatible, reopen ADR/gate hoặc review explicit divergence.
 - [ ] **Step 6: Commit** React + license provenance + E2E + CI + docs.
 
 ## P0–P1 completion checklist
 
-- [ ] Upstream SHA và nguồn fixture có thể verify lại.
-- [ ] Scope và danh sách must-have clients/plugins/data được sign off.
-- [ ] Auth/CSRF/bootstrap/`OPTIONS` compatibility decision có evidence.
+- [x] Upstream SHA và nguồn fixture có thể verify lại (P0 CI evidence).
+- [x] Scope và danh sách must-have clients/plugins/data được sign off (2026-12-14; [record](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609)).
+- [x] Auth/CSRF/bootstrap/`OPTIONS` compatibility decision có evidence (P0 protocol direction, không phải production acceptance).
 - [ ] Clean .NET 10 build, PostgreSQL migrations + restore smoke, CI chạy.
-- [ ] React baseline có E2E login/bootstrap/form với .NET backend.
+- [ ] React baseline có E2E login/bootstrap/form/dependent/logout với .NET backend thật, không mock network.
+- [ ] Mandatory P1 acceptance tại MVP scope §2/§4: 11 captured fixtures + required follow-up captures/contract tests, secure cookie/TLS/rotation/TTL/revocation/durability/CSRF/permission, metadata context/no mutation, Release CI và Debug verification đều PASS; không tính skips hoặc spike vào production acceptance.
 - [ ] Không có claim Catalog/Inventory hoàn tất trước P2/P3.
-- [ ] Risk register, parity matrix và next-phase estimate cập nhật.
+- [x] Risk register, parity matrix và next-phase estimate cập nhật (Task 4 sizing provisional đã được owner duyệt; actual capacity/QA/UAT cần lập kế hoạch).
 
 Sau P1, lập plan/PR cụ thể cho **P2 Catalog vertical slice** và **P3 Inventory**. Không triển khai P2–P7 chỉ vì file roadmap đã được commit.

@@ -3,34 +3,34 @@
 - **Ngày lập:** 2026-12-14
 - **Phương án:** React giữ nguyên giai đoạn đầu, ASP.NET Core 10 modular monolith.
 - **Baseline:** [InvenTree 1.7.6](../UPSTREAM.md).
-- **Tình trạng:** toàn bộ giai đoạn dưới đây đang **Planned**, chưa có code/đạt nghiệm thu.
+- **Tình trạng (Task 4):** P0 Tasks 1–3 đã merge; owner đã duyệt bốn quyết định Task 4 ngày 2026-12-14. **P0 exit PASS (7/7)** tại Task 4; [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) là gate tích hợp trước P1; P1–P7 chưa bắt đầu tại snapshot này. Xem [MVP scope và gate](mvp-scope.md).
 - **Nguyên tắc:** hoàn thành luồng nghiệp vụ có test, không dựa trên % model/endpoint đã viết.
 
-Các thời lượng chỉ là **ước lượng sơ bộ** theo giả định hai backend .NET, một full-stack, QA và chuyên gia nghiệp vụ bán thời gian. Cần re-estimate sau P0 và mỗi gate.
+Bảng P1–P3 dùng sizing cập nhật Task 4: engineering days (ED) cho một engineer, chưa gồm 25% dự phòng; không phải lịch cam kết. P0 và P4–P7 giữ tham chiếu ban đầu theo giả định hai backend .NET, một full-stack, QA và chuyên gia nghiệp vụ bán thời gian; không cộng trực tiếp hai hệ đơn vị. Owner đã duyệt planning basis một engineer và re-estimate P1–P3; actual capacity/QA/UAT vẫn cần xác nhận khi lập kế hoạch thực thi, re-estimate mỗi gate.
 
 | Phase | Mục tiêu | Kết quả kiểm tra được | Thời lượng tham chiếu |
 | --- | --- | --- | --- |
 | **P0** Baseline + discovery | Pin upstream, inventory API/use cases, chụp contract, spike React/backend | Scope MVP và parity matrix được rà soát; spike nạp app/auth/form; xác định dữ liệu và integration bắt buộc | **1–2 tuần** |
-| **P1** Platform foundation | API, auth, settings, EF/PostgreSQL, CI, React bootstrap, permission, vận hành dev | Build/test/deploy lặp lại, login và form mẫu hoạt động trên backend .NET | **2–3 tuần** |
-| **P2** Catalog/Companies | Part/category/parameter, company/supplier/manufacturer, attachment | Create/update/search Part và đối tác qua UI, metadata + quyền + migrations + tests | **2–3 tuần** |
-| **P3** Inventory | Location/stock item, nhận/điều chỉnh/chuyển, split/merge theo scope, serial/batch, lịch sử, barcode | Test atomicity/concurrency/traceability/permissions + stock reconciliation; pilot giới hạn | **4–6 tuần** |
+| **P1** Platform foundation | API, auth, settings, EF/PostgreSQL, CI, React bootstrap, permission, vận hành dev | Build/test/deploy lặp lại, login và form mẫu hoạt động trên backend .NET | **14–24 ED** |
+| **P2** Catalog/Companies | Part/category/parameter, company/supplier/manufacturer, attachment | Create/update/search Part và đối tác qua UI, metadata + quyền + migrations + tests | **15–25 ED** |
+| **P3** Inventory | Location/stock item, nhận/điều chỉnh/chuyển, split/merge theo scope, serial/batch, lịch sử, barcode | Test atomicity/concurrency/traceability/permissions + stock reconciliation; pilot giới hạn | **25–40 ED** |
 | **P4** Purchasing | Purchase order, nhận một phần/nhiều lần, liên kết stock | Receipt tạo một lần, remaining đúng, retry an toàn, audit đầy đủ | **2–4 tuần** |
 | **P5** Manufacturing | BOM, build, allocate, consume, outputs, traceability | Tracked/untracked component → output đúng, build partial, không double consume | **4–6 tuần** |
 | **P6** Sales | Sales order, allocation, shipment, returns theo scope | Giao từng phần và return đúng tồn/trạng thái, không oversubscription | **2–3 tuần** |
 | **P7** Production readiness | Security, tải, reports/labels thiết yếu, migration rehearsal, backup/restore, cutover | UAT, restore và rollback/forward-fix runbook, reconciliation, smoke tests | **3–5 tuần** |
 
-**Tổng tham chiếu tuần tự:** 20–32 tuần; cộng khoảng 25% dự phòng thành 25–40 tuần (**xấp xỉ 6–10 tháng**) cho bản nghiệp vụ cốt lõi *giới hạn phạm vi*. Không phải ước lượng cho parity 100% tất cả InvenTree. Pilot P3 có thể định hướng 3–4 tháng nếu P0 chứng minh phạm vi hợp lý.
+**Re-estimate P1–P3:** 54–89 ED cơ sở, 69–112 ED sau dự phòng 25% (làm tròn từng phase), tương đương 13.8–22.4 tuần với một người làm 5 ED/tuần, chưa có QA/UAT độc lập hay production import. P1 18–30, P2 19–32, P3 32–50 ED sau dự phòng. Chi tiết work packages/assumptions trong [MVP scope §6](mvp-scope.md#6-re-estimate-p1p3). Ước lượng lịch 6–10 tháng và pilot 3–4 tháng trước P0 là tham chiếu theo team giả định cũ, không phải lịch hiện hành; chưa có tổng calendar estimate P0–P7 mới. P4–P7 re-size sau discovery, không suy ra bằng cách chia tuyến tính số người.
 
 ## P0 — Việc phải làm đầu tiên
 
 1. Khóa release + commit và môi trường upstream; ghi fingerprint/schema/version.
-2. Kiểm kê các route/field/error/bootstrap mà frontend sử dụng; chụp fixtures của một hành trình login → Part form → save.
+2. Kiểm kê các route/field/error/bootstrap mà frontend sử dụng; 11 fixture P0 chứng minh login → Part form metadata, chưa capture Part save (P2).
 3. Liệt kê use case kho/mua/sản xuất/bán theo tác động và mức rủi ro; xác định test baseline.
 4. Kiểm tra nguồn dữ liệu cần migration (nếu có), số lượng và customizations/plugins.
-5. Làm spike kỹ thuật để chứng minh session/CSRF/token, `OPTIONS` metadata và API adapter.
+5. Spike kỹ thuật đã chứng minh same-origin cookie/session/CSRF và `OPTIONS` transport; token clients không thuộc scope mặc định.
 6. Chốt MVP scope, non-goals, measurable acceptance, confidence và ước lượng mới.
 
-**Gate P0:** không mở rộng P2+ nếu chưa có baseline tái lập, parity matrix khả dụng, quyết định auth/metadata và danh sách dữ liệu cần chuyển. Nếu spike thất bại, cập nhật ADR/ước lượng trước P1.
+**Gate P0: PASS (7/7) — 2026-12-14.** Baseline, 11 fixtures, spike 13/13 và ADR-0004 đã đạt ở mức P0; owner sign-off scope/client/plugin, D-01 greenfield và sizing đã ghi nhận. [G01–G07 và sign-off record](mvp-scope.md#7-p0-exit-gate--kết-quả-kiểm-tra), [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609). Chỉ bắt đầu P1/Task 5 từ main sau review/CI/merge PR #4. Production auth/metadata/capture gaps thuộc P1 acceptance, không được coi là Verified.
 
 ## P1 — Nền tảng tối thiểu
 
@@ -40,7 +40,7 @@ Các thời lượng chỉ là **ước lượng sơ bộ** theo giả định h
 - Database migrations độc lập; shared transaction strategy và audit/outbox skeleton nếu cần cho luồng đầu tiên.
 - Logging/health checks/secrets, Docker Compose dev và tài liệu local run.
 
-**Gate P1:** setup clean, app khởi động ổn định và luồng React đã chọn thực sự dùng API .NET; không chỉ UI mock hoặc controller CRUD.
+**Gate P1:** setup clean, app khởi động ổn định và luồng React đã chọn thực sự dùng API .NET; không chỉ UI mock hoặc controller CRUD. Toàn bộ mandatory acceptance tại [MVP scope §2/§4](mvp-scope.md) phải PASS (11 fixtures hiện có + capture bổ sung, production security/contract tests, PostgreSQL migration/restore, real browser E2E và build profiles); P0 evidence không thay thế P1 tests.
 
 ## P2–P3 — Pilot quản lý kho
 
@@ -60,7 +60,7 @@ Chi tiết ngoại lệ phải được capture và quản lý trong [parity mat
 
 ## P7 — Release gate
 
-- Migration dry-run và production-like rehearsal có reconciliation và báo cáo sai lệch.
+- Greenfield (D-01): schema migrations, backup/restore và production-readiness rehearsal bắt buộc. Nếu existing-source được đưa vào scope qua change request, thêm migration dry-run và production-like import rehearsal có reconciliation và báo cáo sai lệch.
 - Backup **và restore** được diễn tập; xử lý phát sinh sau cutover đã có quy trình.
 - Security/access checks, perf test trên workload đã đo, failure/retry/long-running jobs.
 - UAT theo từng vai trò; tài liệu vận hành, monitoring, incident response và cutover.

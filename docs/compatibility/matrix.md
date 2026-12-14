@@ -4,6 +4,8 @@
 - **Snapshot:** 2026-12-14
 - **Tình trạng:** đã audit một phần source và lập danh mục P0; 11/11 endpoint cases đã live capture và review. Mọi workflow trong phạm vi vẫn ở `Not assessed`; riêng plugin/Django admin được đánh dấu `Out of scope`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
 
+**Task 4 scope approved:** [MVP scope](../mvp-scope.md) quy định MUST/SHOULD/OUT-OF-SCOPE theo workflow ID; [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) xác nhận scope/client/plugin, greenfield và sizing. P0 exit PASS (7/7) tại Task 4; chỉ bắt đầu P1 từ main sau khi [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) qua review/CI và merge. Scope priority không phải parity status. Giữ nguyên tất cả các trạng thái dưới đây.
+
 ## Workflow parity
 
 | ID | Luồng/vùng chức năng | Phase | Chứng cứ cần thu thập | Trạng thái |
@@ -19,7 +21,7 @@
 | WF-09 | BOM/build allocation/consumption/output | P5 | Tracked vs untracked, component-output trace tests | Not assessed |
 | WF-10 | Sales order → partial shipment/returns | P6 | Stock/fulfillment/status transitions | Not assessed |
 | WF-11 | Attachment, barcode, report/label thiết yếu | P2/P3/P7 | Media auth, output, scan and print tests | Not assessed |
-| WF-12 | Migration, backup/restore, cutover | P0/P7 | Rehearsal logs + reconciliation | Not assessed |
+| WF-12 | Migration, backup/restore, cutover | P0/P3/P7 | D-01 greenfield source decision; pilot restore test; schema/backup/restore and release rehearsal; import/reconciliation only if existing-source approved | Not assessed |
 | WF-13 | Python plugins/Django admin đầy đủ | Future | Scope review/extension plan | Out of scope |
 
 ## Endpoint contract inventory
@@ -34,7 +36,7 @@ P0 phải ghi **đường dẫn thực tế** từ API/router/frontend baseline,
 | `auth-session-01` | GET `/api/auth/v1/auth/session` | Session | Authenticated | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-session-01.json) | — | 200 after successful HTTP login; password method; [Run 49245352637](https://github.com/chung6a8m/MyInvenTree/actions/runs/49245352637) | Captured |
 | `auth-roles-01` | GET `/api/user/me/roles/` | Roles | Authenticated seeded superuser | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-roles-01.json) | — | 200; 12 roles and 116 permission-model keys; [Run 49244682946](https://github.com/chung6a8m/MyInvenTree/actions/runs/49244682946) | Captured |
 | `auth-logout-01` | DELETE `/api/auth/v1/auth/session` | Logout | Active session | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-logout-01.json) | — | 401; anonymous after logout; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
-| `auth-expired-01` | GET `/api/auth/v1/auth/session` | Expired/revoked session | Expired session | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-expired-01.json) | — | 401; prior session revoked; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
+| `auth-expired-01` | GET `/api/auth/v1/auth/session` | Revoked session replay (TTL expiry chưa capture) | Prior session revoked | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-expired-01.json) | — | 401; prior session revoked; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
 | `part-form-options-01` | OPTIONS `/api/part/` | Create Part form | Part add role | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-options-01.json) | — | 200; POST/PUT/GET metadata; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
 | `part-form-edit-options-01` | OPTIONS `/api/part/1/` | Edit Part | Existing synthetic Part | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-edit-options-01.json) | — | 200; PUT/GET metadata; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
 | `part-form-dependent-01` | OPTIONS `/api/label/print/` | Representative server-dependent metadata in Part label form, not Part create/edit | Two upstream test machines; changed selection; no actual print | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-dependent-01.json) | — | Both 200; label default 12 → 24; [Run 49245135824](https://github.com/chung6a8m/MyInvenTree/actions/runs/49245135824); no P1 label scope expansion | Captured |
@@ -45,7 +47,14 @@ P0 phải ghi **đường dẫn thực tế** từ API/router/frontend baseline,
 
 ## P0 Task 3 — React feasibility spike
 
-[Acceptance, source audit, works/fails/unknown và CI runbook](p0-spike-findings.md). Prototype ASP.NET Core chỉ đọc fixture và dùng session tổng hợp, không có database/domain. Các test trình duyệt dùng React pinned và form component thực. [Run 49290434451](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434451) (code commit `6e9182a8d5af0bd5a60ff48b73c2e1871cd8465d`) PASS 13/13 smoke, 11/11 strict fixtures; [Run 49290434436](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434436) PASS. [Test harness](../../spikes/frontend-compat/p0-smoke.mjs) kiểm tra login/logout thật, cookie/CSRF/401/403, create/edit OPTIONS và dependent OPTIONS body; direct/proxy status + JSON tương đương. [ADR-0004 (Accepted — P0 protocol direction, pending PR review)](../architecture/adr/0004-p0-react-cookie-and-options-spike.md). Đây là evidence feasibility, không phải production parity: giữ WF-01/WF-02 `Not assessed` và 11 endpoint cases `Captured`; không thay fixture, không Verified. Auxiliary bootstrap routes là mock; full Part workflow, actual cookie attributes, TTL, TLS và production auth/metadata provider chưa kiểm chứng.
+[Acceptance, source audit, works/fails/unknown và CI runbook](p0-spike-findings.md). Prototype ASP.NET Core chỉ đọc fixture và dùng session tổng hợp, không có database/domain. Các test trình duyệt dùng React pinned và form component thực. [Run 49290434451](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434451) (code commit `6e9182a8d5af0bd5a60ff48b73c2e1871cd8465d`) PASS 13/13 smoke, 11/11 strict fixtures; [Run 49290434436](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434436) PASS. [Test harness](../../spikes/frontend-compat/p0-smoke.mjs) kiểm tra login/logout thật, cookie/CSRF/401/403, create/edit OPTIONS và dependent OPTIONS body; direct/proxy status + JSON tương đương. [ADR-0004 (Accepted — P0 protocol direction, PR #3 merged)](../architecture/adr/0004-p0-react-cookie-and-options-spike.md). Đây là evidence feasibility, không phải production parity: giữ WF-01/WF-02 `Not assessed` và 11 endpoint cases `Captured`; không thay fixture, không Verified. Auxiliary bootstrap routes là mock; full Part workflow, actual cookie attributes, TTL, TLS và production auth/metadata provider chưa kiểm chứng.
+
+## P0 Task 4 — Mandatory contract gate cho P1
+
+- Required current fixture set: 7 boot-auth + 4 part-form = 11 captured IDs trong bảng trên, không đổi nội dung/provenance. Strict gate hiện 11/11; .NET production tests chưa có, nên không tính 11/11 là parity PASS.
+- Required follow-up (chưa capture): cookie attributes/TTL/CSRF/error cases; auth config, auth check, combined user-me roles, settings/status/icons và unknown startup routes; Part detail GET và negative metadata contexts/methods. Capture từ pinned upstream/browser trước endpoint implementation; chưa gán case ID/path khi chưa audit/capture. Tất cả required fixtures (11 + bổ sung) và negative tests phải PASS cho P1 gate; auth-expired-01 chỉ chứng minh revoked replay, TTL cần riêng.
+- P1 WF-01/WF-02 chỉ password-session/bootstrap/open/read metadata form, dependent OPTIONS representative; không Part save, label printing hoặc full CRUD. P2 WF-03/WF-04 capture CRUD/search/filter/validation/permissions, P3 WF-05–07 capture stock rules (stock-transfer-01 còn Not assessed). Xem [scope acceptance](../mvp-scope.md#2-phạm-vi-đề-xuất-và-điều-kiện-nghiệm-thu) và [mandatory capture backlog](../mvp-scope.md#4-quyết-định-authmetadata-và-contract-gate).
+- Không promote Verified/Accepted divergence hoặc đánh dấu workflow đã port từ Task 4. Owner đã duyệt React browser-only và exclusions trước P1; client/plugin mới ngoài scope cần change request và review.
 
 ## Trạng thái chuẩn
 

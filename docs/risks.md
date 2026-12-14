@@ -1,6 +1,6 @@
 # Risk register — MyInvenTree
 
-**Khởi tạo:** 2026-12-14. Điểm dưới đây là đánh giá **định tính trước P0**, không phải kết quả audit thực tế. Cập nhật owner, likelihood và impact sau khi kiểm kê code/data.
+**Khởi tạo/cập nhật Task 4:** 2026-12-14. Mức ban đầu giữ để truy vết. Bảng cập nhật dưới đây dựa trên Tasks 1–3 và source audit giới hạn; chưa có khảo sát instance production hay staffing, không giả định rủi ro đã đóng.
 
 | ID | Rủi ro | Mức ban đầu | Cách giảm thiểu | Gate liên quan |
 | --- | --- | --- | --- | --- |
@@ -20,3 +20,21 @@
 - PR liên quan R-01/R-02/R-03/R-09 phải nêu test hoặc lý do chưa thể test, không được ngầm đánh dấu đóng.
 - Nếu phát hiện invariant upstream mâu thuẫn thiết kế, dừng đưa luồng đó vào release và ghi ADR/accepted divergence.
 - Theo dõi quyết định, người phụ trách và trạng thái từ P0 qua issue/milestone. Danh sách này **không giả định** đã tạo issue GitHub tương ứng.
+
+## Đánh giá lại sau Tasks 1–3 (Task 4)
+
+| ID | Residual risk / status | Evidence, mitigation và owner role đề xuất | Gate |
+| --- | --- | --- | --- |
+| R-01 | High / giảm một phần | 11/11 capture và 13/13 spike PASS; Vite OPTIONS 204 đã xử lý. Auxiliary stubs/real GET/config/settings/metadata provider chưa parity. API/frontend implementer capture trước code, E2E thật | P1 |
+| R-02 | Critical / open | Inventory owner thiết kế transaction và concurrency/retry tests, không có test .NET production | P3–P6 |
+| R-03 | High nếu existing source / P0 blocker resolved | Owner duyệt D-01 greenfield; không có production import hiện hữu. Schema migration/backup/restore vẫn bắt buộc; nếu source phát sinh, reopen G05 và thực hiện inventory/mapping/reconciliation | P1/P3/P7 |
+| R-04 | High / open | Manufacturing owner capture tracked-output rule và golden tests | P5 |
+| R-05 | High / P0 blocker resolved, scope risk open | Owner duyệt browser-only, plugin/client exclusions. Pinned mixins/builtin groups không đồng nghĩa runtime compatibility; change request nếu integration phát sinh | P1/P7 |
+| R-06 | High / open | P1 metadata prototype không phải full CRUD; delivery owner yêu cầu WF-03 vertical slice P2, scope theo gate | P1–P3 |
+| R-07 | Medium / monitored | Pinned SHA/CI PASS; không auto-upgrade; implementer repeat baseline checks | Mọi phase |
+| R-08 | High / open | Task 6 durable outbox skeleton với unique ID, retry/consumer evidence sau đó | P1/P3 |
+| R-09 | Critical / open | ADR-0004 + negative smoke support direction nhưng chưa actual cookie attrs/TLS/TTL/durable auth/identity-bound CSRF/media ACL. Security/API owner có mandatory P1 tests; không downgrade Critical | P1–P7 |
+| R-10 | High / P0 blocker resolved, planning risk open | Owner duyệt 54–89 ED cơ sở, 69–112 ED có contingency và một engineer planning basis; actual capacity, QA/UAT, calendar chưa cam kết. Re-estimate từng gate | P1–P7 |
+| R-11 | High / sign-off blocker resolved | [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609); G04–G07 PASS, P1 chỉ bắt đầu từ main sau khi [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) qua review/CI/merge. Review lại nếu scope/data/assumptions thay đổi | P0/P1 |
+
+Owner role ở bảng là vai trò đề xuất, chưa phân công người cụ thể. P0 decision blockers R-03/R-05/R-10/R-11 đã được giải quyết bằng sign-off; residual risks và mandatory tests không bị đóng/waive chỉ vì gate PASS. Xem [MVP scope/gate](mvp-scope.md) cho decision record. R-01 giảm vì feasibility có bằng chứng, không đóng. Không có thay đổi parity hoặc waiver bảo mật.
