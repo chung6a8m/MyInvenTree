@@ -79,6 +79,20 @@ dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter 'Full
 
 CI kiểm tra Debug/Release, khởi động Compose với volume dev sạch và chạy EF CLI database update, migration history/model snapshot, chạy migration hai lần, unique primary key, và pg_dump/pg_restore dữ liệu synthetic vào PostgreSQL instance sạch độc lập; kiểm tra payload, state, timestamp và unique constraint sau restore. Backup smoke không phải production recovery runbook. EF Core 10.0.16 / Npgsql EF provider 10.0.4 / PostgreSQL 17-bookworm; tag theo major có thể nhận patch updates. Bảng `outbox_messages` mới là durability schema: UUID do caller cung cấp, state, JSONB payload, UTC timestamps và index state/created_at_utc; chưa có dispatcher hoặc bảo đảm delivery/retry. `docker compose down` dừng container, giữ volume. Chỉ dùng `docker compose down -v` khi cố ý xóa toàn bộ dữ liệu dev synthetic.
 
+## Task 8 — chuẩn bị icon assets và kiểm thử compatibility
+
+Từ repository root, chuẩn bị danh mục Tabler Icons thực từ upstream đã khóa phiên bản trước khi build/test hoặc publish (không commit thư mục generated):
+
+```bash
+# Chỉ clone nếu chưa có pinned checkout
+git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
+bash scripts/verify-upstream.sh
+bash scripts/import-task8-icons.sh
+dotnet test tests/Compatibility/MyInvenTree.CompatibilityTests.csproj
+```
+
+Script từ chối checkout sai SHA hoặc có thay đổi, kiểm tra chính xác blob hashes, giữ nguyên license. Nếu đã có checkout đúng thì bỏ qua lệnh clone. `/api/icons/` trả 503 nếu thiếu tài sản; không trả catalogue giả. Kiểm thử metadata cần Docker để tạo PostgreSQL riêng. Task 8 chỉ đọc Part và dựng metadata; chưa thực hiện lưu Part, in label hoặc import React app. Xem [Task 8 implementation, evidence và proposed divergences](docs/compatibility/task8-capture.md).
+
 ## Giấy phép
 
 Xem [LICENSE](LICENSE) và [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Upstream InvenTree dùng giấy phép MIT. Khi sao chép phần đáng kể của upstream (ví dụ frontend), phải giữ thông báo copyright và permission đi kèm. Việc có tài liệu trong repository này **không có nghĩa** mã nguồn upstream đã được import.

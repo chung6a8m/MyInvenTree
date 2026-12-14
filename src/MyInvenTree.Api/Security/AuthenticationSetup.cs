@@ -87,18 +87,18 @@ public static class AuthenticationSetup
     }
 
     public static TBuilder RequirePermission<TBuilder>(this TBuilder builder,
-        string resource, string action, string? objectRouteKey = null)
+        string resource, string action, string? objectRouteKey = null, bool positiveLongObjectId = false)
         where TBuilder : IEndpointConventionBuilder =>
         builder.RequireAuthorization(policy => policy.RequireAuthenticatedUser()
-            .AddRequirements(new PermissionRequirement(resource, action, objectRouteKey)));
+            .AddRequirements(new PermissionRequirement(resource, action, objectRouteKey, positiveLongObjectId)));
 }
 
 // Mark only endpoints that must not resolve a session, even when a cookie
 // is present. Routing metadata works for case/trailing-slash variants too.
 internal sealed class SkipSessionAuthenticationMetadata { }
 
-internal sealed record PermissionRequirement(string Resource, string Action, string? ObjectRouteKey)
-    : IAuthorizationRequirement;
+internal sealed record PermissionRequirement(string Resource, string Action, string? ObjectRouteKey,
+    bool PositiveLongObjectId = false) : IAuthorizationRequirement;
 
 internal sealed class PermissionAuthorizationHandler(IHttpContextAccessor accessor)
     : AuthorizationHandler<PermissionRequirement>
@@ -114,7 +114,17 @@ internal sealed class PermissionAuthorizationHandler(IHttpContextAccessor access
             id = Convert.ToString(http.Request.RouteValues[requirement.ObjectRouteKey], CultureInfo.InvariantCulture);
             if (string.IsNullOrWhiteSpace(id))
                 return;
+            // Opt in only for endpoints whose handler binds a positive long.
+            // Authorize the canonical object, not a different textual alias.
+            if (requirement.PositiveLongObjectId)
+            {
+                if (!long.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numericId) || numericId <= 0)
+                    return;
+                id = numericId.ToString(CultureInfo.InvariantCulture);
+            }
         }
+        else if (requirement.PositiveLongObjectId)
+            return;
         // Resolve persistence only for a real authenticated permission requirement.
         // Authorization handlers can be constructed for anonymous/liveness endpoints.
         var evaluator = http.RequestServices.GetRequiredService<IPermissionEvaluator>();

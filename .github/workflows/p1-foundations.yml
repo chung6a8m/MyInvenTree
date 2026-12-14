@@ -6,6 +6,7 @@ on:
       - 'p1/task-5-solution-host-test-harness'
       - 'p1/task-6-postgresql-durability'
       - 'p1/task-7-auth-permissions'
+      - 'p1/task-8-bootstrap-http-compatibility'
     paths:
       - 'MyInvenTree.slnx'
       - 'global.json'
@@ -15,6 +16,7 @@ on:
       - 'tests/**/*.cs'
       - 'tests/**/*.csproj'
       - 'tests/Compatibility/Fixtures/**'
+      - 'scripts/import-task8-icons.sh'
       - '.github/workflows/p1-foundations.yml'
   pull_request:
     paths:
@@ -26,6 +28,7 @@ on:
       - 'tests/**/*.cs'
       - 'tests/**/*.csproj'
       - 'tests/Compatibility/Fixtures/**'
+      - 'scripts/import-task8-icons.sh'
       - '.github/workflows/p1-foundations.yml'
   workflow_dispatch:
     inputs:
@@ -67,6 +70,12 @@ jobs:
           $env:MYINVENTREE_POSTGRES_PASSWORD = [Guid]::NewGuid().ToString('N')
           docker compose config --quiet
           if ($LASTEXITCODE -ne 0) { throw "Compose validation failed ($LASTEXITCODE)" }
+      - name: Prepare pinned icon assets
+        run: |
+          git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
+          if ($LASTEXITCODE -ne 0) { throw "Pinned upstream checkout failed ($LASTEXITCODE)" }
+          bash scripts/import-task8-icons.sh
+          if ($LASTEXITCODE -ne 0) { throw "Icon asset import failed ($LASTEXITCODE)" }
       - name: Build solution
         run: |
           dotnet build MyInvenTree.slnx --configuration $env:BUILD_PROFILE
@@ -107,6 +116,10 @@ jobs:
         run: |
           dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~AuthContractTests' --logger 'trx;LogFileName=auth.trx'
           if ($LASTEXITCODE -ne 0) { throw "Authentication contract tests failed ($LASTEXITCODE)" }
+      - name: Test HTTP compatibility contracts
+        run: |
+          dotnet test tests/Compatibility/MyInvenTree.CompatibilityTests.csproj --configuration $env:BUILD_PROFILE --no-build --logger 'trx;LogFileName=compatibility.trx'
+          if ($LASTEXITCODE -ne 0) { throw "HTTP compatibility tests failed ($LASTEXITCODE)" }
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4

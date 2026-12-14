@@ -116,6 +116,120 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                     b.ToTable("auth_users", (string)null);
                 });
 
+            modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogPart", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("InternalPartNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("internal_part_number");
+
+                    b.Property<string>("Revision")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("Units")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("units");
+
+                    b.Property<string>("Keywords")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("keywords");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("link");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<bool>("Assembly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("assembly");
+
+                    b.Property<bool>("Component")
+                        .HasColumnType("boolean")
+                        .HasColumnName("component");
+
+                    b.Property<bool>("Purchaseable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("purchaseable");
+
+                    b.Property<bool>("Salable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("salable");
+
+                    b.Property<bool>("Testable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("testable");
+
+                    b.Property<bool>("Trackable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("trackable");
+
+                    b.Property<bool>("Virtual")
+                        .HasColumnType("boolean")
+                        .HasColumnName("virtual");
+
+                    b.Property<bool>("Consumable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("consumable");
+
+                    b.Property<bool>("IsTemplate")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_template");
+
+                    b.Property<bool>("Locked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("locked");
+
+                    b.Property<long>("DefaultExpiry")
+                        .HasColumnType("bigint")
+                        .HasColumnName("default_expiry");
+
+                    b.Property<decimal>("MinimumStock")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("minimum_stock");
+
+                    b.Property<decimal>("MaximumStock")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("maximum_stock");
+
+                    b.Property<DateOnly?>("CreationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("creation_date");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalog_parts");
+
+                    b.ToTable("catalog_parts", (string)null);
+                });
+
             modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.AuthSession", b =>
                 {
                     b.Property<string>("SessionKeyHash")

@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using MyInvenTree.Infrastructure.Persistence;
 using MyInvenTree.Api.Security;
+using MyInvenTree.Api.Compatibility;
+using MyInvenTree.Core.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHealthChecks();
@@ -16,9 +18,17 @@ builder.Services.AddDbContext<MyInvenTreeDbContext>((services, options) =>
 });
 
 builder.Services.AddMyInvenTreeAuthentication();
+builder.Services.AddScoped<IOptionsMetadataProvider, PartCollectionMetadataProvider>();
+builder.Services.AddScoped<LabelMetadataProvider>();
+builder.Services.AddOptions<LabelMetadataSettings>()
+    .BindConfiguration("Compatibility:LabelMetadata")
+    .Validate(settings => settings.IsValid(), "Invalid label metadata configuration.")
+    .ValidateOnStart();
 var app = builder.Build();
 app.UseMyInvenTreeSecurity();
 app.MapMyInvenTreeAuthentication();
+app.MapMyInvenTreeBootstrap();
+app.MapMyInvenTreeOptions();
 
 // Liveness checks the HTTP process only; future dependency checks belong to readiness.
 app.MapHealthChecks("/health/live", new HealthCheckOptions
