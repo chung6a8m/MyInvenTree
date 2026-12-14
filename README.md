@@ -2,7 +2,7 @@
 
 **Port backend InvenTree sang ASP.NET Core 10**, giữ frontend React ở giai đoạn đầu.
 
-> **Trạng thái (14/12/2026):** P0 Tasks 1–3 đã merge, 11/11 upstream contract fixtures và 13/13 React/.NET spike smoke groups PASS. Prototype isolated, không phải production backend. Task 4 scope/gate đã owner sign-off; **P0 exit PASS (7/7) tại Task 4**; [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) đã merge. P1 Task 5 đã triển khai solution/host/test harness và Debug/Release build/test PASS trên [PR #5](https://github.com/chung6a8m/MyInvenTree/pull/5), đã merge. Task 6 bổ sung EF Core/PostgreSQL migration đầu tiên và outbox skeleton; CI test-first RED và GREEN trên migration sinh bởi EF CLI, final committed-migration CI/review cần xác nhận. Chưa có auth, business API hoặc workflow Verified.
+> **Trạng thái (14/12/2026):** P0 Tasks 1–3 đã merge, 11/11 upstream contract fixtures và 13/13 React/.NET spike smoke groups PASS. Prototype isolated, không phải production backend. Task 4 scope/gate đã owner sign-off; **P0 exit PASS (7/7) tại Task 4**; [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) đã merge. P1 Task 5 đã triển khai solution/host/test harness và Debug/Release build/test PASS trên [PR #5](https://github.com/chung6a8m/MyInvenTree/pull/5), đã merge. Task 6 bổ sung EF Core/PostgreSQL migration đầu tiên và outbox skeleton; CI test-first RED và GREEN, migration đã commit được kiểm tra Debug/Release trên [PR #6](https://github.com/chung6a8m/MyInvenTree/pull/6); xem PR để biết kết quả CI của head hiện hành và trạng thái merge. Chưa có auth, business API hoặc workflow Verified.
 
 - **Upstream:** [inventree/InvenTree](https://github.com/inventree/InvenTree)
 - **Baseline cố định:** release `1.7.6`, commit `0a803ef22a736a479439a73d4776ed26abb59924` ([quy tắc theo dõi upstream](UPSTREAM.md)).
@@ -54,7 +54,7 @@ Kỳ vọng `200`. Liveness chỉ báo process HTTP còn hoạt động, không 
 
 ## PostgreSQL development (P1 Task 6)
 
-Cần Docker Engine/Compose v2, .NET SDK 10 và PowerShell 7. PostgreSQL 17 chạy local qua loopback; không dùng compose này cho production. Tạo một password dev ngẫu nhiên lần đầu, giữ lại an toàn nếu tái sử dụng volume. Không đưa password/connection string vào Git; .env local được ignore.
+Cần Docker Engine/Compose v2, .NET SDK 10 và PowerShell 7. PostgreSQL 17 chạy local qua loopback; healthcheck đợi server TCP chính thức (không phải server Unix socket tạm của initdb); không dùng compose này cho production. Tạo một password dev ngẫu nhiên lần đầu, giữ lại an toàn nếu tái sử dụng volume. Không đưa password/connection string vào Git; .env local được ignore.
 
 ```powershell
 if (-not $env:MYINVENTREE_POSTGRES_PASSWORD) {
@@ -77,7 +77,7 @@ Kiểm thử độc lập, không cần Compose instance hoặc connection strin
 dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter 'FullyQualifiedName~DatabaseMigrationTests'
 ```
 
-CI kiểm tra Debug/Release, migration history/model snapshot, chạy migration hai lần, unique primary key, và pg_dump/pg_restore dữ liệu synthetic vào PostgreSQL instance sạch độc lập; kiểm tra payload, state, timestamp và unique constraint sau restore. Backup smoke không phải production recovery runbook. EF Core 10.0.16 / Npgsql EF provider 10.0.4 / PostgreSQL 17-bookworm; tag theo major có thể nhận patch updates. Bảng `outbox_messages` mới là durability schema: UUID do caller cung cấp, state, JSONB payload, UTC timestamps và index state/created_at_utc; chưa có dispatcher hoặc bảo đảm delivery/retry. `docker compose down` dừng container, giữ volume. Chỉ dùng `docker compose down -v` khi cố ý xóa toàn bộ dữ liệu dev synthetic.
+CI kiểm tra Debug/Release, khởi động Compose với volume dev sạch và chạy EF CLI database update, migration history/model snapshot, chạy migration hai lần, unique primary key, và pg_dump/pg_restore dữ liệu synthetic vào PostgreSQL instance sạch độc lập; kiểm tra payload, state, timestamp và unique constraint sau restore. Backup smoke không phải production recovery runbook. EF Core 10.0.16 / Npgsql EF provider 10.0.4 / PostgreSQL 17-bookworm; tag theo major có thể nhận patch updates. Bảng `outbox_messages` mới là durability schema: UUID do caller cung cấp, state, JSONB payload, UTC timestamps và index state/created_at_utc; chưa có dispatcher hoặc bảo đảm delivery/retry. `docker compose down` dừng container, giữ volume. Chỉ dùng `docker compose down -v` khi cố ý xóa toàn bộ dữ liệu dev synthetic.
 
 ## Giấy phép
 
