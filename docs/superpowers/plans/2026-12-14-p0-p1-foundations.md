@@ -232,6 +232,8 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - [ ] **Step 5: Thêm CI** lặp lại build/tests và hướng dẫn local setup; cập nhật parity matrix, required denominator/test locations và evidence. Mandatory tests chưa PASS là P1 blocker, không tự waive; nếu phát hiện protocol incompatible, reopen ADR/gate hoặc review explicit divergence.
 - [ ] **Step 6: Commit** React + license provenance + E2E + CI + docs.
 
+**Task 9 initial candidate:** Test-first source commit `395ed002fcd05be9fdab8aecbc67ca1ce5ebc4cd` defines eight actual-browser candidates; no independent executed RED evidence claimed. Reproducible pinned Git-subtree materialization under ignored Web staging (proposed instead of vendoring), frozen-lock frontend build, same-origin Kestrel HTTPS static hosting, isolated PostgreSQL migration/seed, PowerShell Linux x64 runner, Debug/Release CI and [runbook](../../development.md) added. Existing backend and fixtures are not replaced with mocks. Browser-dependent wire case is not yet a rendered control; unknown startup captures, supplemental exact-value comparisons, read-only UI controls and unsupported-action behavior remain mandatory. Steps 1–6 and P1 completion gate remain unchecked until CI/evidence and review; do not promote parity or start P2.
+
 ## P0–P1 completion checklist
 
 - [x] Upstream SHA và nguồn fixture có thể verify lại (P0 CI evidence).

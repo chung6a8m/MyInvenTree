@@ -93,6 +93,10 @@ dotnet test tests/Compatibility/MyInvenTree.CompatibilityTests.csproj
 
 Script từ chối checkout sai SHA hoặc có thay đổi, kiểm tra chính xác blob hashes, giữ nguyên license. Nếu đã có checkout đúng thì bỏ qua lệnh clone. `/api/icons/` trả 503 nếu thiếu tài sản; không trả catalogue giả. Kiểm thử metadata cần Docker để tạo PostgreSQL riêng. Task 8 chỉ đọc Part và dựng metadata; chưa thực hiện lưu Part, in label hoặc import React app. Xem [Task 8 implementation, evidence và proposed divergences](docs/compatibility/task8-capture.md).
 
+## Task 9 — React integration (đang kiểm chứng)
+
+Xem [development runbook](docs/development.md) để build source React pinned và chạy bộ browser test thật trên HTTPS Kestrel + PostgreSQL với PowerShell/Linux x64. Task 9 hiện là integration candidate; chưa có kết quả CI browser, chưa xác nhận WF-01/WF-02 hay P1 exit. Không dùng spike backend hoặc mock API để nghiệm thu.
+
 ## Giấy phép
 
 Xem [LICENSE](LICENSE) và [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Upstream InvenTree dùng giấy phép MIT. Khi sao chép phần đáng kể của upstream (ví dụ frontend), phải giữ thông báo copyright và permission đi kèm. Việc có tài liệu trong repository này **không có nghĩa** mã nguồn upstream đã được import.

@@ -13,3 +13,6 @@
 
 # Pinned compatibility assets; generated from the verified upstream checkout.
 /src/MyInvenTree.Api/CompatibilityAssets/
+
+# Task 9 reproducibly materialized React source, dependencies and output.
+/src/MyInvenTree.Web/.generated.*/

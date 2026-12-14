@@ -25,6 +25,7 @@ builder.Services.AddOptions<LabelMetadataSettings>()
     .Validate(settings => settings.IsValid(), "Invalid label metadata configuration.")
     .ValidateOnStart();
 var app = builder.Build();
+app.UseMyInvenTreeFrontend();
 app.UseMyInvenTreeSecurity();
 app.MapMyInvenTreeAuthentication();
 app.MapMyInvenTreeBootstrap();

@@ -3,7 +3,7 @@ services:
   postgres:
     image: postgres:17-bookworm
     environment:
-      POSTGRES_DB: myinventree
+      POSTGRES_DB: ${MYINVENTREE_POSTGRES_DB:-myinventree}
       POSTGRES_USER: myinventree
       POSTGRES_PASSWORD: ${MYINVENTREE_POSTGRES_PASSWORD:?Set a development PostgreSQL password}
     ports:
