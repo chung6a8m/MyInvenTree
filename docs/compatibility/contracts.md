@@ -48,6 +48,8 @@ Template khung (không phải contract đã thu thập):
     "tag": "1.7.6",
     "sha": "0a803ef22a736a479439a73d4776ed26abb59924"
   },
+  "source": "<baseline-environment-id>",
+  "captured_at": "<ISO-8601-timestamp>",
   "role": "<role-name>",
   "preconditions": "<fixture-id>",
   "request": {

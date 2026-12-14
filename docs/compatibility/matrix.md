@@ -2,7 +2,7 @@
 
 - **Baseline:** [InvenTree 1.7.6](../../UPSTREAM.md)
 - **Snapshot:** 2026-12-14
-- **Tình trạng:** **chưa khảo sát chi tiết**; tất cả mục dưới đây ở `Not assessed`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
+- **Tình trạng:** **chưa khảo sát chi tiết**; mọi workflow trong phạm vi đang ở `Not assessed`; riêng plugin/Django admin được đánh dấu `Out of scope`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
 
 ## Workflow parity
 
