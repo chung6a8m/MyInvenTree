@@ -100,10 +100,15 @@ public sealed class OptionsMetadataContractTests
         {
             await using var scope = factory.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
-            var sessions = await db.AuthSessions.AsNoTracking().OrderBy(x => x.SessionKeyHash).ToListAsync(ct);
+            var sessions = await db.AuthSessions.AsNoTracking().OrderBy(x => x.SessionKeyHash)
+                .Select(x => new { x.SessionKeyHash, x.CsrfTokenHash, x.AccountId, x.CreatedAtUtc,
+                    x.ExpiresAtUtc, x.AuthenticatedAtUtc, x.RevokedAtUtc }).ToListAsync(ct);
             var grants = await db.AuthPermissionGrants.AsNoTracking().OrderBy(x => x.AccountId)
-                .ThenBy(x => x.Action).ToListAsync(ct);
-            return System.Text.Json.JsonSerializer.Serialize(new { sessions, grants });
+                .ThenBy(x => x.Resource).ThenBy(x => x.Action).ThenBy(x => x.ResourceId)
+                .Select(x => new { x.AccountId, x.Resource, x.Action, x.ResourceId }).ToListAsync(ct);
+            // Hash the projection in memory; never put session digests into assertion output.
+            var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { sessions, grants });
+            return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
         }
 
         var before = await Snapshot();
