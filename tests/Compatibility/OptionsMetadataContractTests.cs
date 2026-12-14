@@ -1,0 +1,147 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using MyInvenTree.Infrastructure.Persistence;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+namespace MyInvenTree.CompatibilityTests;
+
+public sealed class OptionsMetadataContractTests
+{
+    private const string Route = "/api/part/";
+    private static async Task<JsonNode> Body(HttpResponseMessage response, CancellationToken ct)
+        => JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))!;
+
+    private static async Task<JsonNode> Fixture(string name, CancellationToken ct)
+        => JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures",
+            "part-form", name + ".json"), ct))!["expected"]!;
+
+    private static async Task<HttpResponseMessage> Options(HttpClient client, CancellationToken ct, object? payload = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Options, Route);
+        if (payload is not null) request.Content = JsonContent.Create(payload);
+        return await client.SendAsync(request, ct);
+    }
+
+    private static async Task Login(HttpClient client, string username, string password, CancellationToken ct)
+    {
+        using var session = await client.GetAsync("/api/auth/v1/auth/session", ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, session.StatusCode);
+        var csrf = session.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith("csrftoken="))
+            .Split(';')[0].Split('=', 2)[1];
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/auth/v1/auth/login")
+        {
+            Content = JsonContent.Create(new { username, password })
+        };
+        req.Headers.Add("Origin", "https://localhost");
+        req.Headers.Add("X-CSRFToken", csrf);
+        using var login = await client.SendAsync(req, ct);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
+
+    [Fact]
+    public async Task CollectionMetadata_UsesActualSessionAndGrants_AndDoesNotMutate()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var postgres = new PostgreSqlBuilder("postgres:17-bookworm")
+            .WithDatabase("myinventree").WithUsername("myinventree")
+            .WithPassword(Guid.NewGuid().ToString("N")).Build();
+        await postgres.StartAsync(ct);
+        using var root = new WebApplicationFactory<Program>();
+        using var factory = root.WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:MyInvenTree"] = postgres.GetConnectionString(),
+                ["Authentication:PublicOrigin"] = "https://localhost"
+            })));
+        var password = Guid.NewGuid().ToString("N");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            await db.Database.MigrateAsync(ct);
+            var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AuthUser>>();
+            foreach (var (username, grants) in new[] {
+                ("editor", new[] { "view", "add", "change" }),
+                ("reader", new[] { "view" }),
+                ("restricted", Array.Empty<string>()) })
+            {
+                var user = new AuthUser { Username = username, NormalizedUsername = username.ToUpperInvariant(),
+                    DisplayName = username, Email = username + "@example.invalid", PasswordHash = "" };
+                user.PasswordHash = hasher.HashPassword(user, password);
+                db.AuthUsers.Add(user);
+                await db.SaveChangesAsync(ct);
+                db.AuthPermissionGrants.AddRange(grants.Select(a => new AuthPermissionGrant
+                    { AccountId = user.Id, Resource = "part", Action = a }));
+                await db.SaveChangesAsync(ct);
+            }
+        }
+
+        HttpClient Client() => factory.CreateClient(new WebApplicationFactoryClientOptions
+        { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = true });
+
+        using var anon = Client();
+        using var unauthorized = await Options(anon, ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+        using var editor = Client();
+        using var reader = Client();
+        using var restricted = Client();
+        await Login(editor, "editor", password, ct);
+        await Login(reader, "reader", password, ct);
+        await Login(restricted, "restricted", password, ct);
+
+        async Task<string> Snapshot()
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var sessions = await db.AuthSessions.AsNoTracking().OrderBy(x => x.SessionKeyHash).ToListAsync(ct);
+            var grants = await db.AuthPermissionGrants.AsNoTracking().OrderBy(x => x.AccountId)
+                .ThenBy(x => x.Action).ToListAsync(ct);
+            return System.Text.Json.JsonSerializer.Serialize(new { sessions, grants });
+        }
+
+        var before = await Snapshot();
+        using var response = await Options(editor, ct);
+        var fixture = await Fixture("part-form-options-01", ct);
+        Assert.Equal((HttpStatusCode)fixture["status"]!.GetValue<int>(), response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore == true);
+        var body = await Body(response, ct);
+        var expected = fixture["body"]!;
+        foreach (var key in new[] { "name", "description", "model" })
+            Assert.True(JsonNode.DeepEquals(expected[key], body[key]));
+        var fields = new[] { "pk", "name", "description", "IPN", "revision", "units", "keywords", "link",
+            "active", "assembly", "component", "purchaseable", "salable", "testable", "trackable",
+            "virtual", "consumable", "is_template", "locked", "default_expiry", "minimum_stock", "maximum_stock" };
+        Assert.Equal(new[] { "GET", "POST", "PUT" }, body["actions"]!.AsObject().Select(x => x.Key).Order());
+        foreach (var method in new[] { "GET", "POST", "PUT" })
+        {
+            var actual = body["actions"]![method]!.AsObject();
+            Assert.Equal(fields.Order(), actual.Select(x => x.Key).Order());
+            // Selected descriptor coverage only; remaining upstream fields are an open gate.
+            foreach (var field in fields)
+                Assert.True(JsonNode.DeepEquals(expected["actions"]![method]![field], actual[field]),
+                    method + "." + field);
+        }
+
+        using var forged = await Options(reader, ct, new { actor = "editor", action = "POST", id = 1, name = "untrusted" });
+        Assert.Equal(HttpStatusCode.OK, forged.StatusCode);
+        var readerBody = await Body(forged, ct);
+        Assert.Equal("GET", Assert.Single(readerBody["actions"]!.AsObject()).Key);
+        using var denied = await Options(restricted, ct, new { actor = "editor", action = "PUT" });
+        var denial = await Fixture("part-form-permission-01", ct);
+        Assert.Equal((HttpStatusCode)denial["status"]!.GetValue<int>(), denied.StatusCode);
+        Assert.True(JsonNode.DeepEquals(denial["body"], await Body(denied, ct)));
+        using var unknown = await Options(editor, ct, new { actor = "other", action = "unknown", unknown_field = true });
+        Assert.Equal(HttpStatusCode.OK, unknown.StatusCode);
+        Assert.True(JsonNode.DeepEquals(body, await Body(unknown, ct)));
+        using var invalid = await Options(editor, ct, new[] { "not an object" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Equal(before, await Snapshot());
+    }
+}
