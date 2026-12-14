@@ -1,2 +1,7 @@
 # Upstream is a pinned, independently cloned test oracle, not vendored source.
 .upstream/
+
+# .NET local build outputs (including P0 spike)
+**/bin/
+**/obj/
+**/TestResults/
