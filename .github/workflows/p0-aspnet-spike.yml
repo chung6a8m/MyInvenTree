@@ -1,0 +1,48 @@
+name: P0 ASP.NET Core compatibility spike
+on:
+  pull_request:
+    paths:
+      - 'spikes/frontend-compat/**'
+      - 'scripts/build-aspnet.ps1'
+      - 'scripts/test-p0-spike.ps1'
+      - 'scripts/verify-contract-fixtures.mjs'
+      - 'tests/Compatibility/Fixtures/**'
+      - '.github/workflows/p0-aspnet-spike.yml'
+  workflow_dispatch:
+    inputs:
+      BuildProfile:
+        description: ASP.NET Core build profile
+        type: choice
+        options:
+          - Debug
+          - Release
+        default: Release
+        required: true
+permissions:
+  contents: read
+jobs:
+  linux-spike:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      BUILD_PROFILE: ${{ inputs.BuildProfile || 'Release' }}
+      RUNTIME_IDENTIFIER: linux-x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned Yarn classic
+        run: |
+          npm install --global yarn@1.22.22
+          if ($LASTEXITCODE -ne 0) { throw "Yarn installation failed ($LASTEXITCODE)" }
+      - name: Build and run Linux compatibility smoke
+        run: ./scripts/test-p0-spike.ps1 -BuildProfile $env:BUILD_PROFILE -RuntimeIdentifier $env:RUNTIME_IDENTIFIER
