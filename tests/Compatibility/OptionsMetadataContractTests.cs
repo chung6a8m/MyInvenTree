@@ -130,8 +130,19 @@ public sealed class OptionsMetadataContractTests
             Assert.Equal(fields.Order(), actual.Select(x => x.Key).Order());
             // Selected descriptor coverage only; remaining upstream fields are an open gate.
             foreach (var field in fields)
-                Assert.True(JsonNode.DeepEquals(expected["actions"]![method]![field], actual[field]),
-                    method + "." + field);
+            {
+                var oracle = expected["actions"]![method]![field]!.DeepClone();
+                // The P0 Node HAR importer rounded Int64.MaxValue through a
+                // JavaScript Number. Supplemental live capture retains the exact
+                // 9223372036854775807. Normalize only this documented field.
+                if (field == "default_expiry")
+                {
+                    Assert.Equal("9223372036854776000", oracle["max_value"]!.ToJsonString());
+                    oracle["max_value"] = long.MaxValue;
+                    Assert.Equal(long.MaxValue, actual[field]!["max_value"]!.GetValue<long>());
+                }
+                Assert.True(JsonNode.DeepEquals(oracle, actual[field]), method + "." + field);
+            }
         }
 
         using var forged = await Options(reader, ct, new { actor = "editor", action = "POST", id = 1, name = "untrusted" });
