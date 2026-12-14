@@ -11,6 +11,19 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
     [Fact]
+    public async Task HealthEndpoint_RemainsLiveWithStaleSessionCookieAndNoDatabase()
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"), HandleCookies = false
+        });
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/health/live");
+        request.Headers.TryAddWithoutValidation("Cookie", "sessionid=" + new string('a', 64));
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task HealthEndpoint_ReturnsOk()
     {
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
