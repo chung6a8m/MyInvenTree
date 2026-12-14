@@ -94,6 +94,12 @@ async Task<JsonObject?> ReadObject(HttpContext ctx)
 }
 
 app.MapGet("/health/live", () => Results.Ok());
+// These are two public, pinned upstream assets, not user media.
+if (Environment.GetEnvironmentVariable("P0_SPIKE_STATIC") is string assetRoot)
+{
+    app.MapGet("/static/img/inventree.png", () => Results.File(Path.Combine(assetRoot, "inventree.png"), "image/png"));
+    app.MapGet("/static/img/inventree_splash.jpg", () => Results.File(Path.Combine(assetRoot, "inventree_splash.jpg"), "image/jpeg"));
+}
 app.MapGet("/api/", (HttpContext ctx) => Fixture(ctx, "auth-bootstrap-01"));
 app.MapGet("/api/auth/v1/auth/session", (HttpContext ctx) =>
 {

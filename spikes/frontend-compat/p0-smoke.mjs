@@ -35,6 +35,13 @@ async function request(page, path, method = 'GET', body, csrf = true) {
   }, { path, method, body, csrf });
 }
 const status = (actual, expected) => assert.equal(actual.status, expected);
+function observe(page, predicate, options) {
+  const response = page.waitForResponse(predicate, options);
+  // A locator may fail before the response is awaited. Prevent an unhandled
+  // rejection without masking the rejection when this promise is awaited.
+  response.catch(() => {});
+  return response;
+}
 const wireLogin = async (page, username = 'p0-admin') => {
   status(await request(page, '/api/auth/v1/auth/session'), 401);
   const res = await request(page, '/api/auth/v1/auth/login', 'POST', { username, password });
@@ -59,6 +66,13 @@ try {
   });
   await check('wire: login rejects missing CSRF and invalid password', async () => {
     status(await request(page, '/api/auth/v1/auth/login', 'POST', { username: 'p0-admin', password }, false), 403);
+    const csrfCookie = (await wire.cookies()).find(c => c.name === 'csrftoken');
+    assert.ok(csrfCookie);
+    const foreign = await wire.request.post(origin + '/api/auth/v1/auth/login', {
+      headers: { Origin: 'https://untrusted.invalid', 'X-CSRFToken': csrfCookie.value },
+      data: { username: 'p0-admin', password }
+    });
+    assert.equal(foreign.status(), 403);
     status(await request(page, '/api/auth/v1/auth/login', 'POST', { username: 'p0-admin', password: 'invalid-test-value' }), 400);
     status(await request(page, '/api/auth/v1/auth/session'), 401);
   });
@@ -75,7 +89,7 @@ try {
     assert.equal(user.body.pk, 1);
     status(await request(page, '/auth/'), 200);
     const cookie = (await wire.cookies()).find(c => c.name === 'sessionid');
-    assert.ok(cookie && cookie.httpOnly && cookie.sameSite === 'Lax' && cookie.path === '/');
+    assert.ok(cookie && cookie.httpOnly && cookie.sameSite === 'Lax' && cookie.path === '/' && !cookie.secure);
     assert.ok(cookie.expires * 1000 > Date.now());
     assert.equal(await page.evaluate(() => document.cookie.includes('sessionid=')), false);
   });
@@ -129,9 +143,18 @@ try {
   const ui = await fresh();
   const uiPage = await ui.newPage();
   uiPage.setDefaultTimeout(45000);
+  uiPage.on('response', r => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith('/api/') || path === '/auth/') {
+      // Only the method, HTTP status and known route, no headers/body/query.
+      if (/^\/(api\/(auth\/v1\/(auth\/(login|session)|config)|user\/me\/(roles\/)?|part\/(1\/)?|label\/print\/|settings\/(global|user)\/|generic\/status\/|icons\/)?|auth\/)$/u.test(path))
+        console.log('REACT HTTP ' + r.request().method() + ' ' + path + ' ' + r.status());
+      else if (r.status() >= 400) console.log('REACT HTTP unsupported route ' + r.status());
+    }
+  });
   let loggedIn = false;
   await check('React: anonymous SPA renders login and server-info request', async () => {
-    const serverInfo = uiPage.waitForResponse(r => new URL(r.url()).pathname === '/api/' && r.status() === 200, { timeout: 90000 });
+    const serverInfo = observe(uiPage, r => new URL(r.url()).pathname === '/api/' && r.status() === 200, { timeout: 90000 });
     await uiPage.goto(origin + '/web/login', { timeout: 90000 });
     await uiPage.getByLabel('login-username').waitFor({ timeout: 90000 });
     await uiPage.getByLabel('login-password').waitFor();
@@ -140,8 +163,8 @@ try {
   await check('React: actual login UI calls Kestrel and loads authenticated user', async () => {
     await uiPage.getByLabel('login-username').fill('p0-admin');
     await uiPage.getByLabel('login-password').fill(password);
-    const login = uiPage.waitForResponse(r => new URL(r.url()).pathname === '/api/auth/v1/auth/login' && r.request().method() === 'POST', { timeout: 60000 });
-    const user = uiPage.waitForResponse(r => new URL(r.url()).pathname === '/api/user/me/' && new URL(r.url()).searchParams.get('roles') === 'true', { timeout: 60000 });
+    const login = observe(uiPage, r => new URL(r.url()).pathname === '/api/auth/v1/auth/login' && r.request().method() === 'POST', { timeout: 60000 });
+    const user = observe(uiPage, r => new URL(r.url()).pathname === '/api/user/me/' && new URL(r.url()).searchParams.get('roles') === 'true', { timeout: 60000 });
     await uiPage.getByRole('button', { name: /^Log in$/i }).click();
     assert.equal((await login).status(), 200);
     assert.equal((await user).status(), 200);
@@ -156,31 +179,31 @@ try {
         mountProbe();
       });
       const probe = uiPage.locator('#p0-probe');
-      const options = path => uiPage.waitForResponse(r => new URL(r.url()).pathname === path && r.request().method() === 'OPTIONS' && r.status() === 200);
+      const options = path => observe(uiPage, r => new URL(r.url()).pathname === path && r.request().method() === 'OPTIONS' && r.status() === 200);
       const create = options('/api/part/');
       await probe.getByRole('button', { name: 'Probe create form' }).click();
       await create;
-      await probe.getByLabel('Name', { exact: true }).waitFor();
+      await probe.getByLabel('text-field-name').waitFor();
       const edit = options('/api/part/1/');
-      const get = uiPage.waitForResponse(r => new URL(r.url()).pathname === '/api/part/1/' && r.request().method() === 'GET' && r.status() === 200);
+      const get = observe(uiPage, r => new URL(r.url()).pathname === '/api/part/1/' && r.request().method() === 'GET' && r.status() === 200);
       await probe.getByRole('button', { name: 'Probe edit form' }).click();
       await edit;
       await get;
-      const name = probe.getByLabel('Name', { exact: true });
+      const name = probe.getByLabel('text-field-name');
       await name.waitFor();
       await uiPage.waitForFunction(() => Array.from(document.querySelectorAll('#p0-probe input')).some(i => i.value === 'P0 synthetic part'));
     });
     await check('React: upstream DependentField sends changed machine and renders child', async () => {
       const probe = uiPage.locator('#p0-probe');
-      const first = uiPage.waitForResponse(r => new URL(r.url()).pathname === '/api/label/print/' && r.request().method() === 'OPTIONS' && r.status() === 200);
+      const first = observe(uiPage, r => new URL(r.url()).pathname === '/api/label/print/' && r.request().method() === 'OPTIONS' && r.status() === 200);
       await probe.getByRole('button', { name: 'Probe dependent form' }).click();
       await first;
       await probe.getByLabel('choice-field-driver_options.label').waitFor();
-      const changed = uiPage.waitForResponse(r => {
+      const changed = observe(uiPage, r => {
         if (new URL(r.url()).pathname !== '/api/label/print/' || r.request().method() !== 'OPTIONS') return false;
         try { return r.request().postDataJSON()?.machine === machine2; } catch { return false; }
       });
-      await probe.getByLabel('Synthetic machine').fill(machine2);
+      await probe.getByLabel('text-field-machine').fill(machine2);
       const res = await changed;
       assert.equal(res.status(), 200);
       assert.equal((await res.json()).actions.POST.driver_options.child.children.label.default, '24');

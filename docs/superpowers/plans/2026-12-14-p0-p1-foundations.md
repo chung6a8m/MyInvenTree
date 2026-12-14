@@ -79,17 +79,20 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 **Files:**
 - Create: `docs/compatibility/p0-spike-findings.md`
 - Update: `docs/architecture/adr/0002-compatibility-boundary-and-database.md` hoặc ADR mới nếu quyết định khác.
-- Temporary/uncommitted: `spikes/frontend-compat/` nếu cần prototype throwaway.
+- Isolated spike only: `spikes/frontend-compat/` retained temporarily for reproducible CI, not production source; no P1 scaffold.
+- Create: `scripts/build-aspnet.ps1`, `scripts/test-p0-spike.ps1`, `.github/workflows/p0-aspnet-spike.yml` (user requirement: pwsh, selectable BuildProfile, Linux RID only).
 
 **Interfaces:**
 - Consumes: captured fixtures Task 2, React baseline và thử nghiệm API .NET nhỏ không dùng dữ liệu thật.
 - Produces: bảng `works / fails / unknown` cho bootstrap, login, GET/OPTIONS form, dependent fields, logout/expired session; quyết định auth/CSRF và metadata strategy.
 
-- [ ] **Step 1: Ghi các acceptance smoke cases**: anonymous load, auth flow, form opening, OPTIONS with changed parent value, expired credentials.
+- [x] **Step 1: Ghi các acceptance smoke cases**: anonymous load, auth flow, form opening, OPTIONS with changed parent value, expired credentials.
 - [ ] **Step 2: Thử với prototype nhỏ** (có thể mock DB; không nhận là sản phẩm), ghi các case thất bại và nguyên nhân.
 - [ ] **Step 3: Sửa prototype vừa đủ** chứng minh feasibility hoặc xác định blocker; lặp lại các smoke cases.
 - [ ] **Step 4: Ghi quyết định**: protocol auth, required bootstrap fields, method-specific OPTIONS, CORS/CSRF, unsupported frontend features và chi phí.
-- [ ] **Step 5: Commit** chỉ spike findings + ADR/compatibility matrix; không mặc định giữ prototype.
+- [ ] **Step 5: Commit** spike findings + ADR/compatibility matrix; giữ prototype riêng chỉ để tái lập CI theo yêu cầu. Không đưa prototype vào production; review và gỡ khi không còn cần.
+
+**Tiến độ Task 3:** prototype fixture-backed .NET 10 và PowerShell build (commit `bb9f2a2`), browser smoke + CI (commit `89913c3`). [Spike findings](../../compatibility/p0-spike-findings.md) ghi acceptance, source audit và trạng thái chưa chạy. [ADR-0004](../../architecture/adr/0004-p0-react-cookie-and-options-spike.md) Proposed; chưa chốt auth/metadata production trước kết quả smoke. P1 chưa bắt đầu; Task 4 gate chưa mở. Không đánh dấu Verified hay tự merge.
 
 ## Task 4 — P0: Exit gate và phạm vi chính thức
 

@@ -56,6 +56,7 @@ try {
     } finally { Pop-Location }
 
     $env:P0_SPIKE_FIXTURES = Join-Path $repo 'tests/Compatibility/Fixtures'
+    $env:P0_SPIKE_STATIC = Join-Path $upstream 'src/backend/InvenTree/InvenTree/static/img'
     $env:P0_SPIKE_PASSWORD = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
     if ($env:GITHUB_ACTIONS -eq 'true') { Write-Host "::add-mask::$env:P0_SPIKE_PASSWORD" }
 
@@ -79,5 +80,6 @@ finally {
     }
     Remove-Item Env:P0_SPIKE_PASSWORD -ErrorAction SilentlyContinue
     Remove-Item Env:P0_SPIKE_FIXTURES -ErrorAction SilentlyContinue
+    Remove-Item Env:P0_SPIKE_STATIC -ErrorAction SilentlyContinue
     Pop-Location
 }
