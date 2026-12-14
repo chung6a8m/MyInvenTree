@@ -96,13 +96,15 @@ internal sealed partial class PartCollectionMetadataProvider
     {
         var username = Text("Username", "Username", 150, required: true, blank: false);
         username["read_only"] = true;
+        var email = Text("Email", "Email address of the user", 254, required: true, type: "email");
+        email["read_only"] = true;
         return new JsonObject
         {
             ["pk"] = Field("integer", "ID", readOnly: true),
             ["username"] = username,
             ["first_name"] = Text("First Name", "First name of the user", 150, required: true),
             ["last_name"] = Text("Last Name", "Last name of the user", 150, required: true),
-            ["email"] = Text("Email", "Email address of the user", 254, required: true, type: "email")
+            ["email"] = email
         };
     }
 
