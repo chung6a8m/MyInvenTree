@@ -50,7 +50,7 @@ CI history:
 - [49362893344](https://github.com/chung6a8m/MyInvenTree/actions/runs/49362893344): build failure from duplicate test local variable; fixed in `643766a`.
 - [49363364894](https://github.com/chung6a8m/MyInvenTree/actions/runs/49363364894): schema comparison detected nested email read-only mismatch; fixed in `af528e1`.
 - [49364181951](https://github.com/chung6a8m/MyInvenTree/actions/runs/49364181951): Debug/Release PASS on `af528e1fd4844f7404ba6d886569296be13abf0a`, including full nested metadata, dependent metadata and startup settings/status/trace tests.
-- `13864b4931bf78d366f42ada7f65006007b55bd7`: added pinned icon assets, real public catalogue and three allowlisted static asset formats. [Foundation CI 49364753558](https://github.com/chung6a8m/MyInvenTree/actions/runs/49364753558); check the run for final status.
+- `13864b4931bf78d366f42ada7f65006007b55bd7`: added pinned icon assets, real public catalogue and three allowlisted static asset formats. [Foundation CI 49364753558](https://github.com/chung6a8m/MyInvenTree/actions/runs/49364753558) PASS: 35/35 tests in each Debug/Release profile, 0 failures, 0 skips, including 3 compatibility test methods per profile. Actual asset preparation, build, Compose/EF migration, persistence, permissions, authentication and compatibility steps all succeeded.
 
 ### Source audit and deployment prerequisites
 
