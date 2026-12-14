@@ -173,14 +173,18 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - Produces: backend identity và deny-by-default permission policy cho protected API.
 
 - [ ] **Step 1: Capture bổ sung và test trước**: 7 auth fixtures hiện có + required auth/config/session/roles và negative captures tại scope §4. Test invalid password, anonymous/revoked/TTL-expired/malformed session (TTL riêng với revoked replay), missing permission, missing/invalid/cross-session CSRF và invalid origin, HTTPS cookie attributes, rotation sau login, logout/replay và session durability trên PostgreSQL; đúng actor có quyền được chấp thuận. Không ghi credential/cookie value vào fixture.
-- [ ] **Step 2: Chạy** `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter "FullyQualifiedName~AuthContractTests"`, kỳ vọng FAIL trước khi có auth adapter.
-- [ ] **Step 3: Implement** adapter/auth handler, current actor và server-side permission policy deny-by-default, opaque session store bền vững, rotation/revoke/expiry và antiforgery gắn session/identity cho unsafe methods theo ADR-0004; không copy dictionary/double-submit sơ khai từ spike.
+- [x] **Step 2: Chạy** `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter "FullyQualifiedName~AuthContractTests"`, kỳ vọng FAIL trước khi có auth adapter.
+- [x] **Step 3: Implement** adapter/auth handler, current actor và server-side permission policy deny-by-default, opaque session store bền vững, rotation/revoke/expiry và antiforgery gắn session/identity cho unsafe methods theo ADR-0004; không copy dictionary/double-submit sơ khai từ spike.
 - [ ] **Step 4: Chạy integration + unit + auth contract tests**, tất cả required cases PASS; kiểm chứng CSRF/session/HTTPS/permission trên implementation thật, không đánh dấu PASS từ spike hoặc test skip.
-- [ ] **Step 5: Commit** security và tests.
+- [x] **Step 5: Commit** security và tests.
 
-**Task 7 — staged implementation (capture/test-first):** bổ sung workflow capture độc lập HTTP default và HTTPS cấu hình Secure/Lax qua TLS loopback; candidate-only, không đổi 11 fixtures P0. Thêm actor interfaces, current actor, exact-grant deny-by-default evaluator và unit tests; red HTTP contract test cho anonymous session lấy fixture reviewed, chạy trong PostgreSQL test host. Chưa wire auth handler, database session store hoặc endpoint trước khi capture được review; không đánh dấu checkbox hoàn thành, không promote parity. CI .NET contract test hiện phải fail nếu endpoint chưa tồn tại. Xem [Task 7 capture runbook](../../compatibility/task7-auth-capture.md).
-
-**RED verified:** [CI run 49339236764](https://github.com/chung6a8m/MyInvenTree/actions/runs/49339236764) both profiles build PASS; liveness 2/2, PostgreSQL 3/3, permissions 18/18 PASS; anonymous HTTP contract FAIL 404 vs 401 as expected before endpoint wiring. Capture review remains pending. Independent persistence implementation added auth users, grants and opaque sessions via EF migration; store-level rotation/revoke/expiry and paired CSRF validation tests in real PostgreSQL. No auth handler, password verification, transport cookies/origin or public routes registered yet; store-level CI not assumed PASS until observed.
+**Task 7 implementation status — draft PR #7:** 
+- Capture HTTP/HTTPS both PASS (60 candidates), pinned upstream and artifact digests reviewed. Original 11 P0 fixtures untouched.
+- RED verified: CI run 49339236764; anonymous HTTP 404 vs expected 401 before endpoint wiring. Both profiles build, liveness 2/2, PostgreSQL 3/3, permissions 18/18.
+- Persistence stage: CI run 49340394177; both profiles build and real PostgreSQL durability/security tests PASS.
+- Registered password-session authentication, actor, exact grant policy, session-bound CSRF and same-origin transport; login/session/logout, config, auth-check, me and roles routes. Added real HTTP/PG lifecycle tests and production policy tests on isolated test-only routes.
+- Steps 1 and 4 remain open: review supplemental capture redactions and proposed differences; confirm full adapter CI, live browser/TLS and role/profile/error compatibility evidence. Do not mark WF-01 or any endpoint Verified before its acceptance criteria. No Task 8 endpoints added, no merge to main.
+- See [Task 7 evidence and security decisions](../../compatibility/task7-auth-capture.md).
 
 ## Task 8 — P1: Bootstrap, OPTIONS metadata và HTTP compatibility
 

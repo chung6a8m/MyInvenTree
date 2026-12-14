@@ -2,6 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
+using MyInvenTree.Api.Security;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -39,6 +44,16 @@ public sealed class AuthContractTests
         for (var i = flows.Count - 1; i >= 0; i--)
             if (flows[i]?["id"]?.GetValue<string>() == "mfa_login_webauthn") flows.RemoveAt(i);
         Assert.True(JsonNode.DeepEquals(expected, await Body(response, ct)), "Unexpected anonymous session shape.");
+    }
+
+    private static async Task AssertAuthenticatedFixture(JsonNode actual, string fixtureName, CancellationToken ct)
+    {
+        var fixture = await Fixture(fixtureName, ct);
+        var expected = fixture["expected"]!["body"]!.DeepClone();
+        // Only generated identifiers and timestamps are normalized, not user or method shape.
+        expected["data"]!["user"]!["id"] = actual["data"]!["user"]!["id"]!.DeepClone();
+        expected["data"]!["methods"]![0]!["at"] = actual["data"]!["methods"]![0]!["at"]!.DeepClone();
+        Assert.True(JsonNode.DeepEquals(expected, actual), "Authenticated session fixture mismatch.");
     }
 
     private sealed record Cookies(string Session, string Csrf);
@@ -146,13 +161,16 @@ public sealed class AuthContractTests
         Assert.Equal("p0-admin", loginBody["data"]!["user"]!["username"]!.GetValue<string>());
         Assert.Equal("password", loginBody["data"]!["methods"]![0]!["method"]!.GetValue<string>());
         Assert.True(loginBody["meta"]!["is_authenticated"]!.GetValue<bool>());
+        await AssertAuthenticatedFixture(loginBody, "auth-login-01", ct);
 
         // A separate HTTP host with a new service provider shares only PostgreSQL.
         using var secondHost = Host(factory, postgres.GetConnectionString());
         using var second = Client(secondHost);
         using var valid = await Send(second, HttpMethod.Get, Session, live, ct);
         Assert.Equal(HttpStatusCode.OK, valid.StatusCode);
-        Assert.True(JsonNode.DeepEquals(loginBody, await Body(valid, ct)), "Session must survive another host instance.");
+        var sessionBody = await Body(valid, ct);
+        Assert.True(JsonNode.DeepEquals(loginBody, sessionBody), "Session must survive another host instance.");
+        await AssertAuthenticatedFixture(sessionBody, "auth-session-01", ct);
         using var check = await Send(second, HttpMethod.Get, "/auth/", live, ct);
         Assert.Equal(HttpStatusCode.OK, check.StatusCode);
         using var roles = await Send(second, HttpMethod.Get, Roles, live, ct);
@@ -161,8 +179,46 @@ public sealed class AuthContractTests
         Assert.Equal("view", roleBody["roles"]!["part"]![0]!.GetValue<string>());
         Assert.Null(roleBody["roles"]!["stock"]);
         Assert.Null(roleBody["permissions"]!["stock"]);
+        var rolesFixture = (await Fixture("auth-roles-01", ct))["expected"]!["body"]!;
+        Assert.Equal(rolesFixture.AsObject().Select(x => x.Key).OrderBy(x => x),
+            roleBody.AsObject().Select(x => x.Key).OrderBy(x => x));
+        Assert.Equal(rolesFixture["roles"]!.AsObject().Select(x => x.Key).OrderBy(x => x),
+            roleBody["roles"]!.AsObject().Select(x => x.Key).OrderBy(x => x));
+        // Values intentionally follow persisted explicit grants rather than the upstream
+        // superuser's 116 model permissions. This is an open projection divergence.
+        Assert.Single(roleBody["permissions"]!.AsObject());
         using var me = await Send(second, HttpMethod.Get, Me, live, ct);
         Assert.Equal(accountId, (await Body(me, ct))["pk"]!.GetValue<long>());
+
+        // Exercise the production RequirePermission policy on test-only routes,
+        // rather than registering a fake Part API before Task 8.
+        var policyBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
+        policyBuilder.WebHost.UseTestServer();
+        policyBuilder.Services.AddDbContext<MyInvenTreeDbContext>(o => o.UseNpgsql(postgres.GetConnectionString()));
+        policyBuilder.Services.AddMyInvenTreeAuthentication();
+        await using (var policyApp = policyBuilder.Build())
+        {
+            policyApp.UseRouting();
+            policyApp.UseAuthentication();
+            policyApp.UseAuthorization();
+            policyApp.MapGet("/permission/part", () => Results.NoContent()).RequirePermission("part", "view");
+            policyApp.MapGet("/permission/stock/{id}", () => Results.NoContent()).RequirePermission("stock", "change", "id");
+            policyApp.MapGet("/permission/stock-collection", () => Results.NoContent()).RequirePermission("stock", "change");
+            await policyApp.StartAsync(ct);
+            using var policyClient = policyApp.GetTestClient();
+            policyClient.BaseAddress = new Uri("https://localhost");
+            using var unauth = await policyClient.GetAsync("/permission/part", ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, unauth.StatusCode);
+            using var collectionAllowed = await Send(policyClient, HttpMethod.Get, "/permission/part", live, ct);
+            Assert.Equal(HttpStatusCode.NoContent, collectionAllowed.StatusCode);
+            using var objectAllowed = await Send(policyClient, HttpMethod.Get, "/permission/stock/42", live, ct);
+            Assert.Equal(HttpStatusCode.NoContent, objectAllowed.StatusCode);
+            using var wrongObject = await Send(policyClient, HttpMethod.Get, "/permission/stock/43", live, ct);
+            Assert.Equal(HttpStatusCode.Forbidden, wrongObject.StatusCode);
+            Assert.Equal("You do not have permission to perform this action.", (await Body(wrongObject, ct))["detail"]!.GetValue<string>());
+            using var collectionDenied = await Send(policyClient, HttpMethod.Get, "/permission/stock-collection", live, ct);
+            Assert.Equal(HttpStatusCode.Forbidden, collectionDenied.StatusCode);
+        }
 
         using var stale = await Send(second, HttpMethod.Get, Session, pre, ct);
         Assert.Equal(HttpStatusCode.Unauthorized, stale.StatusCode);

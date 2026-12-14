@@ -57,21 +57,20 @@ The core actor/permission contracts use server-supplied identity and exact
 resource/action/object grants, not client-supplied roles. No implicit
 collection-to-object grant or superuser wildcard is assumed. Action vocabulary
 is limited to view/add/change/delete until explicit domain authorization is
-designed. The types are not yet registered in the HTTP host. The independent PostgreSQL
+designed. The second implementation stage added the independent PostgreSQL
 store now adds a separate auth migration: users, exact grants, and sessions
 with SHA-256 digests of high-entropy random keys and CSRF tokens, nullable
 actor for pre-login sessions, explicit expiry and revocation. Both login
 rotation and logout use conditional atomic updates; rotation and successor
 insert share one transaction. Session resolution and grant lookup exclude
-inactive accounts. Lifetime is an explicit caller policy, not an inferred
-upstream default. No password verifier, credential provisioning, authentication
-handler, cookie/origin middleware or public auth route is wired yet.
+inactive accounts. Lifetime is an explicit caller policy. The third stage registered the HTTP
+adapter described below; there is still no production credential provisioning route.
 
 Store tests use separate real PostgreSQL contexts, concurrent rotation,
 cross-session cookie+header mismatch, expiry at a controlled time, revoke/replay,
 digest-only persistence and disabled users. These do not replace the HTTP
 contract tests. The migration snapshot was authored to match the EF model and
-must pass the existing pending-model-changes and repeatable migration tests.
+passed the existing pending-model-changes and repeatable migration tests in both profiles (run 49340394177).
 
 [Initial CI run 49339236764](https://github.com/chung6a8m/MyInvenTree/actions/runs/49339236764)
 confirmed both builds, 18/18 permission tests, 2/2 liveness, 3/3 database tests
@@ -80,8 +79,7 @@ The first `AuthContractTests` test consumes the reviewed anonymous session
 fixture, not a replay stub; its red state on the Task 6 host is intentional.
 The P1 Debug/Release CI runs this test as a normal mandatory test (no skips
 or ignored failures). Unit tests cover exact permission grants and anonymous,
-unknown, malformed and object-scope denials. Full login, expiry, CSRF,
-durability and role HTTP tests must follow after capture review.
+unknown, malformed and object-scope denials. Full login, expiry, CSRF, durability and role HTTP tests have since been added; see the current adapter CI.
 
 Do not merge the draft while capture, implementation and security tests are
 incomplete. Do not mark WF-01 or endpoint fixtures Verified from this stage.
@@ -132,8 +130,8 @@ The new HTTP adapter is wired after the capture gate, with the following
 - No Part or bootstrap endpoint added in Task 7. Protected endpoints must
   explicitly RequirePermission(resource, action, optionalRouteKey) where
   domain authorization is needed. Fallback policy requires authentication.
-- Reverse proxy deployment needs explicit trusted forwarded-header handling
-  and Authentication:PublicOrigin; the adapter does not trust forwarded
+- Non-loopback deployments require Authentication:PublicOrigin. Reverse proxy
+  deployment additionally needs explicit trusted forwarded-header handling; the adapter does not trust forwarded
   headers itself. HTTPS cookie flags are checked via TestServer request
   scheme; live .NET browser/TLS transport verification remains pending.
 
@@ -141,3 +139,10 @@ Store persistence CI [49340394177](https://github.com/chung6a8m/MyInvenTree/acti
 passed Debug and Release; HTTP RED remained until the adapter commit.
 Do not mark the P1 gate Verified, merge, or begin Task 8 based solely on
 these implementation changes.
+
+The fourth stage also tests the production permission policy against test-only
+collection/object endpoints (401, 403 and allowed 204). No fake business route
+is exposed by the production host. Login/session comparison consumes original
+fixtures, normalizing only generated ID and authentication time. Roles compare
+captured keys and actual grant values; exact upstream role projection is not
+claimed.

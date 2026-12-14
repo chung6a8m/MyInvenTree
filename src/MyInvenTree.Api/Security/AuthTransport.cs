@@ -18,6 +18,8 @@ internal static class AuthTransport
         if (!Uri.TryCreate(request.Scheme + "://" + request.Host.Value, UriKind.Absolute, out var origin))
             return false;
         var configured = context.RequestServices.GetRequiredService<IConfiguration>()["Authentication:PublicOrigin"];
+        if (string.IsNullOrEmpty(configured) && !origin.IsLoopback)
+            return false;
         if (!string.IsNullOrEmpty(configured))
         {
             if (!Uri.TryCreate(configured, UriKind.Absolute, out var expected) ||
