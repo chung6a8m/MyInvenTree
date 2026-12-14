@@ -148,11 +148,14 @@ internal static class OptionsEndpoints
             ["actions"] = actions
         };
         if (!label) body["model"] = "part";
-        // Django QueryDict.get uses the final value; pinned str2bool accepts
-        // these case-insensitive true spellings (without trimming whitespace).
-        var includeContext = context.Request.Query["context"].LastOrDefault()?.ToLowerInvariant();
-        if (includeContext is "1" or "y" or "yes" or "t" or "true" or "ok" or "on")
+        if (IncludesContext(context.Request))
             body["context"] = new JsonObject();
         return Results.Json(body);
     }
+
+    // Django QueryDict.get uses the final value; pinned str2bool accepts
+    // these case-insensitive true spellings (without trimming whitespace).
+    internal static bool IncludesContext(HttpRequest request) =>
+        request.Query["context"].LastOrDefault()?.ToLowerInvariant() is
+            "1" or "y" or "yes" or "t" or "true" or "ok" or "on";
 }

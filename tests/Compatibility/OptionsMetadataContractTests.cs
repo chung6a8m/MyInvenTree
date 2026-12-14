@@ -122,6 +122,7 @@ public sealed class OptionsMetadataContractTests
             db.CatalogParts.Add(new CatalogPart { Id = 42, Name = "Persisted edit example",
                 Description = "Read from PostgreSQL", InternalPartNumber = "ABC-42", Revision = "B",
                 MinimumStock = 1.234567m, CreationDate = new DateOnly(2026, 12, 14) });
+            db.CatalogParts.Add(new CatalogPart { Id = 44, Name = "Unauthorized existing Part" });
             await db.SaveChangesAsync(ct);
             foreach (var (username, grants) in new[] {
                 ("editor", new[] { "view", "add", "change" }),
@@ -181,6 +182,19 @@ public sealed class OptionsMetadataContractTests
         }
 
         var before = await Snapshot();
+        // The captured root metadata is identical across anonymous and both
+        // authenticated actors, independent of the permission/session store.
+        JsonNode? rootMetadata = null;
+        foreach (var actorClient in new[] { anon, reader, restricted, editor })
+        {
+            using var rootOptions = await Options(actorClient, ct, route: "/api/");
+            Assert.Equal(HttpStatusCode.OK, rootOptions.StatusCode);
+            Assert.False(rootOptions.Headers.Contains("Set-Cookie"));
+            Assert.True(rootOptions.Headers.CacheControl?.NoStore == true);
+            var rootBody = await Body(rootOptions, ct);
+            if (rootMetadata is null) rootMetadata = rootBody;
+            else Assert.True(JsonNode.DeepEquals(rootMetadata, rootBody));
+        }
         foreach (var startupRoute in new[] { "/api/settings/global/", "/api/settings/user/", "/api/generic/status/" })
         {
             using var unauthorizedStartup = await anon.GetAsync(startupRoute, ct);
@@ -192,6 +206,7 @@ public sealed class OptionsMetadataContractTests
         using var global = await editor.GetAsync("/api/settings/global/", ct);
         var globalBody = (await Body(global, ct)).AsArray();
         var globalLookup = globalBody.ToDictionary(x => x!["key"]!.GetValue<string>(), x => x!);
+        Assert.Equal(34, globalBody.Count);
         Assert.True(globalLookup["PART_COMPONENT"]["value"]!.GetValue<bool>());
         Assert.False(globalLookup["LABEL_ENABLE"]["value"]!.GetValue<bool>());
         Assert.False(globalLookup["STOCK_ENABLE_EXPIRY"]["value"]!.GetValue<bool>());
@@ -201,7 +216,7 @@ public sealed class OptionsMetadataContractTests
         var actorId = (await Body(me, ct))["pk"]!.GetValue<long>();
         using var userSettings = await editor.GetAsync("/api/settings/user/?user=999", ct);
         var preferences = (await Body(userSettings, ct)).AsArray();
-        Assert.NotEmpty(preferences);
+        Assert.Equal(17, preferences.Count);
         Assert.All(preferences, row =>
         {
             Assert.Equal(actorId, row!["user"]!.GetValue<long>());
@@ -210,7 +225,39 @@ public sealed class OptionsMetadataContractTests
         Assert.Equal("YYYY-MM-DD", preferences.Single(row => row!["key"]!.GetValue<string>() == "DATE_DISPLAY_FORMAT")!["value"]!.GetValue<string>());
         using var statusResponse = await editor.GetAsync("/api/generic/status/", ct);
         var statuses = (await Body(statusResponse, ct)).AsObject();
+        // Independent numeric vocabulary extracted from the reviewed live
+        // capture artifact 16796353238 (run 49367246545), not production replay.
+        var statusOracle = JsonNode.Parse("""
+            {
+              "LabelPrinterStatus":{"CONNECTED":100,"UNKNOWN":101,"PRINTING":110,"WARNING":200,"NO_MEDIA":301,"PAPER_JAM":302,"DISCONNECTED":400,"ERROR":500},
+              "ReturnOrderStatus":{"PENDING":10,"IN_PROGRESS":20,"ON_HOLD":25,"COMPLETE":30,"CANCELLED":40},
+              "MachineStatus":{},
+              "PurchaseOrderStatus":{"PENDING":10,"PLACED":20,"ON_HOLD":25,"COMPLETE":30,"CANCELLED":40,"LOST":50,"RETURNED":60},
+              "StockHistoryCode":{"LEGACY":0,"CREATED":1,"EDITED":5,"ASSIGNED_SERIAL":6,"STOCK_COUNT":10,"STOCK_ADD":11,"STOCK_REMOVE":12,"STOCK_SERIALIZED":13,"RETURNED_TO_STOCK":15,"STOCK_MOVE":20,"STOCK_UPDATE":25,"INSTALLED_INTO_ASSEMBLY":30,"REMOVED_FROM_ASSEMBLY":31,"INSTALLED_CHILD_ITEM":35,"REMOVED_CHILD_ITEM":36,"SPLIT_FROM_PARENT":40,"SPLIT_CHILD_ITEM":42,"MERGED_STOCK_ITEMS":45,"DISASSEMBLED":46,"CREATED_FROM_DISASSEMBLY":47,"CONVERTED_TO_VARIANT":48,"BUILD_OUTPUT_CREATED":50,"BUILD_OUTPUT_COMPLETED":55,"BUILD_OUTPUT_REJECTED":56,"BUILD_CONSUMED":57,"SHIPPED_AGAINST_SALES_ORDER":60,"RECEIVED_AGAINST_PURCHASE_ORDER":70,"RETURNED_AGAINST_RETURN_ORDER":80,"SENT_TO_CUSTOMER":100,"RETURNED_FROM_CUSTOMER":105},
+              "DataImportStatusCode":{"INITIAL":0,"MAPPING":10,"IMPORTING":20,"PROCESSING":30,"COMPLETE":40},
+              "ReturnOrderLineStatus":{"PENDING":10,"RETURN":20,"REPAIR":30,"REPLACE":40,"REFUND":50,"REJECT":60},
+              "TransferOrderStatus":{"PENDING":10,"ISSUED":20,"ON_HOLD":25,"COMPLETE":30,"CANCELLED":40},
+              "SalesOrderStatus":{"PENDING":10,"IN_PROGRESS":15,"SHIPPED":20,"ON_HOLD":25,"COMPLETE":30,"CANCELLED":40,"LOST":50,"RETURNED":60},
+              "BuildStatus":{"PENDING":10,"PRODUCTION":20,"ON_HOLD":25,"CANCELLED":30,"COMPLETE":40},
+              "StockStatus":{"OK":10,"ATTENTION":50,"DAMAGED":55,"DESTROYED":60,"REJECTED":65,"LOST":70,"QUARANTINED":75,"RETURNED":85}
+            }
+            """)!.AsObject();
+        Assert.Equal(statusOracle.Select(x => x.Key).Order(), statuses.Select(x => x.Key).Order());
+        foreach (var (group, expectedValues) in statusOracle)
+        {
+            var actualGroup = statuses[group]!.AsObject();
+            Assert.Equal(group, actualGroup["status_class"]!.GetValue<string>());
+            var actualValues = actualGroup["values"]!.AsObject();
+            Assert.Equal(expectedValues!.AsObject().Select(x => x.Key).Order(),
+                actualValues.Select(x => x.Key).Order());
+            foreach (var (key, code) in expectedValues.AsObject())
+            {
+                Assert.Equal(code!.GetValue<int>(), actualValues[key]!["key"]!.GetValue<int>());
+                Assert.Equal(key, actualValues[key]!["name"]!.GetValue<string>());
+            }
+        }
         Assert.Equal(11, statuses.Count);
+        Assert.Equal(87, statusOracle.Sum(x => x.Value!.AsObject().Count));
         Assert.Equal(30, statuses["StockHistoryCode"]!["values"]!.AsObject().Count);
         Assert.Equal(10, statuses["StockStatus"]!["values"]!["OK"]!["key"]!.GetValue<int>());
         Assert.Equal("success", statuses["StockStatus"]!["values"]!["OK"]!["color"]!.GetValue<string>());
@@ -251,6 +298,15 @@ public sealed class OptionsMetadataContractTests
         Assert.True(response.Headers.CacheControl?.NoStore == true);
         var body = await Body(response, ct);
         var expected = fixture["body"]!;
+        var currencyChoices = globalLookup["INVENTREE_DEFAULT_CURRENCY"]["choices"]!.AsArray();
+        Assert.Equal(8, currencyChoices.Count);
+        Assert.True(JsonNode.DeepEquals(
+            expected["actions"]!["POST"]!["price_breaks"]!["child"]!["children"]!["price_currency"]!["choices"],
+            currencyChoices));
+        Assert.Equal("USD", globalLookup["INVENTREE_DEFAULT_CURRENCY"]["value"]!.GetValue<string>());
+        Assert.Equal("OPTIONS", Assert.Single(response.Content.Headers.Allow));
+        Assert.Equal("application/json", Assert.Single(body["renders"]!.AsArray())!.GetValue<string>());
+        Assert.Equal("application/json", Assert.Single(body["parses"]!.AsArray())!.GetValue<string>());
         foreach (var key in new[] { "name", "description", "model" })
             Assert.True(JsonNode.DeepEquals(expected[key], body[key]));
         var fields = expected["actions"]!["POST"]!.AsObject().Select(x => x.Key).ToArray();
@@ -276,6 +332,41 @@ public sealed class OptionsMetadataContractTests
         Assert.True(JsonNode.DeepEquals(body, await Body(unknown, ct)));
         using var invalid = await Options(editor, ct, new[] { "not an object" });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        // Assert the OPTIONS adapter's own parser/size bounds (not only the
+        // disabled trace endpoint tested above). Whitespace is valid JSON.
+        foreach (var chunked in new[] { false, true })
+        foreach (var size in new[] { 16384, 16385 })
+        {
+            var bytes = System.Text.Encoding.UTF8.GetBytes(new string(' ', size - 2) + "{}");
+            using var bounded = new HttpRequestMessage(HttpMethod.Options, Route);
+            bounded.Content = chunked
+                ? new StreamContent(new NonSeekableMemoryStream(bytes))
+                : new ByteArrayContent(bytes);
+            bounded.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+            if (chunked)
+            {
+                bounded.Headers.TransferEncodingChunked = true;
+                Assert.Null(bounded.Content.Headers.ContentLength);
+            }
+            using var result = await editor.SendAsync(bounded, ct);
+            Assert.Equal(size == 16384 ? HttpStatusCode.OK : HttpStatusCode.RequestEntityTooLarge,
+                result.StatusCode);
+        }
+        var deepJson = string.Concat(Enumerable.Repeat("{\"x\":", 40)) + "0" + new string('}', 40);
+        foreach (var (payload, media, expectedStatus) in new[]
+        {
+            ("{invalid", "application/json", HttpStatusCode.BadRequest),
+            (deepJson, "application/json", HttpStatusCode.BadRequest),
+            ("{}", "text/plain", HttpStatusCode.UnsupportedMediaType)
+        })
+        {
+            using var bad = new HttpRequestMessage(HttpMethod.Options, Route)
+            {
+                Content = new StringContent(payload, System.Text.Encoding.UTF8, media)
+            };
+            using var result = await editor.SendAsync(bad, ct);
+            Assert.Equal(expectedStatus, result.StatusCode);
+        }
         using var detail = await editor.GetAsync("/api/part/42/", ct);
         Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
         var read = await Body(detail, ct);
@@ -377,6 +468,22 @@ public sealed class OptionsMetadataContractTests
         Assert.Equal(HttpStatusCode.Forbidden, noLabelPermission.StatusCode);
         using var anonymousLabel = await Options(anon, ct, labelForm, labelRoute);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousLabel.StatusCode);
+        // Editor has view on 42 and nonexistent 43, but no grant for 44/45.
+        // Verify every item is authorized, not merely the first authorized one.
+        foreach (var items in new[] { new[] { 42, 44 }, new[] { 44, 42 }, new[] { 42, 45 } })
+        {
+            labelForm["items"] = new JsonArray(items.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+            using var mixed = await Options(editor, ct, labelForm, labelRoute);
+            Assert.Equal(HttpStatusCode.Forbidden, mixed.StatusCode);
+        }
+        foreach (var items in new[] { new[] { 42, 43 }, new[] { 42, 42 }, new[] { 0 }, Array.Empty<int>() })
+        {
+            labelForm["items"] = new JsonArray(items.Select(x => (JsonNode?)JsonValue.Create(x)).ToArray());
+            using var invalidItems = await Options(editor, ct, labelForm, labelRoute);
+            Assert.Equal(HttpStatusCode.BadRequest, invalidItems.StatusCode);
+            Assert.NotNull((await Body(invalidItems, ct))["items"]);
+        }
+        labelForm["items"] = new JsonArray(42);
         // Prove valid CSRF does not unlock any deferred write route; the old
         // print-only test could succeed solely because the CSRF header was missing.
         foreach (var (method, route) in new[]

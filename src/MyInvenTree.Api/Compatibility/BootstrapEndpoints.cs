@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using MyInvenTree.Api.Security;
 
 namespace MyInvenTree.Api.Compatibility;
@@ -9,7 +10,7 @@ public static class BootstrapEndpoints
 
     public static void MapMyInvenTreeBootstrap(this WebApplication app)
     {
-        app.MapMethods("/api/", new[] { "GET", "HEAD" }, ServerInfo)
+        app.MapMethods("/api/", new[] { "GET", "HEAD", "OPTIONS" }, ServerInfo)
             .AllowAnonymous()
             // This is a public projection even if a stale session cookie is present.
             // Do not resolve the database or disclose privileged diagnostics here.
@@ -55,7 +56,22 @@ public static class BootstrapEndpoints
         if (!AuthTransport.IsAllowed(context))
             return Results.StatusCode(StatusCodes.Status403Forbidden);
 
-        context.Response.Headers.Allow = "GET, HEAD";
+        context.Response.Headers.Allow = "GET, HEAD, OPTIONS";
+        if (HttpMethods.IsOptions(context.Request.Method))
+        {
+            // Root is a public APIView, not a serializer-backed form. The
+            // captured root metadata has no actions/model and is actor-independent.
+            var metadata = new JsonObject
+            {
+                ["name"] = "Info",
+                ["description"] = "JSON endpoint for InvenTree server information.\n\nUse to confirm that the server is running, etc.",
+                ["renders"] = new JsonArray("application/json"),
+                ["parses"] = new JsonArray("application/json")
+            };
+            if (OptionsEndpoints.IncludesContext(context.Request))
+                metadata["context"] = new JsonObject();
+            return Results.Json(metadata);
+        }
         if (HttpMethods.IsHead(context.Request.Method))
         {
             context.Response.ContentType = "application/json";

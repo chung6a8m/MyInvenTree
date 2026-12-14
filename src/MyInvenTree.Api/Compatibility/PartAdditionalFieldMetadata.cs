@@ -170,12 +170,7 @@ internal sealed partial class PartCollectionMetadataProvider
     {
         // Pinned default currency vocabulary only. No pricing service, exchange
         // rate or transaction capability is implied by the metadata descriptor.
-        (string Code, string Name)[] currencies =
-        [
-            ("AUD", "Australian Dollar"), ("CAD", "Canadian Dollar"), ("CNY", "Chinese Yuan"),
-            ("EUR", "Euro"), ("GBP", "British Pound"), ("JPY", "Japanese Yen"),
-            ("NZD", "New Zealand Dollar"), ("USD", "US Dollar")
-        ];
+        var currencies = CompatibilityCurrencyCatalog.DefaultChoices;
         var currency = Field("choice", "Currency", help: "Currency for this price break");
         currency["choices"] = new JsonArray(currencies.Select(c => (JsonNode)new JsonObject
             { ["value"] = c.Code, ["display_name"] = c.Code + " - " + c.Name }).ToArray());

@@ -61,6 +61,62 @@ public sealed class BootstrapContractTests
     }
 
     [Fact]
+    public async Task RootOptions_MatchesPublicMetadata_WithoutDatabaseOrActorLookup()
+    {
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["Authentication:PublicOrigin"] = "https://localhost",
+                    ["ConnectionStrings:MyInvenTree"] = "",
+                    ["Private:Password"] = "private-setting-sentinel"
+                })));
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false
+        });
+        var ct = TestContext.Current.CancellationToken;
+        foreach (var (route, hasContext) in new[]
+        {
+            ("/api/", false), ("/api/?context=True", true),
+            ("/api/?context=1", true), ("/api/?context=true&context=false", false)
+        })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Options, route);
+            request.Headers.TryAddWithoutValidation("Cookie", "sessionid=" + new string('a', 64));
+            using var response = await client.SendAsync(request, ct);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+            Assert.True(response.Headers.CacheControl?.NoStore == true);
+            Assert.False(response.Headers.Contains("Set-Cookie"));
+            Assert.Equal(new[] { "GET", "HEAD", "OPTIONS" }, response.Content.Headers.Allow.Order());
+            var raw = await response.Content.ReadAsStringAsync(ct);
+            Assert.DoesNotContain("private-setting-sentinel", raw);
+            var body = JsonNode.Parse(raw)!.AsObject();
+            Assert.Equal(hasContext ? 5 : 4, body.Count);
+            Assert.Equal("Info", body["name"]!.GetValue<string>());
+            Assert.Equal("JSON endpoint for InvenTree server information.\n\nUse to confirm that the server is running, etc.",
+                body["description"]!.GetValue<string>());
+            Assert.Equal("application/json", Assert.Single(body["renders"]!.AsArray())!.GetValue<string>());
+            Assert.Equal("application/json", Assert.Single(body["parses"]!.AsArray())!.GetValue<string>());
+            Assert.False(body.ContainsKey("actions"));
+            Assert.False(body.ContainsKey("model"));
+            Assert.Equal(hasContext, body.ContainsKey("context"));
+            if (hasContext) Assert.Empty(body["context"]!.AsObject());
+        }
+        using var head = new HttpRequestMessage(HttpMethod.Head, "/api/");
+        using var headResponse = await client.SendAsync(head, ct);
+        Assert.Equal(HttpStatusCode.OK, headResponse.StatusCode);
+        Assert.Equal("application/json", headResponse.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(new[] { "GET", "HEAD", "OPTIONS" }, headResponse.Content.Headers.Allow.Order());
+        Assert.Empty(await headResponse.Content.ReadAsByteArrayAsync(ct));
+        using var wrongHost = new HttpRequestMessage(HttpMethod.Options, "/api/");
+        wrongHost.Headers.Host = "other.invalid";
+        using var denied = await client.SendAsync(wrongHost, ct);
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+    }
+
+    [Fact]
     public async Task AnonymousIcons_ExposeRealPinnedCatalogueAndAllowlistedAssetsWithoutDatabase()
     {
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>

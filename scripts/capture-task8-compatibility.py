@@ -155,15 +155,27 @@ def startup(core):
               ("me", "/api/user/me/?roles=true")]
     for role, client in clients.items():
         for name, route in routes:
-            # Assert the outcomes already confirmed in the reviewed Task 8
-            # report. Auth config/me remain observations for non-admin actors.
-            expected = 200 if role == "superuser" or name in ("server", "icons") else None
-            if name in ("global-settings", "user-settings", "status"):
-                expected = 401 if role == "anonymous" else 200
+            # All of these role/route outcomes were observed on round 1.
+            expected = 401 if role == "anonymous" and name in (
+                "global-settings", "user-settings", "status", "me") else 200
             observe(core, f"{role}-{name}", client, role, "GET", route, expected=expected)
-        # Previously unmeasured root OPTIONS: collect real responses before
-        # implementing any new .NET handler. Do not assume parity or status.
-        observe(core, f"{role}-server-options", client, role, "OPTIONS", "/api/")
+        # Round-1 capture (49367246545) established the public root metadata
+        # shape for every actor. Name/description are source-audited from
+        # InfoView and DRF 3.18.3; compare raw literals in memory, not logs.
+        for suffix, route in (("", "/api/"), ("-context", "/api/?context=True")):
+            case = f"{role}-server-options{suffix}"
+            root = observe(core, case, client, role, "OPTIONS", route, expected=200)
+            expected_metadata = {
+                "name": "Info",
+                "description": "JSON endpoint for InvenTree server information.\n\nUse to confirm that the server is running, etc.",
+                "renders": ["application/json", "text/html"],
+                "parses": ["application/json", "application/x-www-form-urlencoded", "multipart/form-data"],
+            }
+            if suffix:
+                expected_metadata["context"] = {}
+            require(root.json() == expected_metadata, case + "-metadata-shape")
+            require(set(v.strip() for v in root.headers.get("Allow", "").split(","))
+                    == {"GET", "HEAD", "OPTIONS"}, case + "-allow")
     admin = clients["superuser"]
     restricted = clients["restricted"]
     anonymous = clients["anonymous"]
@@ -197,7 +209,7 @@ def startup(core):
     require(before == part_snapshot(core), "part-unchanged-after-options")
     # Exact route/body from pinned App.tsx. Only a synthetic trace, not a Part write.
     observe(core, "trace-end", admin, "superuser", "POST", "/api/system-internal/observability/end",
-            {"traceid": "00-00000000000000000000000000000001-0000000000000001-01"})
+            {"traceid": "00-00000000000000000000000000000001-0000000000000001-01"}, expected=200)
     for role, client in [("superuser", admin), ("restricted", restricted)]:
         observe(core, f"{role}-session-retained", client, role, "GET", core.SESSION, expected=200)
 

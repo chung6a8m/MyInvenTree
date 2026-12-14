@@ -55,7 +55,9 @@ internal static class BootstrapSettings
             "{{ part.IPN if part.IPN }}{{ ' | ' if part.IPN }}{{ part.name }}{{ ' | ' if part.revision }}{{ part.revision if part.revision }}",
             "Part Name Display Format", "Pinned baseline Part name display format", "string");
         yield return new(34, "INVENTREE_DEFAULT_CURRENCY", "USD", "Default Currency",
-            "Pinned metadata vocabulary only; no currency transaction support", "string");
+            "Pinned metadata vocabulary only; no currency transaction support", "string",
+            CompatibilityCurrencyCatalog.DefaultChoices.Select(c =>
+                new Choice(c.Code, c.Code + " - " + c.Name)).ToArray());
     }
 
     private static IEnumerable<Setting> User()
