@@ -1,0 +1,53 @@
+{
+  "case_id": "auth-session-anonymous-01",
+  "upstream": {
+    "tag": "1.7.6",
+    "sha": "0a803ef22a736a479439a73d4776ed26abb59924"
+  },
+  "source": "github-actions-49237968573",
+  "role": "anonymous",
+  "captured_at": "2026-12-14T07:48:21.320+00:00",
+  "preconditions": "fresh browser-equivalent HTTP session; no credentials",
+  "request": {
+    "method": "GET",
+    "url": "/api/auth/v1/auth/session",
+    "headers": {
+      "accept": "application/json",
+      "accept-language": "en"
+    },
+    "body": null
+  },
+  "expected": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "max-age=0, no-cache, no-store, must-revalidate, private",
+      "vary": "origin, Cookie, Accept-Language",
+      "set-cookie": "[REDACTED]"
+    },
+    "body": {
+      "status": 401,
+      "data": {
+        "flows": [
+          {
+            "id": "login"
+          },
+          {
+            "id": "mfa_login_webauthn"
+          }
+        ]
+      },
+      "meta": {
+        "is_authenticated": false
+      }
+    }
+  },
+  "domain_assertions": [
+    "Session is not authenticated"
+  ],
+  "review": {
+    "status": "Captured",
+    "reviewer": "ChatGPT (automated repository review)",
+    "notes": "Compared candidate from artifact 16728442127 with run 49237968573/job 151477311673. Real HTTP 401 with is_authenticated false; no personal data; Set-Cookie value redacted by importer. Cookie attributes were not retained in this capture and require additional CSRF/session audit; no .NET parity claimed."
+  }
+}

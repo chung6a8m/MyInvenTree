@@ -2,7 +2,7 @@
 
 Baseline: InvenTree 1.7.6 @ 0a803ef22a736a479439a73d4776ed26abb59924.
 
-**Capture status: pending.** Không có fixture kết quả thật nào tại thời điểm tạo bộ công cụ này. Test synthetic chỉ tồn tại trong temp dir của unit tests; không dùng làm bằng chứng parity.
+**Capture status: 2/11 reviewed.** Bootstrap và anonymous session đã capture trong [Run 49237968573](https://github.com/chung6a8m/MyInvenTree/actions/runs/49237968573) (artifact 16728442127), trước khi flow thất bại ở login. Test synthetic chỉ tồn tại trong temp dir của unit tests; không dùng làm bằng chứng parity.
 
 ## Quy trình thu thập
 
@@ -55,4 +55,4 @@ node scripts/verify-contract-fixtures.mjs --allow-pending
 node scripts/verify-contract-fixtures.mjs
 ```
 
-Strict mode requires all case IDs; pending mode only relaxes missing cases and **does not** relax baseline, structure, review or credential validation. No fixture exists until a real capture is reviewed. Credential fields may be null or exactly `[REDACTED]`; authorization/cookie values must be redacted. The checker is defense-in-depth, not a complete secret scanner and not proof of genuine runtime provenance. Strict completeness CI intentionally fails while any case is missing. See [contracts](../../../docs/compatibility/contracts.md) and [matrix](../../../docs/compatibility/matrix.md).
+Strict mode requires all case IDs; pending mode only relaxes missing cases and **does not** relax baseline, structure, review or credential validation. Only reviewed real captures are fixtures. Credential fields may be null or exactly `[REDACTED]`; authorization/cookie values must be redacted. The checker is defense-in-depth, not a complete secret scanner and not proof of genuine runtime provenance. Strict completeness CI intentionally fails while any case is missing. See [contracts](../../../docs/compatibility/contracts.md) and [matrix](../../../docs/compatibility/matrix.md).

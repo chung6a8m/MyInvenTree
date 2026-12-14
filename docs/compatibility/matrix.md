@@ -2,7 +2,7 @@
 
 - **Baseline:** [InvenTree 1.7.6](../../UPSTREAM.md)
 - **Snapshot:** 2026-12-14
-- **Tình trạng:** đã audit một phần source và lập danh mục P0; chưa có live capture. Mọi workflow trong phạm vi vẫn ở `Not assessed`; riêng plugin/Django admin được đánh dấu `Out of scope`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
+- **Tình trạng:** đã audit một phần source và lập danh mục P0; 2/11 endpoint cases đã live capture và review. Mọi workflow trong phạm vi vẫn ở `Not assessed`; riêng plugin/Django admin được đánh dấu `Out of scope`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
 
 ## Workflow parity
 
@@ -28,8 +28,8 @@ P0 phải ghi **đường dẫn thực tế** từ API/router/frontend baseline,
 
 | Case ID | Method + path | Client / use case | Role / precondition | Fixture path | Test path | Divergence / decision | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `auth-bootstrap-01` | GET `/api/` (source audit) | React bootstrap | Anonymous | — | — | Chưa capture | Not assessed |
-| `auth-session-anonymous-01` | GET `/api/auth/v1/auth/session` (source audit) | Anonymous session | Anonymous | — | — | Chưa capture | Not assessed |
+| `auth-bootstrap-01` | GET `/api/` (source audit) | React bootstrap | Anonymous | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-bootstrap-01.json) | — | [Run 49237968573](https://github.com/chung6a8m/MyInvenTree/actions/runs/49237968573) | Captured |
+| `auth-session-anonymous-01` | GET `/api/auth/v1/auth/session` (source audit) | Anonymous session | Anonymous | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-session-anonymous-01.json) | — | [Run 49237968573](https://github.com/chung6a8m/MyInvenTree/actions/runs/49237968573) | Captured |
 | `auth-login-01` | POST `/api/auth/v1/auth/login` (source audit) | Login | Synthetic valid user | — | — | Chưa capture | Not assessed |
 | `auth-session-01` | GET `/api/auth/v1/auth/session` (source audit) | Session | Authenticated | — | — | Chưa capture | Not assessed |
 | `auth-roles-01` | GET `/api/user/me/roles/` (source audit) | Roles | Authenticated | — | — | Chưa capture | Not assessed |
@@ -41,7 +41,7 @@ P0 phải ghi **đường dẫn thực tế** từ API/router/frontend baseline,
 | `part-form-permission-01` | OPTIONS, audit tiếp | Restricted Part form | Restricted role | — | — | Chưa capture | Not assessed |
 | `stock-transfer-01` | **Chưa capture** | Transfer Stock | Chưa biết | — | — | — | Not assessed |
 
-Các dòng trên là **source audit / kế hoạch capture**, không phải fixture kết quả đã xác minh. Xem [case inventory, capture và validator](../../tests/Compatibility/Fixtures/README.md) để tái tạo. Strict completeness gate chưa đạt; không nâng trạng thái khi chưa có response thật và review.
+Hai dòng `Captured` có fixture từ upstream chạy thật; các dòng khác vẫn là **source audit / kế hoạch capture**, không phải fixture kết quả đã xác minh. Xem [case inventory, capture và validator](../../tests/Compatibility/Fixtures/README.md) để tái tạo. Strict completeness gate chưa đạt; không nâng trạng thái khi chưa có response thật và review.
 
 ## Trạng thái chuẩn
 
