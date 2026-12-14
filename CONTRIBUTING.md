@@ -1,6 +1,6 @@
 # Contributing to MyInvenTree
 
-**Trạng thái:** Quy ước cho các PR tiếp theo; hiện repo chỉ mới có tài liệu và chưa có build/test pipeline hoạt động.
+**Trạng thái:** Quy ước cho các PR tiếp theo; P0 có CI kiểm tra baseline/fixtures/spike và Task 5 có .NET foundation build/test pipeline.
 
 ## Trước khi thay đổi
 
@@ -36,7 +36,7 @@ Một PR hoàn tất nghiệp vụ phải qua validation, authorization, transac
 
 ## Các thư mục dự kiến
 
-Mã nguồn .NET và frontend sẽ nằm trong `src/`; tests ở `tests/`; migrator trong `tools/`, như mô tả ở [architecture overview](docs/architecture/overview.md). **Các thư mục đó chưa tồn tại cho tới khi task tương ứng được triển khai.**
+Mã nguồn .NET và frontend nằm trong `src/`; tests ở `tests/`; migrator dự kiến trong `tools/`, như mô tả ở [architecture overview](docs/architecture/overview.md). Task 5 tạo API/Core/Infrastructure và ba .NET test projects; xem [cách build/test](README.md#chạy-nền-tảng-net-p1-task-5).
 
 ## Báo lỗi tương thích
 

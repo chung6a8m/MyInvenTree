@@ -1,7 +1,7 @@
 # Chiến lược kiểm thử và Definition of Done
 
 - **Baseline:** [InvenTree 1.7.6](../../UPSTREAM.md).
-- **Tình trạng:** chiến lược; chưa có test suite hoặc CI đang chạy cho MyInvenTree.
+- **Tình trạng:** P0 có fixture/baseline/spike CI. Task 5 có solution, xUnit v3 và WebApplicationFactory, kiểm thử HTTP liveness; Unit/Compatibility chưa có test nghiệp vụ, chưa có PostgreSQL integration hoặc .NET parity.
 - **Đích:** hành vi đúng và an toàn dữ liệu được chứng minh, không chỉ compile và trả HTTP 200.
 
 ## 1. Test pyramid

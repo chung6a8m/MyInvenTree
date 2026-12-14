@@ -2,6 +2,7 @@ name: P1 .NET foundation
 on:
   push:
     branches:
+      - 'main'
       - 'p1/task-5-solution-host-test-harness'
     paths:
       - 'MyInvenTree.slnx'
@@ -26,9 +27,10 @@ on:
         description: .NET build configuration
         type: choice
         options:
+          - Both
           - Debug
           - Release
-        default: Release
+        default: Both
         required: true
 
 permissions:
@@ -38,11 +40,15 @@ jobs:
   linux-foundations:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        build_profile: ${{ fromJSON(inputs.BuildProfile == 'Debug' && '["Debug"]' || inputs.BuildProfile == 'Release' && '["Release"]' || '["Debug","Release"]') }}
     defaults:
       run:
         shell: pwsh
     env:
-      BUILD_PROFILE: ${{ inputs.BuildProfile || 'Release' }}
+      BUILD_PROFILE: ${{ matrix.build_profile }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,12 +62,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Solution build failed ($LASTEXITCODE)" }
       - name: Test HTTP liveness contract
         run: |
-          dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter HealthEndpoint_ReturnsOk --logger 'trx;LogFileName=health.trx'
-          if ($LASTEXITCODE -ne 0) { throw "Liveness test failed ($LASTEXITCODE)" }
+          dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration $env:BUILD_PROFILE --no-build --filter 'FullyQualifiedName~HealthEndpointTests' --logger 'trx;LogFileName=health.trx'
+          if ($LASTEXITCODE -ne 0) { throw "Liveness tests failed ($LASTEXITCODE)" }
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: p1-foundations-test-results
+          name: p1-foundations-test-results-${{ matrix.build_profile }}
           path: tests/**/TestResults/*.trx
           if-no-files-found: warn

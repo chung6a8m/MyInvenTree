@@ -128,11 +128,13 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 **Interfaces:**
 - Produces: `GET /health/live` trả 200 trong test host; `Program` entrypoint cho WebApplicationFactory; dependency direction API → Core, Infrastructure → Core.
 
-- [ ] **Step 1: Viết failing HTTP test** `HealthEndpoint_ReturnsOk` dùng WebApplicationFactory, check 200 cho `/health/live`.
-- [ ] **Step 2: Chạy** `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter HealthEndpoint_ReturnsOk`, kỳ vọng test FAIL/endpoint chưa có.
-- [ ] **Step 3: Tạo solution/projects/host**, register health endpoint và testing entrypoint. Chưa tạo Catalog/Stock CRUD chỉ để có cấu trúc.
+- [x] **Step 1: Viết failing HTTP test** `HealthEndpoint_ReturnsOk` dùng WebApplicationFactory, check 200 cho `/health/live`.
+- [x] **Step 2: Chạy** `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter HealthEndpoint_ReturnsOk`, kỳ vọng test FAIL/endpoint chưa có.
+- [x] **Step 3: Tạo solution/projects/host**, register health endpoint và testing entrypoint. Chưa tạo Catalog/Stock CRUD chỉ để có cấu trúc.
 - [ ] **Step 4: Chạy** `dotnet build MyInvenTree.slnx` và `dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --filter HealthEndpoint_ReturnsOk`, kỳ vọng PASS.
-- [ ] **Step 5: Commit** scaffold và test.
+- [x] **Step 5: Commit** scaffold và test.
+
+**Task 5 evidence (14/12/2026):** RED commit [90cae00](https://github.com/chung6a8m/MyInvenTree/commit/90cae0020db7dda32c62c98709e853ebba3da944), [run 49305351883](https://github.com/chung6a8m/MyInvenTree/actions/runs/49305351883): Release build PASS (0 warnings/errors), đúng 1 test FAIL, expected OK/actual NotFound. Draft scaffold được chuẩn bị trên nhánh Task 4 đã sign-off trước merge; sau PR #4 merge, đồng bộ main `60490f3f005c0eb605abece01f4dd6b350edebe0` bằng merge commit, không merge P1 vào main. GREEN bổ sung ASP.NET Core health checks, public partial Program, liveness độc lập với dependency, test chống regression khi một dependency unhealthy. CI Linux x64 / PowerShell Debug và Release; Step 4 chưa đánh dấu cho tới khi log GREEN xác nhận. Unit/Compatibility skeleton chưa có business/contract tests; 11 captured fixtures không đổi, không nâng parity. Không bắt đầu Task 6–9 hoặc tự merge PR.
 
 ## Task 6 — P1: PostgreSQL + EF migration và durability skeleton
 
