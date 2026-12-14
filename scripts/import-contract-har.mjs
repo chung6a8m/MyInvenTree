@@ -4,13 +4,19 @@ import { readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { BASELINE, CASES, ROOT, REDACTED, sensitive, validateFixture } from './verify-contract-fixtures.mjs';
+import { BASELINE, CASES, ROOT, REDACTED, sensitive, isPermissionList, validateFixture } from './verify-contract-fixtures.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const allowed = new Set(['accept','accept-language','content-type','allow','www-authenticate','vary','cache-control','location','authorization','cookie','set-cookie','x-csrftoken','x-session-token']);
-function scrub(value) {
-  if (Array.isArray(value)) return value.map(scrub);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,sensitive(k)?REDACTED:scrub(v)]));
+function scrub(value, path = [], roleMap = false) {
+  if (Array.isArray(value)) return value.map((v,i)=>scrub(v,[...path,String(i)],roleMap));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v])=>{
+    if (roleMap && path.join('/') === 'permissions') {
+      if (!isPermissionList(v)) throw Error('invalid permission list');
+      return [k,v];
+    }
+    return [k,sensitive(k)?REDACTED:scrub(v,[...path,k],roleMap)];
+  }));
   return value;
 }
 function headers(items) {
@@ -25,12 +31,12 @@ function headers(items) {
   }
   return out;
 }
-function jsonBody(text, encoding) {
+function jsonBody(text, encoding, roleMap = false) {
   if (typeof text !== 'string') throw Error('HAR body missing; export with content');
   if (encoding && encoding !== 'base64') throw Error('unsupported HAR body encoding');
   if (encoding === 'base64') text=Buffer.from(text,'base64').toString('utf8');
   if (text === '') return null;
-  try { return scrub(JSON.parse(text)); } catch { throw Error('only JSON or empty bodies are supported'); }
+  try { return scrub(JSON.parse(text), [], roleMap); } catch { throw Error('only JSON or empty bodies are supported'); }
 }
 try {
   const [har,index,id,role,preconditions,source,...extra]=process.argv.slice(2);
@@ -49,7 +55,7 @@ try {
   if (!['http:','https:'].includes(u.protocol) || !['localhost','127.0.0.1','[::1]'].includes(u.hostname) || u.username || u.password || u.hash) throw Error('capture only isolated loopback API');
   for (const key of [...u.searchParams.keys()]) if (sensitive(key)) u.searchParams.set(key,REDACTED);
   const requestBody=entry.request.postData ? jsonBody(entry.request.postData.text) : null;
-  const responseBody=jsonBody(entry.response.content.text,entry.response.content.encoding);
+  const responseBody=jsonBody(entry.response.content.text,entry.response.content.encoding,id === 'auth-roles-01');
   const f={case_id:id,upstream:{...BASELINE},source,captured_at:entry.startedDateTime,role,preconditions,
     request:{method:entry.request.method,url:u.pathname+u.search,headers:headers(entry.request.headers),body:requestBody},
     expected:{status:entry.response.status,headers:headers(entry.response.headers),body:responseBody},

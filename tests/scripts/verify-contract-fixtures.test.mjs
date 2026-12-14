@@ -13,7 +13,7 @@ function fixture(id = 'auth-bootstrap-01') {
   return {case_id:id, upstream:{...BASELINE}, source:'synthetic-unit-test-only',
     captured_at:'2026-12-14T00:00:00Z', role:'synthetic', preconditions:'test only',
     request:{method,url:route || '/api/test-only/',headers:{},body:null},
-    expected:{status:200,headers:{},body:{}}, domain_assertions:[],
+    expected:{status:200,headers:{},body:id === 'auth-roles-01' ? {permissions:{accesstoken:['view'],idtoken:['add'],refreshtoken:[]}} : {}}, domain_assertions:[],
     review:{status:'Captured',reviewer:'synthetic-test',notes:'test only'}};
 }
 function run(t, change, strict = false, all = false) {
@@ -55,3 +55,21 @@ for (const [name,change,pattern] of [
 ]) {
   test(name,t=>{const r=run(t,change); assert.equal(r.status,1); assert.match(r.stderr,pattern); assert.doesNotMatch(r.stderr,/fake-test-secret/);});
 }
+
+test('credential-shaped permission model names are allowed only as permission arrays', t => {
+  assert.equal(run(t,()=>{},true,true).status,0);
+  const root=mkdtempSync(join(tmpdir(),'role-contract-test-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const dir=join(root,'boot-auth');
+  mkdirSync(dir,{recursive:true});
+  const f=fixture('auth-roles-01');
+  const p=join(dir,'auth-roles-01.json');
+  for (const invalid of [REDACTED,'fake-test-secret',['view','fake-test-secret']]) {
+    f.expected.body.permissions.accesstoken=invalid;
+    writeFileSync(p,JSON.stringify(f));
+    const result=spawnSync(process.execPath,[cli,'--root',root,'--allow-pending'],{encoding:'utf8'});
+    assert.equal(result.status,1);
+    assert.match(result.stderr,/permission map/);
+    assert.doesNotMatch(result.stderr,/fake-test-secret/);
+  }
+});

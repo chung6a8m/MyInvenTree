@@ -25,18 +25,23 @@ export const sensitive = k => /^(?:authorization|proxyauthorization|cookie|setco
 
 function fail(message) { throw new Error(message); }
 function check(condition, message) { if (!condition) fail(message); }
-function scan(value) {
+// Permission map keys can coincide with credential field names. The exception
+// is restricted to a known roles response path and exact permission verbs.
+export const isPermissionList = v => Array.isArray(v) && v.every(x => ['add','change','delete','view'].includes(x));
+function scan(value, path = [], roleMap = false) {
   if (typeof value === 'string') {
     check(!/authorization\s*:\s*(?:token|bearer|basic)\s+(?!\[REDACTED\])[\w+./=-]+|^(?:token|bearer|basic)\s+(?!\[REDACTED\])(?=[\w+./=-]*\d|[\w+./=-]{20,})[\w+./=-]+$/i.test(value), 'credential-like string');
     check(!/\beyJ[\w-]+\.[\w-]+\.[\w-]+\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:gh[pousr]_|github_pat_|sk_live_)[a-z0-9_]+/i.test(value), 'credential-like string');
     check(!/(?:password|passwd|api[_-]?key|access[_-]?token|sessionid|csrftoken|secret)\s*[=:]\s*(?!\[REDACTED\])[\w+./=-]{3,}/i.test(value), 'credential-like string');
     check(!/^<[^>]+>$/.test(value), 'template placeholder');
   } else if (Array.isArray(value)) {
-    value.forEach(scan);
+    value.forEach((v,i) => scan(v, [...path, String(i)], roleMap));
   } else if (object(value)) {
     for (const [k, v] of Object.entries(value)) {
-      if (sensitive(k)) check(v === REDACTED || v === null, 'unredacted credential field');
-      scan(v);
+      const permissionEntry = roleMap && path.join('/') === 'expected/body/permissions';
+      if (permissionEntry) check(isPermissionList(v), 'permission map must retain permission verbs, not redacted values');
+      else if (sensitive(k)) check(v === REDACTED || v === null, 'unredacted credential field');
+      scan(v, [...path, k], roleMap);
     }
   }
 }
@@ -51,7 +56,7 @@ function headers(v) {
 }
 export function validateFixture(f, file, root = ROOT) {
   check(object(f), 'fixture must be an object');
-  scan(f);
+  scan(f, [], f.case_id === 'auth-roles-01');
   for (const k of ['case_id','source','captured_at','role','preconditions']) check(nonempty(f[k]), 'missing or empty ' + k);
   check(/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(f.case_id) && has(CASES, f.case_id), 'unknown case_id');
   const [folder, method, path] = CASES[f.case_id];
@@ -74,6 +79,7 @@ export function validateFixture(f, file, root = ROOT) {
   check(object(f.expected) && Number.isInteger(f.expected.status) && f.expected.status >= 100 && f.expected.status <= 599, 'invalid expected status');
   headers(f.expected.headers);
   check(has(f.expected, 'body'), 'missing expected body');
+  if (f.case_id === 'auth-roles-01') check(object(f.expected.body) && object(f.expected.body.permissions), 'missing permissions map');
   check(Array.isArray(f.domain_assertions) && f.domain_assertions.every(nonempty), 'invalid domain_assertions');
   check(object(f.review) && f.review.status === 'Captured' && nonempty(f.review.reviewer) && nonempty(f.review.notes), 'missing capture review');
   return f.case_id;

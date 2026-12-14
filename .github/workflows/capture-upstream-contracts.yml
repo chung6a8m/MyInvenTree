@@ -81,7 +81,23 @@ jobs:
             sleep 2
           done
           test "$ready" = 1
-          python scripts/capture-p0-http.py
+          status=0
+          python scripts/capture-p0-http.py || status=$?
+          if [ "$status" != 0 ]; then
+            # Server log stays private. Print only syntactically restricted stack locations and exception classes.
+            python - <<'PY'
+          import os, re
+          from pathlib import Path
+          text = (Path(os.environ["RUNNER_TEMP"]) / "p0-server.log").read_text(errors="replace")
+          for path, line, func in re.findall(r'File "([^"\n]+)", line (\d+), in ([A-Za-z_][A-Za-z0-9_<>]{0,79})', text)[-20:]:
+              name = Path(path).name
+              if re.fullmatch(r'[A-Za-z0-9_.-]{1,100}', name):
+                  print(f"Upstream stack: {name}:{line} in {func}")
+          for kind in re.findall(r'(?m)^([A-Za-z_][A-Za-z0-9_.]{0,100}(?:Error|Exception)):', text)[-5:]:
+              print("Upstream exception class:", kind)
+          PY
+          fi
+          exit "$status"
       - name: Upload scrubbed review candidates only
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

@@ -2,7 +2,7 @@
 
 - **Baseline:** [InvenTree 1.7.6](../../UPSTREAM.md)
 - **Snapshot:** 2026-12-14
-- **Tình trạng:** đã audit một phần source và lập danh mục P0; 2/11 endpoint cases đã live capture và review. Mọi workflow trong phạm vi vẫn ở `Not assessed`; riêng plugin/Django admin được đánh dấu `Out of scope`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
+- **Tình trạng:** đã audit một phần source và lập danh mục P0; 8/11 endpoint cases đã live capture và review. Mọi workflow trong phạm vi vẫn ở `Not assessed`; riêng plugin/Django admin được đánh dấu `Out of scope`. Đây là **danh mục vùng chức năng để bắt đầu**, không phải tuyên bố đã tồn tại chính xác các endpoint hoặc đã port.
 
 ## Workflow parity
 
@@ -30,18 +30,18 @@ P0 phải ghi **đường dẫn thực tế** từ API/router/frontend baseline,
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `auth-bootstrap-01` | GET `/api/` (source audit) | React bootstrap | Anonymous | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-bootstrap-01.json) | — | [Run 49237968573](https://github.com/chung6a8m/MyInvenTree/actions/runs/49237968573) | Captured |
 | `auth-session-anonymous-01` | GET `/api/auth/v1/auth/session` (source audit) | Anonymous session | Anonymous | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-session-anonymous-01.json) | — | [Run 49237968573](https://github.com/chung6a8m/MyInvenTree/actions/runs/49237968573) | Captured |
-| `auth-login-01` | POST `/api/auth/v1/auth/login` (source audit) | Login | Synthetic valid user | — | — | Chưa capture | Not assessed |
-| `auth-session-01` | GET `/api/auth/v1/auth/session` (source audit) | Session | Authenticated | — | — | Chưa capture | Not assessed |
-| `auth-roles-01` | GET `/api/user/me/roles/` (source audit) | Roles | Authenticated | — | — | Chưa capture | Not assessed |
-| `auth-logout-01` | DELETE `/api/auth/v1/auth/session` (source audit) | Logout | Active session | — | — | Chưa capture | Not assessed |
-| `auth-expired-01` | GET `/api/auth/v1/auth/session` (source audit) | Expired/revoked session | Expired session | — | — | Chưa capture | Not assessed |
-| `part-form-options-01` | OPTIONS `/api/part/` (source audit) | Create Part form | Part add role | — | — | Chưa capture | Not assessed |
-| `part-form-edit-options-01` | OPTIONS, audit detail route | Edit Part | Existing synthetic Part | — | — | Chưa capture | Not assessed |
+| `auth-login-01` | POST `/api/auth/v1/auth/login` | Login | Synthetic valid user | — | — | Real upstream HTTP 500; successful login not captured | Not assessed |
+| `auth-session-01` | GET `/api/auth/v1/auth/session` | Session | Authenticated | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-session-01.json) | — | 200; seeded session (methods empty); [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
+| `auth-roles-01` | GET `/api/user/me/roles/` | Roles | Authenticated | — | — | HTTP 200 candidate rejected: permission-map redaction; recapture required | Not assessed |
+| `auth-logout-01` | DELETE `/api/auth/v1/auth/session` | Logout | Active session | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-logout-01.json) | — | 401; anonymous after logout; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
+| `auth-expired-01` | GET `/api/auth/v1/auth/session` | Expired/revoked session | Expired session | [fixture](../../tests/Compatibility/Fixtures/boot-auth/auth-expired-01.json) | — | 401; prior session revoked; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
+| `part-form-options-01` | OPTIONS `/api/part/` | Create Part form | Part add role | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-options-01.json) | — | 200; POST/PUT/GET metadata; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
+| `part-form-edit-options-01` | OPTIONS `/api/part/1/` | Edit Part | Existing synthetic Part | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-edit-options-01.json) | — | 200; PUT/GET metadata; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
 | `part-form-dependent-01` | OPTIONS, field/route chưa xác định | Dependent fields | Changed form state | — | — | Chưa capture | Not assessed |
-| `part-form-permission-01` | OPTIONS, audit tiếp | Restricted Part form | Restricted role | — | — | Chưa capture | Not assessed |
+| `part-form-permission-01` | OPTIONS `/api/part/` | Restricted Part form | Restricted role | [fixture](../../tests/Compatibility/Fixtures/part-form/part-form-permission-01.json) | — | 403; restricted role; [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669) | Captured |
 | `stock-transfer-01` | **Chưa capture** | Transfer Stock | Chưa biết | — | — | — | Not assessed |
 
-Hai dòng `Captured` có fixture từ upstream chạy thật; các dòng khác vẫn là **source audit / kế hoạch capture**, không phải fixture kết quả đã xác minh. Xem [case inventory, capture và validator](../../tests/Compatibility/Fixtures/README.md) để tái tạo. Strict completeness gate chưa đạt; không nâng trạng thái khi chưa có response thật và review.
+Tám dòng `Captured` có fixture từ upstream chạy thật; các dòng khác vẫn là **source audit / kế hoạch capture**, không phải fixture kết quả đã xác minh. Xem [case inventory, capture và validator](../../tests/Compatibility/Fixtures/README.md) để tái tạo. Authenticated cases were captured with an explicitly seeded Django session, not successful login. Part dynamic field audit found client-side category/default_location behavior, not server-dependent OPTIONS. Strict completeness gate chưa đạt; không nâng trạng thái khi chưa có response thật và review.
 
 ## Trạng thái chuẩn
 

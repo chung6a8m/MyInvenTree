@@ -2,7 +2,7 @@
 
 Baseline: InvenTree 1.7.6 @ 0a803ef22a736a479439a73d4776ed26abb59924.
 
-**Capture status: 2/11 reviewed.** Bootstrap và anonymous session đã capture trong [Run 49237968573](https://github.com/chung6a8m/MyInvenTree/actions/runs/49237968573) (artifact 16728442127), trước khi flow thất bại ở login. Test synthetic chỉ tồn tại trong temp dir của unit tests; không dùng làm bằng chứng parity.
+**Capture status: 8/11 reviewed.** Bootstrap và anonymous session đã capture trong [Run 49237968573](https://github.com/chung6a8m/MyInvenTree/actions/runs/49237968573) (artifact 16728442127), trước khi flow thất bại ở login. Six more fixtures were reviewed from [Run 49243609669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49243609669), artifact 16730546931, and checksum-promoted in commit 0b3eb1cf7757bfb514824de8e97b057f1ad97982. Roles candidate was rejected because the previous scrubber redacted permission-model names; fixed path-aware redaction requires recapture. Test synthetic chỉ tồn tại trong temp dir của unit tests; không dùng làm bằng chứng parity.
 
 ## Quy trình thu thập
 
