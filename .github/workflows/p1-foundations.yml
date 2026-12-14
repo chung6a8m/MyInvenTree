@@ -61,21 +61,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      # Temporary, isolated scaffolding step. Remove after committing generated files.
-      - name: Generate initial EF migration for review
-        run: |
-          $env:ConnectionStrings__MyInvenTree = 'Host=127.0.0.1;Database=myinventree;Username=myinventree'
-          dotnet tool restore
-          if ($LASTEXITCODE -ne 0) { throw "EF tool restore failed ($LASTEXITCODE)" }
-          dotnet restore MyInvenTree.slnx
-          if ($LASTEXITCODE -ne 0) { throw "Solution restore failed ($LASTEXITCODE)" }
-          dotnet ef migrations add InitialOutbox --project src/MyInvenTree.Infrastructure --startup-project src/MyInvenTree.Api --output-dir Persistence/Migrations --configuration $env:BUILD_PROFILE
-          if ($LASTEXITCODE -ne 0) { throw "Migration scaffolding failed ($LASTEXITCODE)" }
-          Get-ChildItem src/MyInvenTree.Infrastructure/Persistence/Migrations -File | Sort-Object Name | ForEach-Object {
-            Write-Output "===MIGRATION $($_.Name)==="
-            Get-Content $_.FullName
-            Write-Output "===END MIGRATION==="
-          }
       - name: Validate development Compose
         run: |
           $env:MYINVENTREE_POSTGRES_PASSWORD = [Guid]::NewGuid().ToString('N')

@@ -1,6 +1,6 @@
 # Kiến trúc đích MyInvenTree
 
-> **Trạng thái:** thiết kế được chọn ngày 2026-12-14, P1 Task 5 dựng solution và host liveness; phần nghiệp vụ, persistence, worker và React vẫn là thiết kế dự kiến. Tên file/namespace cụ thể được chốt trong từng PR.
+> **Trạng thái:** thiết kế được chọn ngày 2026-12-14, P1 Task 5 dựng solution và host liveness; Task 6 thêm EF Core/PostgreSQL và outbox schema tối thiểu; phần nghiệp vụ, dispatcher/worker và React vẫn là thiết kế dự kiến. Tên file/namespace cụ thể được chốt trong từng PR.
 
 ## 1. Sơ đồ triển khai
 
@@ -129,7 +129,7 @@ docs/
   testing/
 ```
 
-Task 5 tạo `MyInvenTree.slnx`, API/Core/Infrastructure và ba test project Unit/Integration/Compatibility. API → Core và Infrastructure → Core; Core không phụ thuộc ASP.NET Core/EF Core. Host chỉ có `/health/live`; Worker, Web, Migrator và domain modules chưa tạo. Trong P1, có thể chia theo project nhỏ hơn hoặc gộp một số nơi miễn giữ dependency và module ownership.
+Task 5 tạo `MyInvenTree.slnx`, API/Core/Infrastructure và ba test project Unit/Integration/Compatibility. API → Core và Infrastructure → Core; Task 6 thêm API → Infrastructure ở composition root để đăng ký DbContext. Core không phụ thuộc ASP.NET Core/EF Core. Schema do EF migration sở hữu; DB connection lấy từ configuration, migration chạy tường minh, không chạy khi host start. Host chỉ có `/health/live`; Worker, Web, Migrator và domain modules chưa tạo. Trong P1, có thể chia theo project nhỏ hơn hoặc gộp một số nơi miễn giữ dependency và module ownership.
 
 ## 9. Chưa quyết định / cần spike
 
