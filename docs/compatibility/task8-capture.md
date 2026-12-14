@@ -71,3 +71,16 @@ These are implementation decisions, not accepted divergences. Owner review is re
 6. No new canonical fixture is promoted, no workflow or endpoint is marked Verified. Supplemental captures remain reviewed observations; exact startup-wide parity and all explicit divergences remain open until owner review and selected React browser acceptance.
 
 PR #8 remains Draft, no merge by this implementation pass.
+
+## PR #8 review round 1 — 2026-12-15 UTC+07
+
+Reviewed the Task 8 code and existing scope, including pinned `InvenTree/metadata.py`, `InvenTree/helpers.py`, `InvenTree/api.py`, `common/api.py`, setting dictionaries/serializers and React `SettingItem.tsx`. Findings addressed in this review commit (CI confirmation pending):
+
+- **Authorization consistency:** Part detail binds a positive long but the prior authorization requirement evaluated the raw route string. Canonicalize the typed ID for the opt-in requirement before permission evaluation, so a grant for an alias cannot unlock another object; GET/HEAD and OPTIONS agree. Existing string resource IDs retain their original semantics. Regression tests cover canonical and padded IDs and an alias-only grant.
+- **OPTIONS context:** pinned `str2bool` accepts case-insensitive true spellings and Django `QueryDict.get` selects the final value. Match those semantics and test positive/negative/repeated values. Add supplemental upstream probes for capitalized/numeric context; do not change canonical fixtures.
+- **Honest read-only preferences:** React `SettingItem` guards editing/toggling with `read_only`. Return it for the 17 default user preferences too; this is a deliberate additive schema difference from upstream's user-settings serializer (no write endpoint). Test every returned preference.
+- **Trace limit:** apply the same 16 KiB body bound to known and unknown-length requests without parsing or recording bytes. Test the boundary and oversized requests with valid origin/CSRF.
+- **Negative write evidence:** the previous label POST could be rejected solely due to missing CSRF. Exercise valid-CSRF deferred Part, label, and setting writes, assert rejection rather than a generic non-success, retain the persistence snapshot. The Task 7 fallback may reject a synthetic method-not-allowed endpoint with 403; exact unimplemented-method error parity is not claimed.
+- **Capture evidence:** assert already reviewed role/route and machine outcomes instead of accepting any non-5xx response; record actual sent CSRF header presence. Add three root OPTIONS observations (anonymous/restricted/superuser) before considering a root handler. New candidates remain supplemental and must be reviewed; no guessed root response.
+
+The 34 global/17 user keys all exist in the pinned dictionaries (source audit); disabled unsupported capabilities and no persisted user settings remain explicit scoped differences. Root OPTIONS, full media/method/redirect negotiation, supplemental response values, and actual pinned React browser/TLS acceptance remain open. The prior foundation CI on code `13864b4` is successful, but does not validate this review commit. No owner sign-off, parity promotion, new canonical fixture, business write, or main merge is asserted.

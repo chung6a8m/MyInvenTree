@@ -26,10 +26,23 @@ public static class BootstrapEndpoints
         app.MapPost("/api/system-internal/observability/end", TraceEnd).AllowAnonymous();
     }
 
-    private static IResult TraceEnd(HttpContext context)
+    private static async Task<IResult> TraceEnd(HttpContext context, CancellationToken ct)
     {
         AuthTransport.NoStore(context);
-        if (context.Request.ContentLength is > 16384) return Results.StatusCode(413);
+        const int maxBodyBytes = 16384;
+        if (context.Request.ContentLength is > maxBodyBytes) return Results.StatusCode(413);
+        // Also enforce the cap for chunked/unknown-length requests. Discard
+        // bounded bytes without parsing, recording or retaining trace data.
+        var buffer = new byte[4096];
+        var remaining = maxBodyBytes;
+        while (true)
+        {
+            var read = await context.Request.Body.ReadAsync(
+                buffer.AsMemory(0, Math.Min(buffer.Length, remaining + 1)), ct);
+            if (read == 0) break;
+            if (read > remaining) return Results.StatusCode(413);
+            remaining -= read;
+        }
         // Tracing is not enabled in P1. Match the pinned disabled-tracing
         // branch; no request data is logged, no trace or durable work is created.
         return Results.Json(new { status = "ok" });

@@ -96,8 +96,10 @@ internal static class BootstrapSettings
             ["typ"] = user.HasValue ? "user" : "inventree", ["confirm"] = false,
             ["confirm_text"] = "", ["flags"] = Array.Empty<string>()
         };
+        // Pinned React SettingItem disables edits/toggles via read_only.
+        // User defaults are just as read-only as global settings in P1.
+        row["read_only"] = true;
         if (user.HasValue) row["user"] = user.Value;
-        else row["read_only"] = true;
         return row;
     }
 

@@ -109,7 +109,7 @@ def observe(core, case, client, role, method, route, body=None, *, expected=None
         "source": "github-actions-" + os.environ["GITHUB_RUN_ID"],
         "captured_at": datetime.now(timezone.utc).isoformat(),
         "request": {"method": method, "path": route, "role": role,
-                    "body": scrub(body), "csrf_header_present": bool(client.cookies.get("csrftoken"))},
+                    "body": scrub(body), "csrf_header_present": "X-CSRFToken" in response.request.headers},
         "response": {"status": response.status_code, "kind": kind, "body": payload,
                      "allow": allowed,
                      "content_type": response.headers.get("Content-Type", "").split(";")[0]
@@ -155,32 +155,45 @@ def startup(core):
               ("me", "/api/user/me/?roles=true")]
     for role, client in clients.items():
         for name, route in routes:
-            # The exact anonymous/restricted outcomes are observations, not guesses.
-            observe(core, f"{role}-{name}", client, role, "GET", route,
-                    expected=200 if role == "superuser" or name == "server" else None)
+            # Assert the outcomes already confirmed in the reviewed Task 8
+            # report. Auth config/me remain observations for non-admin actors.
+            expected = 200 if role == "superuser" or name in ("server", "icons") else None
+            if name in ("global-settings", "user-settings", "status"):
+                expected = 401 if role == "anonymous" else 200
+            observe(core, f"{role}-{name}", client, role, "GET", route, expected=expected)
+        # Previously unmeasured root OPTIONS: collect real responses before
+        # implementing any new .NET handler. Do not assume parity or status.
+        observe(core, f"{role}-server-options", client, role, "OPTIONS", "/api/")
     admin = clients["superuser"]
     restricted = clients["restricted"]
     anonymous = clients["anonymous"]
     observe(core, "part-detail-get", admin, "superuser", "GET", detail, expected=200)
-    observe(core, "part-detail-head", admin, "superuser", "HEAD", detail)
-    observe(core, "part-detail-no-slash", admin, "superuser", "GET", detail.rstrip("/"))
+    observe(core, "part-detail-head", admin, "superuser", "HEAD", detail, expected=200)
+    observe(core, "part-detail-no-slash", admin, "superuser", "GET", detail.rstrip("/"), expected=404)
     observe(core, "part-missing-get", admin, "superuser", "GET", missing, expected=404)
     before = part_snapshot(core)
     require(before is not None, "part-before")
     for name, route, body in [
         ("collection", "/api/part/", None), ("detail", detail, None),
         ("context", detail + "?context=true", None),
+        ("context-capitalized", detail + "?context=True", None),
+        ("context-numeric", detail + "?context=1", None),
         ("unknown-field", detail, {"unknown-field": "unknown-field"}),
         ("unknown-action", detail, {"method": "unknown-action"}),
         ("forged-actor", detail, {"actor": "p0-admin", "pk": 2147483647}),
         ("missing-object", missing, None),
     ]:
-        observe(core, "options-"+name, admin, "superuser", "OPTIONS", route, body,
-                expected=200 if name in ("collection", "detail") else None)
+        result = observe(core, "options-"+name, admin, "superuser", "OPTIONS", route, body, expected=200)
+        if name.startswith("context"):
+            require("context" in result.json(), "options-"+name+"-context-present")
+        if name == "missing-object":
+            require("PUT" not in result.json()["actions"], "missing-object-no-put")
     for role, client in [("anonymous", anonymous), ("restricted", restricted)]:
         for name, route in [("collection", "/api/part/"), ("detail", detail)]:
-            observe(core, f"{role}-options-{name}", client, role, "OPTIONS", route)
-        observe(core, f"{role}-detail-get", client, role, "GET", detail)
+            observe(core, f"{role}-options-{name}", client, role, "OPTIONS", route,
+                    expected=401 if role == "anonymous" else 403)
+        observe(core, f"{role}-detail-get", client, role, "GET", detail,
+                expected=401 if role == "anonymous" else 403)
     require(before == part_snapshot(core), "part-unchanged-after-options")
     # Exact route/body from pinned App.tsx. Only a synthetic trace, not a Part write.
     observe(core, "trace-end", admin, "superuser", "POST", "/api/system-internal/observability/end",
@@ -204,11 +217,11 @@ def dependent(core):
                 {**context, "machine": "00000000-0000-4000-8000-000000000002"}, expected=200)
     require(label(a) == "12" and label(b) == "24", "dependent-default-change")
     observe(core, "dependent-unknown-machine", client, "superuser", "OPTIONS", route,
-            {**context, "machine": "00000000-0000-4000-8000-000000000099"})
+            {**context, "machine": "00000000-0000-4000-8000-000000000099"}, expected=400)
     observe(core, "dependent-no-machine", client, "superuser", "OPTIONS", route,
-            {k: v for k, v in context.items() if k != "machine"})
+            {k: v for k, v in context.items() if k != "machine"}, expected=200)
     observe(core, "dependent-unknown-field", client, "superuser", "OPTIONS", route,
-            {**context, "unknown-field": "unknown-field"})
+            {**context, "unknown-field": "unknown-field"}, expected=200)
     observe(core, "dependent-anonymous", core.client(), "anonymous", "OPTIONS", route, context)
     require(before is not None and before == part_snapshot(core), "dependent-part-unchanged")
 

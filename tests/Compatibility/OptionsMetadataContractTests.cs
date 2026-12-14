@@ -138,6 +138,10 @@ public sealed class OptionsMetadataContractTests
                 if (username is "editor" or "reader")
                     db.AuthPermissionGrants.Add(new AuthPermissionGrant
                         { AccountId = user.Id, Resource = "label_metadata", Action = "view" });
+                // A noncanonical grant must never authorize a different numeric Part.
+                if (username == "reader")
+                    db.AuthPermissionGrants.Add(new AuthPermissionGrant
+                        { AccountId = user.Id, Resource = "part", Action = "view", ResourceId = "042" });
                 if (username == "editor")
                     foreach (var resourceId in new[] { "42", "43" })
                         db.AuthPermissionGrants.AddRange(new[] { "view", "change", "delete" }
@@ -198,7 +202,11 @@ public sealed class OptionsMetadataContractTests
         using var userSettings = await editor.GetAsync("/api/settings/user/?user=999", ct);
         var preferences = (await Body(userSettings, ct)).AsArray();
         Assert.NotEmpty(preferences);
-        Assert.All(preferences, row => Assert.Equal(actorId, row!["user"]!.GetValue<long>()));
+        Assert.All(preferences, row =>
+        {
+            Assert.Equal(actorId, row!["user"]!.GetValue<long>());
+            Assert.True(row["read_only"]!.GetValue<bool>());
+        });
         Assert.Equal("YYYY-MM-DD", preferences.Single(row => row!["key"]!.GetValue<string>() == "DATE_DISPLAY_FORMAT")!["value"]!.GetValue<string>());
         using var statusResponse = await editor.GetAsync("/api/generic/status/", ct);
         var statuses = (await Body(statusResponse, ct)).AsObject();
@@ -217,6 +225,26 @@ public sealed class OptionsMetadataContractTests
         Assert.Equal("ok", (await Body(trace, ct))["status"]!.GetValue<string>());
         using var invalidTrace = await editor.PostAsJsonAsync(traceRoute, new { traceid = "untrusted" }, ct);
         Assert.Equal(HttpStatusCode.Forbidden, invalidTrace.StatusCode);
+        foreach (var chunked in new[] { false, true })
+        {
+            foreach (var size in new[] { 16384, 16385 })
+            {
+                using var oversized = new HttpRequestMessage(HttpMethod.Post, traceRoute);
+                oversized.Content = chunked
+                    ? new StreamContent(new NonSeekableMemoryStream(new byte[size]))
+                    : new ByteArrayContent(new byte[size]);
+                oversized.Headers.Add("Origin", "https://localhost");
+                oversized.Headers.Add("X-CSRFToken", editorCsrf);
+                if (chunked)
+                {
+                    oversized.Headers.TransferEncodingChunked = true;
+                    Assert.Null(oversized.Content.Headers.ContentLength);
+                }
+                using var result = await editor.SendAsync(oversized, ct);
+                Assert.Equal(size == 16384 ? HttpStatusCode.OK : HttpStatusCode.RequestEntityTooLarge,
+                    result.StatusCode);
+            }
+        }
         using var response = await Options(editor, ct);
         var fixture = await Fixture("part-form-options-01", ct);
         Assert.Equal((HttpStatusCode)fixture["status"]!.GetValue<int>(), response.StatusCode);
@@ -281,8 +309,28 @@ public sealed class OptionsMetadataContractTests
         }
         Assert.Empty(metadata["actions"]!["DELETE"]!.AsObject());
         Assert.Null(metadata["actions"]!["PUT"]!["initial_stock"]);
-        using var context = await Options(editor, ct, route: "/api/part/42/?context=true");
-        Assert.Empty((await Body(context, ct))["context"]!.AsObject());
+        foreach (var query in new[] { "true", "True", "1", "yes", "ON", "ok", "false&context=true" })
+        {
+            using var context = await Options(editor, ct, route: "/api/part/42/?context=" + query);
+            Assert.Equal(HttpStatusCode.OK, context.StatusCode);
+            Assert.Empty((await Body(context, ct))["context"]!.AsObject());
+        }
+        foreach (var query in new[] { "false", "0", "unknown", "true&context=false" })
+        {
+            using var context = await Options(editor, ct, route: "/api/part/42/?context=" + query);
+            Assert.Equal(HttpStatusCode.OK, context.StatusCode);
+            Assert.False((await Body(context, ct)).AsObject().ContainsKey("context"));
+        }
+        using var aliasRead = await editor.GetAsync("/api/part/042/", ct);
+        Assert.Equal(HttpStatusCode.OK, aliasRead.StatusCode);
+        Assert.Equal(42L, (await Body(aliasRead, ct))["pk"]!.GetValue<long>());
+        using var aliasOptions = await Options(editor, ct, route: "/api/part/042/");
+        Assert.Equal(HttpStatusCode.OK, aliasOptions.StatusCode);
+        Assert.True(JsonNode.DeepEquals(metadata, await Body(aliasOptions, ct)));
+        using var aliasDenied = await reader.GetAsync("/api/part/042/", ct);
+        Assert.Equal(HttpStatusCode.Forbidden, aliasDenied.StatusCode);
+        using var aliasOptionsDenied = await Options(reader, ct, route: "/api/part/042/");
+        Assert.Equal(HttpStatusCode.Forbidden, aliasOptionsDenied.StatusCode);
         using var missing = await editor.GetAsync("/api/part/43/", ct);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         using var missingOptions = await Options(editor, ct, route: "/api/part/43/");
@@ -329,9 +377,32 @@ public sealed class OptionsMetadataContractTests
         Assert.Equal(HttpStatusCode.Forbidden, noLabelPermission.StatusCode);
         using var anonymousLabel = await Options(anon, ct, labelForm, labelRoute);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousLabel.StatusCode);
-        // No POST print route or handler is introduced.
-        using var print = await editor.PostAsJsonAsync(labelRoute, labelForm, ct);
-        Assert.False(print.IsSuccessStatusCode);
+        // Prove valid CSRF does not unlock any deferred write route; the old
+        // print-only test could succeed solely because the CSRF header was missing.
+        foreach (var (method, route) in new[]
+        {
+            (HttpMethod.Post, labelRoute), (HttpMethod.Post, Route),
+            (HttpMethod.Put, Route), (HttpMethod.Patch, "/api/part/42/"),
+            (HttpMethod.Put, "/api/part/42/"), (HttpMethod.Delete, "/api/part/42/"),
+            (HttpMethod.Patch, "/api/settings/user/DATE_DISPLAY_FORMAT/"),
+            (HttpMethod.Patch, "/api/settings/global/PART_COMPONENT/")
+        })
+        {
+            using var write = new HttpRequestMessage(method, route)
+            { Content = JsonContent.Create(labelForm) };
+            write.Headers.Add("Origin", "https://localhost");
+            write.Headers.Add("X-CSRFToken", editorCsrf);
+            using var deniedWrite = await editor.SendAsync(write, ct);
+            // Task 7 fallback authorization may reject a synthetic 405 endpoint.
+            Assert.Contains(deniedWrite.StatusCode, new[] { HttpStatusCode.Forbidden,
+                HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
+            Assert.DoesNotContain("CSRF verification failed", await deniedWrite.Content.ReadAsStringAsync(ct));
+        }
         Assert.Equal(before, await Snapshot());
+    }
+
+    private sealed class NonSeekableMemoryStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        public override bool CanSeek => false;
     }
 }

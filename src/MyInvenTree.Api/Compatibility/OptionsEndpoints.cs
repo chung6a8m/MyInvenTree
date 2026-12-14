@@ -16,9 +16,9 @@ internal static class OptionsEndpoints
         app.MapMethods("/api/part/", new[] { "OPTIONS" }, CollectionAsync)
             .RequirePermission("part", "view");
         app.MapMethods("/api/part/{id:long:min(1)}/", new[] { "OPTIONS" }, DetailOptionsAsync)
-            .RequirePermission("part", "view", "id");
+            .RequirePermission("part", "view", "id", positiveLongObjectId: true);
         app.MapMethods("/api/part/{id:long:min(1)}/", new[] { "GET", "HEAD" }, DetailAsync)
-            .RequirePermission("part", "view", "id");
+            .RequirePermission("part", "view", "id", positiveLongObjectId: true);
         app.MapMethods("/api/label/print/", new[] { "OPTIONS" }, LabelOptionsAsync)
             .RequirePermission("label_metadata", "view");
     }
@@ -148,7 +148,10 @@ internal static class OptionsEndpoints
             ["actions"] = actions
         };
         if (!label) body["model"] = "part";
-        if (context.Request.Query["context"] == "true")
+        // Django QueryDict.get uses the final value; pinned str2bool accepts
+        // these case-insensitive true spellings (without trimming whitespace).
+        var includeContext = context.Request.Query["context"].LastOrDefault()?.ToLowerInvariant();
+        if (includeContext is "1" or "y" or "yes" or "t" or "true" or "ok" or "on")
             body["context"] = new JsonObject();
         return Results.Json(body);
     }
