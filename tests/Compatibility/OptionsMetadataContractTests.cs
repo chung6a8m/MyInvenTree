@@ -59,7 +59,20 @@ public sealed class OptionsMetadataContractTests
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:MyInvenTree"] = postgres.GetConnectionString(),
-                ["Authentication:PublicOrigin"] = "https://localhost"
+                ["Authentication:PublicOrigin"] = "https://localhost",
+                ["Compatibility:LabelMetadata:TemplateIds:0"] = "1",
+                ["Compatibility:LabelMetadata:Profiles:0:Id"] = "00000000-0000-4000-8000-000000000001",
+                ["Compatibility:LabelMetadata:Profiles:0:Name"] = "P0 test label A",
+                ["Compatibility:LabelMetadata:Profiles:0:MediaWidths:0"] = "12",
+                ["Compatibility:LabelMetadata:Profiles:0:MediaWidths:1"] = "18",
+                ["Compatibility:LabelMetadata:Profiles:0:MediaWidths:2"] = "24",
+                ["Compatibility:LabelMetadata:Profiles:0:DefaultWidth"] = "12",
+                ["Compatibility:LabelMetadata:Profiles:1:Id"] = "00000000-0000-4000-8000-000000000002",
+                ["Compatibility:LabelMetadata:Profiles:1:Name"] = "P0 test label B",
+                ["Compatibility:LabelMetadata:Profiles:1:MediaWidths:0"] = "12",
+                ["Compatibility:LabelMetadata:Profiles:1:MediaWidths:1"] = "18",
+                ["Compatibility:LabelMetadata:Profiles:1:MediaWidths:2"] = "24",
+                ["Compatibility:LabelMetadata:Profiles:1:DefaultWidth"] = "24"
             })));
         var password = Guid.NewGuid().ToString("N");
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -83,6 +96,9 @@ public sealed class OptionsMetadataContractTests
                 await db.SaveChangesAsync(ct);
                 db.AuthPermissionGrants.AddRange(grants.Select(a => new AuthPermissionGrant
                     { AccountId = user.Id, Resource = "part", Action = a }));
+                if (username is "editor" or "reader")
+                    db.AuthPermissionGrants.Add(new AuthPermissionGrant
+                        { AccountId = user.Id, Resource = "label_metadata", Action = "view" });
                 if (username == "editor")
                     foreach (var resourceId in new[] { "42", "43" })
                         db.AuthPermissionGrants.AddRange(new[] { "view", "change", "delete" }
@@ -209,6 +225,44 @@ public sealed class OptionsMetadataContractTests
         Assert.Equal(HttpStatusCode.Forbidden, deniedDetail.StatusCode);
         using var anonDetail = await anon.GetAsync("/api/part/42/", ct);
         Assert.Equal(HttpStatusCode.Unauthorized, anonDetail.StatusCode);
+        var labelOracle = JsonNode.Parse(await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "part-form", "part-form-dependent-01.json"), ct))!;
+        const string labelRoute = "/api/label/print/";
+        var labelForm = new JsonObject
+        {
+            ["plugin"] = "inventreelabelmachine", ["template"] = 1, ["items"] = new JsonArray(42)
+        };
+        foreach (var (suffix, expected) in new[] {
+            ("1", labelOracle["comparison"]!["expected"]!),
+            ("2", labelOracle["expected"]!) })
+        {
+            labelForm["machine"] = "00000000-0000-4000-8000-00000000000" + suffix;
+            using var labelResponse = await Options(editor, ct, labelForm, labelRoute);
+            Assert.Equal((HttpStatusCode)expected["status"]!.GetValue<int>(), labelResponse.StatusCode);
+            var actual = await Body(labelResponse, ct);
+            Assert.True(JsonNode.DeepEquals(expected["body"]!["actions"], actual["actions"]));
+            Assert.Equal("Label Print", actual["name"]!.GetValue<string>());
+            Assert.Equal("OPTIONS", Assert.Single(labelResponse.Content.Headers.Allow));
+        }
+        labelForm.Remove("machine");
+        using var defaultMachine = await Options(editor, ct, labelForm, labelRoute);
+        Assert.Equal(HttpStatusCode.OK, defaultMachine.StatusCode);
+        Assert.True(JsonNode.DeepEquals(labelOracle["comparison"]!["expected"]!["body"]!["actions"],
+            (await Body(defaultMachine, ct))["actions"]));
+        labelForm["machine"] = "00000000-0000-4000-8000-000000000099";
+        using var invalidMachine = await Options(editor, ct, labelForm, labelRoute);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidMachine.StatusCode);
+        Assert.NotNull((await Body(invalidMachine, ct))["machine"]);
+        labelForm.Remove("machine");
+        using var wrongItemPermission = await Options(reader, ct, labelForm, labelRoute);
+        Assert.Equal(HttpStatusCode.Forbidden, wrongItemPermission.StatusCode);
+        using var noLabelPermission = await Options(restricted, ct, labelForm, labelRoute);
+        Assert.Equal(HttpStatusCode.Forbidden, noLabelPermission.StatusCode);
+        using var anonymousLabel = await Options(anon, ct, labelForm, labelRoute);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousLabel.StatusCode);
+        // No POST print route or handler is introduced.
+        using var print = await editor.PostAsJsonAsync(labelRoute, labelForm, ct);
+        Assert.False(print.IsSuccessStatusCode);
         Assert.Equal(before, await Snapshot());
     }
 }

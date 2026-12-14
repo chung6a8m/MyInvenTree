@@ -19,6 +19,11 @@ builder.Services.AddDbContext<MyInvenTreeDbContext>((services, options) =>
 
 builder.Services.AddMyInvenTreeAuthentication();
 builder.Services.AddScoped<IOptionsMetadataProvider, PartCollectionMetadataProvider>();
+builder.Services.AddScoped<LabelMetadataProvider>();
+builder.Services.AddOptions<LabelMetadataSettings>()
+    .BindConfiguration("Compatibility:LabelMetadata")
+    .Validate(settings => settings.IsValid(), "Invalid label metadata configuration.")
+    .ValidateOnStart();
 var app = builder.Build();
 app.UseMyInvenTreeSecurity();
 app.MapMyInvenTreeAuthentication();

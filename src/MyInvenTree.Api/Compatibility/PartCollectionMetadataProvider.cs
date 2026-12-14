@@ -10,12 +10,14 @@ namespace MyInvenTree.Api.Compatibility;
 
 /// <summary>Selected Part collection and detail form descriptors, independent of test fixtures.
 /// Metadata is a form schema, not a promise that the corresponding write is implemented.</summary>
-internal sealed class PartCollectionMetadataProvider(ICurrentActor actor, IPermissionEvaluator permissions, MyInvenTreeDbContext db)
+internal sealed class PartCollectionMetadataProvider(ICurrentActor actor, IPermissionEvaluator permissions, MyInvenTreeDbContext db, LabelMetadataProvider labels)
     : IOptionsMetadataProvider
 {
     public async Task<JsonObject> GetOptionsAsync(OptionsMetadataContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (context.Endpoint == OptionsEndpoint.LabelPrintMetadata)
+            return await labels.GetOptionsAsync(context, cancellationToken);
         var detail = context.Endpoint == OptionsEndpoint.PartDetail;
         if (context.Endpoint is not (OptionsEndpoint.PartCollection or OptionsEndpoint.PartDetail) ||
             (detail ? context.ResourceId is null or <= 0 : context.ResourceId is not null))

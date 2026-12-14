@@ -19,13 +19,18 @@ internal static class OptionsEndpoints
             .RequirePermission("part", "view", "id");
         app.MapMethods("/api/part/{id:long:min(1)}/", new[] { "GET", "HEAD" }, DetailAsync)
             .RequirePermission("part", "view", "id");
+        app.MapMethods("/api/label/print/", new[] { "OPTIONS" }, LabelOptionsAsync)
+            .RequirePermission("label_metadata", "view");
     }
 
     private static Task<IResult> CollectionAsync(HttpContext context, IOptionsMetadataProvider provider,
-        CancellationToken ct) => OptionsAsync(context, provider, null, ct);
+        CancellationToken ct) => OptionsAsync(context, provider, OptionsEndpoint.PartCollection, null, ct);
 
     private static Task<IResult> DetailOptionsAsync(long id, HttpContext context, IOptionsMetadataProvider provider,
-        CancellationToken ct) => OptionsAsync(context, provider, id, ct);
+        CancellationToken ct) => OptionsAsync(context, provider, OptionsEndpoint.PartDetail, id, ct);
+
+    private static Task<IResult> LabelOptionsAsync(HttpContext context, IOptionsMetadataProvider provider,
+        CancellationToken ct) => OptionsAsync(context, provider, OptionsEndpoint.LabelPrintMetadata, null, ct);
 
     private static async Task<IResult> DetailAsync(long id, HttpContext context, MyInvenTreeDbContext db,
         CancellationToken ct)
@@ -63,7 +68,7 @@ internal static class OptionsEndpoints
     }
 
     private static async Task<IResult> OptionsAsync(HttpContext context,
-        IOptionsMetadataProvider provider, long? id, CancellationToken ct)
+        IOptionsMetadataProvider provider, OptionsEndpoint endpoint, long? id, CancellationToken ct)
     {
         AuthTransport.NoStore(context);
         context.Response.Headers.Vary = "Accept, origin, Accept-Language, Cookie";
@@ -102,16 +107,23 @@ internal static class OptionsEndpoints
         }
 
         var actions = new JsonObject();
-        var endpoint = id.HasValue ? OptionsEndpoint.PartDetail : OptionsEndpoint.PartCollection;
-        var methods = id.HasValue
-            ? new[] { (OptionsAction.Get, "GET"), (OptionsAction.Put, "PUT"), (OptionsAction.Delete, "DELETE") }
-            : new[] { (OptionsAction.Get, "GET"), (OptionsAction.Post, "POST"), (OptionsAction.Put, "PUT") };
+        var label = endpoint == OptionsEndpoint.LabelPrintMetadata;
+        var methods = endpoint switch
+        {
+            OptionsEndpoint.LabelPrintMetadata => new[] { (OptionsAction.Post, "POST") },
+            OptionsEndpoint.PartDetail => new[] { (OptionsAction.Get, "GET"), (OptionsAction.Put, "PUT"), (OptionsAction.Delete, "DELETE") },
+            _ => new[] { (OptionsAction.Get, "GET"), (OptionsAction.Post, "POST"), (OptionsAction.Put, "PUT") }
+        };
         foreach (var (action, method) in methods)
         {
             try
             {
                 actions[method] = await provider.GetOptionsAsync(
                     new OptionsMetadataContext(endpoint, action, id, values), ct);
+            }
+            catch (MetadataContextException error)
+            {
+                return Results.Json(new Dictionary<string, string[]> { [error.Field] = [error.Message] }, statusCode: 400);
             }
             catch (UnauthorizedAccessException)
             {
@@ -124,18 +136,18 @@ internal static class OptionsEndpoints
         }
         if (actions.Count == 0)
             return Results.Json(new { detail = "You do not have permission to perform this action." }, statusCode: 403);
-        // No pretend GET/write routes or HTML/form parsers. Only OPTIONS is implemented.
+        // Do not claim HTTP methods or parsers that are not implemented.
         context.Response.Headers.Allow = id.HasValue ? "GET, HEAD, OPTIONS" : "OPTIONS";
         var body = new JsonObject
         {
-            ["name"] = id.HasValue ? "Part Detail" : "Part List",
-            ["description"] = id.HasValue ? "API endpoint for detail view of a single Part object."
+            ["name"] = label ? "Label Print" : id.HasValue ? "Part Detail" : "Part List",
+            ["description"] = label ? "API endpoint for printing labels." : id.HasValue ? "API endpoint for detail view of a single Part object."
                 : "API endpoint for accessing a list of Part objects, or creating a new Part instance.",
             ["renders"] = new JsonArray("application/json"),
             ["parses"] = new JsonArray("application/json"),
-            ["actions"] = actions,
-            ["model"] = "part"
+            ["actions"] = actions
         };
+        if (!label) body["model"] = "part";
         if (context.Request.Query["context"] == "true")
             body["context"] = new JsonObject();
         return Results.Json(body);
