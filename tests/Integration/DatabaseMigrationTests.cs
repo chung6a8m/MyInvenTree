@@ -13,7 +13,6 @@ public sealed class DatabaseMigrationTests
 {
     private const string Database = "myinventree";
     private const string Username = "myinventree";
-    private const string RestoreDatabase = "myinventree_restored";
 
     // Each test owns a disposable PostgreSQL instance with a random host port and password.
     private static PostgreSqlContainer CreatePostgres() =>
@@ -124,15 +123,25 @@ public sealed class DatabaseMigrationTests
             Assert.NotEmpty(applied);
         }
 
-        // A fresh database created from template0; no EF migration before restore.
+        // Restore into a different disposable PostgreSQL instance, not the source cluster.
         const string dump = "/tmp/myinventree-synthetic.dump";
         await RunAsync(postgres, ct, "pg_dump", "-U", Username, "-d", Database,
             "--format=custom", "--file=" + dump);
-        await RunAsync(postgres, ct, "createdb", "-U", Username, "--template=template0", RestoreDatabase);
-        await RunAsync(postgres, ct, "pg_restore", "-U", Username, "-d", RestoreDatabase,
-            "--exit-on-error", "--no-owner", "--no-privileges", dump);
+        var archive = await postgres.ReadFileAsync(dump, ct);
+        Assert.NotEmpty(archive);
 
-        var restored = new NpgsqlConnectionStringBuilder(source) { Database = RestoreDatabase }.ConnectionString;
+        await using var destination = CreatePostgres();
+        await destination.StartAsync(ct);
+        var restored = destination.GetConnectionString();
+        await using (var db = CreateContext(restored))
+        {
+            Assert.Empty(await db.Database.GetAppliedMigrationsAsync(ct));
+        }
+
+        // No EF migration is applied to the destination before restore.
+        await destination.CopyAsync(archive, dump, ct: ct);
+        await RunAsync(destination, ct, "pg_restore", "-U", Username, "-d", Database,
+            "--exit-on-error", "--no-owner", "--no-privileges", dump);
         await using (var db = CreateContext(restored))
         {
             Assert.Equal(applied, (await db.Database.GetAppliedMigrationsAsync(ct)).ToArray());
