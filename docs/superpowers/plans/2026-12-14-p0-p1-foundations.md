@@ -96,7 +96,7 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 
 **First spike CI / fix:** [Run 49266587822](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587822) Release/linux-x64 restore/build/publish PASS, strict 11/11, 5/11 smoke PASS; React actual login/logout PASS, OPTIONS 204 and form tests FAIL. [Baseline PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587791). Step 2 observed failure; Vite 7.3.7 CORS before proxy is the source-supported hypothesis. Disable only spike Vite CORS middleware (same-origin), add direct/proxied regression; Step 3 was confirmed by the final CI below. See findings. No fixture changes or workflow parity upgrade.
 
-**Final Task 3 evidence:** [Run 49290434451](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434451) PASS (code `6e9182a8d5af0bd5a60ff48b73c2e1871cd8465d`; Release/Linux x64 build/publish 0 warnings/errors; strict 11/11 fixtures; 13/13 smoke, failures 0), [Run 49290434436](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434436) PASS. Direct/proxy OPTIONS 401/200/403 and JSON identical, actual React login/form/dependent/logout green. Steps 3–5 completed in this PR (implementation, ADR and documentation); review/merge pending. Remaining P1 gaps: real bootstrap/config/profile/settings response capture, cookie attrs/TLS, TTL expiry, production Identity/permissions/metadata and full selected browser journeys; no full Part CRUD/label printing. Debug build selectable, not executed. [Findings and tentative Task 7–9 effort inputs](../../compatibility/p0-spike-findings.md); Task 4 still open for scope/sign-off/estimate, P1 not started. No fixture changes, no parity promotion.
+**Final Task 3 evidence:** [Run 49290434451](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434451) PASS (code `6e9182a8d5af0bd5a60ff48b73c2e1871cd8465d`; Release/Linux x64 build/publish 0 warnings/errors; strict 11/11 fixtures; 13/13 smoke, failures 0), [Run 49290434436](https://github.com/chung6a8m/MyInvenTree/actions/runs/49290434436) PASS. Direct/proxy OPTIONS 401/200/403 and JSON identical, actual React login/form/dependent/logout green. Steps 3–5 completed in this PR (implementation, ADR and documentation); review/merge completed (PR #3 merged into main on 2026-12-14). Remaining P1 gaps: real bootstrap/config/profile/settings response capture, cookie attrs/TLS, TTL expiry, production Identity/permissions/metadata and full selected browser journeys; no full Part CRUD/label printing. Debug build selectable, not executed. [Findings and tentative Task 7–9 effort inputs](../../compatibility/p0-spike-findings.md); Task 4 still open for scope/sign-off/estimate, P1 not started. No fixture changes, no parity promotion.
 
 ## Task 4 — P0: Exit gate và phạm vi chính thức
 
@@ -108,10 +108,12 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - Consumes: Tasks 1–3, audit client/plugin, data/source inventory và resource estimate.
 - Produces: signed-off list MUST/SHOULD/OUT-OF-SCOPE, mandatory contract fixtures, migration source determination, auth decision, revised P1/P2/P3 estimates.
 
-- [ ] **Step 1: Đưa scope/unknowns lên review** với workflow IDs và acceptance metrics cụ thể.
-- [ ] **Step 2: Kiểm tra gate**: không thiếu quyết định auth/metadata bắt buộc; nếu thiếu, ghi blocker và không coi P0 complete.
-- [ ] **Step 3: Cập nhật tài liệu** với phạm vi, excluded plugins/clients và quyết định nguồn dữ liệu.
-- [ ] **Step 4: Commit** scope và roadmap; chỉ bắt đầu P1 khi gate được thông qua.
+- [x] **Step 1: Đưa scope/unknowns lên review** với workflow IDs và acceptance metrics cụ thể.
+- [x] **Step 2: Kiểm tra gate**: không thiếu quyết định auth/metadata bắt buộc; nếu thiếu, ghi blocker và không coi P0 complete.
+- [x] **Step 3: Cập nhật tài liệu** với phạm vi, excluded plugins/clients và quyết định nguồn dữ liệu (đề xuất greenfield; chưa xác nhận).
+- [x] **Step 4: Commit** scope và roadmap; chỉ bắt đầu P1 khi gate được thông qua.
+
+**Task 4 deliverable:** [MVP scope và P0 exit gate](../../mvp-scope.md), [roadmap](../../roadmap.md), [risk register](../../risks.md), [matrix](../../compatibility/matrix.md). Source-level client/plugin/data audit giới hạn và re-estimate P1 14–24 ED, P2 15–25 ED, P3 25–40 ED (chưa contingency). G01–G03 PASS, G04–G07 BLOCKED do chưa owner sign-off, source determination, client/plugin scope và capacity. Checkboxes trên ghi nhận công việc chuẩn bị tài liệu/đánh giá, không phải P0 exit PASS. **Task 4 chờ owner review/approval; không bắt đầu Task 5–9.**
 
 ## Task 5 — P1: Solution, host và test harness
 
@@ -215,12 +217,12 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 
 ## P0–P1 completion checklist
 
-- [ ] Upstream SHA và nguồn fixture có thể verify lại.
+- [x] Upstream SHA và nguồn fixture có thể verify lại (P0 CI evidence).
 - [ ] Scope và danh sách must-have clients/plugins/data được sign off.
-- [ ] Auth/CSRF/bootstrap/`OPTIONS` compatibility decision có evidence.
+- [x] Auth/CSRF/bootstrap/`OPTIONS` compatibility decision có evidence (P0 protocol direction, không phải production acceptance).
 - [ ] Clean .NET 10 build, PostgreSQL migrations + restore smoke, CI chạy.
 - [ ] React baseline có E2E login/bootstrap/form với .NET backend.
 - [ ] Không có claim Catalog/Inventory hoàn tất trước P2/P3.
-- [ ] Risk register, parity matrix và next-phase estimate cập nhật.
+- [x] Risk register, parity matrix và next-phase estimate cập nhật (Task 4 sizing provisional; sign-off còn mở).
 
 Sau P1, lập plan/PR cụ thể cho **P2 Catalog vertical slice** và **P3 Inventory**. Không triển khai P2–P7 chỉ vì file roadmap đã được commit.

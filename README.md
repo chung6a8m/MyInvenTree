@@ -2,7 +2,7 @@
 
 **Port backend InvenTree sang ASP.NET Core 10**, giữ frontend React ở giai đoạn đầu.
 
-> **Trạng thái (14/12/2026):** dự án ở giai đoạn thiết kế / P0; repository này mới chứa tài liệu khởi động. Chưa có backend .NET, frontend chạy được, migration hay mức tương thích API nào được xác nhận.
+> **Trạng thái (14/12/2026):** P0 Tasks 1–3 đã merge, 11/11 upstream contract fixtures và 13/13 React/.NET spike smoke groups PASS. Prototype isolated, không phải production backend. Task 4 scope/gate chờ owner review; **P0 exit BLOCKED**, P1 chưa bắt đầu. Chưa có production migration hoặc workflow Verified.
 
 - **Upstream:** [inventree/InvenTree](https://github.com/inventree/InvenTree)
 - **Baseline cố định:** release `1.7.6`, commit `0a803ef22a736a479439a73d4776ed26abb59924` ([quy tắc theo dõi upstream](UPSTREAM.md)).
@@ -17,7 +17,7 @@
 3. [Kiến trúc đích](docs/architecture/overview.md) và [ADR](docs/architecture/adr/0001-use-react-and-modular-monolith.md) — ranh giới module và quyết định kỹ thuật.
 4. [Hợp đồng API](docs/compatibility/contracts.md) / [ma trận tương thích](docs/compatibility/matrix.md) — cách kiểm tra parity; chưa đánh dấu endpoint là hoàn tất khi chưa thử nghiệm.
 5. [Chiến lược kiểm thử](docs/testing/strategy.md) và [migration](docs/migration/strategy.md) — cách chứng minh đúng và chuyển dữ liệu.
-6. [Kế hoạch thực thi P0–P1](docs/superpowers/plans/2026-12-14-p0-p1-foundations.md) — backlog kỹ thuật đầu tiên; **chưa triển khai**.
+6. [MVP scope và P0 exit gate](docs/mvp-scope.md) — phạm vi/acceptance, client/plugin/data decisions, re-estimate và sign-off còn mở; [kế hoạch thực thi P0–P1](docs/superpowers/plans/2026-12-14-p0-p1-foundations.md).
 7. [Quy tắc đóng góp](CONTRIBUTING.md), [thông báo bên thứ ba](THIRD_PARTY_NOTICES.md).
 
 ## Các nguyên tắc không thương lượng
@@ -30,7 +30,7 @@
 
 ## Quy trình bắt đầu
 
-Bắt đầu bằng **P0**: kiểm kê endpoint/use case thực sự cần, chạy upstream baseline độc lập, chụp contract, đánh giá dữ liệu hiện hữu và làm spike để chứng minh React có thể khởi động/login/form với backend .NET. Sau đó mới triển khai P1 theo kế hoạch đã phê duyệt.
+P0 đã có baseline, captured contracts và spike. Review [MVP scope/gate](docs/mvp-scope.md), xác nhận source/client/plugin/capacity và sign-off trước khi bắt đầu P1. Không dùng spike làm production backend.
 
 Các ước lượng trong [lộ trình](docs/roadmap.md) là tham chiếu theo giả định về đội ngũ, phải ước lượng lại sau P0.
 

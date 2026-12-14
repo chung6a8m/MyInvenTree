@@ -1,6 +1,6 @@
 # Chiến lược chuyển dữ liệu Django → MyInvenTree
 
-> **Trạng thái:** thiết kế trước khảo sát. Chưa xác nhận người dùng có instance InvenTree/dữ liệu production, loại database nguồn, plugin custom hay dung lượng cụ thể.
+> **Trạng thái:** thiết kế trước khảo sát instance. Task 4 đã kiểm kê nhóm model upstream ở mức source; chưa xác nhận instance/dữ liệu production, loại database nguồn, plugin custom hay dung lượng cụ thể. Đề xuất greenfield/synthetic test data, chưa được owner xác nhận. [D-01 và P0 source gate](../mvp-scope.md#5-datasource-inventory-và-quyết-định-migration) là blocker cho P0 exit: nếu có source, cần read-only inventory đã scrub và re-estimate; không coi SQLite CI là nguồn production.
 
 ## 1. Nguyên tắc
 
