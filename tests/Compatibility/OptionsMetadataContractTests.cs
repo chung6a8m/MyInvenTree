@@ -67,7 +67,7 @@ public sealed class OptionsMetadataContractTests
         Assert.True(JsonNode.DeepEquals(expected, actual), path);
     }
 
-    private static async Task Login(HttpClient client, string username, string password, CancellationToken ct)
+    private static async Task<string> Login(HttpClient client, string username, string password, CancellationToken ct)
     {
         using var session = await client.GetAsync("/api/auth/v1/auth/session", ct);
         Assert.Equal(HttpStatusCode.Unauthorized, session.StatusCode);
@@ -81,6 +81,8 @@ public sealed class OptionsMetadataContractTests
         req.Headers.Add("X-CSRFToken", csrf);
         using var login = await client.SendAsync(req, ct);
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        return login.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith("csrftoken="))
+            .Split(';')[0].Split('=', 2)[1];
     }
 
     [Fact]
@@ -154,7 +156,7 @@ public sealed class OptionsMetadataContractTests
         using var editor = Client();
         using var reader = Client();
         using var restricted = Client();
-        await Login(editor, "editor", password, ct);
+        var editorCsrf = await Login(editor, "editor", password, ct);
         await Login(reader, "reader", password, ct);
         await Login(restricted, "restricted", password, ct);
 
@@ -175,6 +177,46 @@ public sealed class OptionsMetadataContractTests
         }
 
         var before = await Snapshot();
+        foreach (var startupRoute in new[] { "/api/settings/global/", "/api/settings/user/", "/api/generic/status/" })
+        {
+            using var unauthorizedStartup = await anon.GetAsync(startupRoute, ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, unauthorizedStartup.StatusCode);
+            using var allowedStartup = await restricted.GetAsync(startupRoute, ct);
+            Assert.Equal(HttpStatusCode.OK, allowedStartup.StatusCode);
+            Assert.True(allowedStartup.Headers.CacheControl?.NoStore == true);
+        }
+        using var global = await editor.GetAsync("/api/settings/global/", ct);
+        var globalBody = (await Body(global, ct)).AsArray();
+        var globalLookup = globalBody.ToDictionary(x => x!["key"]!.GetValue<string>(), x => x!);
+        Assert.True(globalLookup["PART_COMPONENT"]["value"]!.GetValue<bool>());
+        Assert.False(globalLookup["LABEL_ENABLE"]["value"]!.GetValue<bool>());
+        Assert.False(globalLookup["STOCK_ENABLE_EXPIRY"]["value"]!.GetValue<bool>());
+        Assert.All(globalBody, setting => Assert.True(setting!["read_only"]!.GetValue<bool>()));
+        Assert.DoesNotContain(globalLookup.Keys, key => key.Contains("PASSWORD", StringComparison.OrdinalIgnoreCase));
+        using var me = await editor.GetAsync("/api/user/me/?roles=true", ct);
+        var actorId = (await Body(me, ct))["pk"]!.GetValue<long>();
+        using var userSettings = await editor.GetAsync("/api/settings/user/?user=999", ct);
+        var preferences = (await Body(userSettings, ct)).AsArray();
+        Assert.NotEmpty(preferences);
+        Assert.All(preferences, row => Assert.Equal(actorId, row!["user"]!.GetValue<long>()));
+        Assert.Equal("YYYY-MM-DD", preferences.Single(row => row!["key"]!.GetValue<string>() == "DATE_DISPLAY_FORMAT")!["value"]!.GetValue<string>());
+        using var statusResponse = await editor.GetAsync("/api/generic/status/", ct);
+        var statuses = (await Body(statusResponse, ct)).AsObject();
+        Assert.Equal(11, statuses.Count);
+        Assert.Equal(30, statuses["StockHistoryCode"]!["values"]!.AsObject().Count);
+        Assert.Equal(10, statuses["StockStatus"]!["values"]!["OK"]!["key"]!.GetValue<int>());
+        Assert.Equal("success", statuses["StockStatus"]!["values"]!["OK"]!["color"]!.GetValue<string>());
+        Assert.Empty(statuses["MachineStatus"]!["values"]!.AsObject());
+        const string traceRoute = "/api/system-internal/observability/end";
+        using var traceRequest = new HttpRequestMessage(HttpMethod.Post, traceRoute)
+        { Content = JsonContent.Create(new { traceid = "00-00000000000000000000000000000001-0000000000000001-01" }) };
+        traceRequest.Headers.Add("Origin", "https://localhost");
+        traceRequest.Headers.Add("X-CSRFToken", editorCsrf);
+        using var trace = await editor.SendAsync(traceRequest, ct);
+        Assert.Equal(HttpStatusCode.OK, trace.StatusCode);
+        Assert.Equal("ok", (await Body(trace, ct))["status"]!.GetValue<string>());
+        using var invalidTrace = await editor.PostAsJsonAsync(traceRoute, new { traceid = "untrusted" }, ct);
+        Assert.Equal(HttpStatusCode.Forbidden, invalidTrace.StatusCode);
         using var response = await Options(editor, ct);
         var fixture = await Fixture("part-form-options-01", ct);
         Assert.Equal((HttpStatusCode)fixture["status"]!.GetValue<int>(), response.StatusCode);

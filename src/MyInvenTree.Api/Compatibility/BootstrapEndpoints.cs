@@ -9,11 +9,26 @@ public static class BootstrapEndpoints
 
     public static void MapMyInvenTreeBootstrap(this WebApplication app)
     {
-        app.MapGet("/api/", ServerInfo)
+        app.MapMethods("/api/", new[] { "GET", "HEAD" }, ServerInfo)
             .AllowAnonymous()
             // This is a public projection even if a stale session cookie is present.
             // Do not resolve the database or disclose privileged diagnostics here.
             .WithMetadata(new SkipSessionAuthenticationMetadata());
+        app.MapGet("/api/settings/global/", BootstrapSettings.GlobalSettings).RequireAuthorization();
+        app.MapGet("/api/settings/user/", BootstrapSettings.UserSettings).RequireAuthorization();
+        app.MapGet("/api/generic/status/", BootstrapStatusCatalog.Get).RequireAuthorization();
+        // Pinned ObservabilityEnd acknowledges calls without creating a trace
+        // when TRACING_ENABLED is false. Task 7 still validates Origin/CSRF.
+        app.MapPost("/api/system-internal/observability/end", TraceEnd).AllowAnonymous();
+    }
+
+    private static IResult TraceEnd(HttpContext context)
+    {
+        AuthTransport.NoStore(context);
+        if (context.Request.ContentLength is > 16384) return Results.StatusCode(413);
+        // Tracing is not enabled in P1. Match the pinned disabled-tracing
+        // branch; no request data is logged, no trace or durable work is created.
+        return Results.Json(new { status = "ok" });
     }
 
     private static IResult ServerInfo(HttpContext context, IConfiguration configuration, IHostEnvironment environment)
@@ -23,6 +38,12 @@ public static class BootstrapEndpoints
         if (!AuthTransport.IsAllowed(context))
             return Results.StatusCode(StatusCodes.Status403Forbidden);
 
+        context.Response.Headers.Allow = "GET, HEAD";
+        if (HttpMethods.IsHead(context.Request.Method))
+        {
+            context.Response.ContentType = "application/json";
+            return Results.Ok();
+        }
         var instance = configuration["Bootstrap:InstanceName"];
         var version = typeof(BootstrapEndpoints).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
         // Explicit allowlist: no generic configuration enumeration, connection
