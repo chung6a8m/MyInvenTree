@@ -129,8 +129,12 @@ The new HTTP adapter is wired after the capture gate, with the following
   ruleset/group projection and exact error payload parity remain open.
 - No Part or bootstrap endpoint added in Task 7. Protected endpoints must
   explicitly RequirePermission(resource, action, optionalRouteKey) where
-  domain authorization is needed. Fallback policy requires authentication.
-- Non-loopback deployments require Authentication:PublicOrigin. Reverse proxy
+  domain authorization is needed. All mapped endpoints must explicitly declare
+  anonymous, authenticated-only or resource authorization; unclassified mapped
+  endpoints fail closed (401/403), even for a valid session.
+- Non-loopback deployments require Authentication:PublicOrigin. Loopback HTTP
+  also requires an actual loopback connection peer; a loopback Host or forwarded
+  header alone is insufficient. Missing peer metadata fails closed. Reverse proxy
   deployment additionally needs explicit trusted forwarded-header handling; the adapter does not trust forwarded
   headers itself. HTTPS cookie flags are checked via TestServer request
   scheme; live .NET browser/TLS transport verification remains pending.
@@ -146,3 +150,9 @@ is exposed by the production host. Login/session comparison consumes original
 fixtures, normalizing only generated ID and authentication time. Roles compare
 captured keys and actual grant values; exact upstream role projection is not
 claimed.
+
+## PR #7 security review hardening
+
+The initial full adapter CI [49342682925](https://github.com/chung6a8m/MyInvenTree/actions/runs/49342682925) passed both profiles before this review. Three review findings are addressed in code: (1) unclassified mapped routes now deny even authenticated users, (2) the loopback HTTP exception requires a loopback connection peer and does not trust forwarding headers, and (3) the session GET endpoint has a per-process/per-IP budget of 60 requests/minute, enforced with the existing login limit before authentication/persistence access. Rejections are 429/no-store and issue no cookies or session rows. Regression assertions are in AuthContractTests. The new CI run must verify the changes.
+
+The session GET limit mitigates anonymous row amplification but does not replace a global/distributed limit, a retention/cleanup policy, or operational capacity controls. Those and real browser/TLS verification remain open before production readiness. No capture fixture was modified and no compatibility exception is accepted by this review.

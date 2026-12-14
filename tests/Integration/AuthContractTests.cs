@@ -58,9 +58,11 @@ public sealed class AuthContractTests
 
     private sealed record Cookies(string Session, string Csrf);
 
-    private static Cookies ReadCookies(HttpResponseMessage response, bool secure = true)
+    private static Cookies ReadCookies(HttpResponseMessage response, bool secure = true) =>
+        ReadCookies(response.Headers.GetValues("Set-Cookie"), secure);
+
+    private static Cookies ReadCookies(IEnumerable<string> cookies, bool secure = true)
     {
-        var cookies = response.Headers.GetValues("Set-Cookie").ToArray();
         var session = Assert.Single(cookies.Where(x => x.StartsWith("sessionid=", StringComparison.Ordinal)));
         var csrf = Assert.Single(cookies.Where(x => x.StartsWith("csrftoken=", StringComparison.Ordinal)));
         var s = session.ToLowerInvariant();
@@ -94,7 +96,8 @@ public sealed class AuthContractTests
             new Dictionary<string, string?>
             {
                 ["ConnectionStrings:MyInvenTree"] = connection,
-                ["Authentication:AllowLoopbackHttp"] = allowHttp.ToString()
+                ["Authentication:AllowLoopbackHttp"] = allowHttp.ToString(),
+                ["Authentication:PublicOrigin"] = allowHttp ? null : "https://localhost"
             })));
 
     private static HttpClient Client(WebApplicationFactory<Program> host, bool https = true) =>
@@ -194,6 +197,7 @@ public sealed class AuthContractTests
         // rather than registering a fake Part API before Task 8.
         var policyBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         policyBuilder.WebHost.UseTestServer();
+        policyBuilder.Configuration["Authentication:PublicOrigin"] = "https://localhost";
         policyBuilder.Services.AddDbContext<MyInvenTreeDbContext>(o => o.UseNpgsql(postgres.GetConnectionString()));
         policyBuilder.Services.AddMyInvenTreeAuthentication();
         await using (var policyApp = policyBuilder.Build())
@@ -201,6 +205,10 @@ public sealed class AuthContractTests
             policyApp.UseRouting();
             policyApp.UseAuthentication();
             policyApp.UseAuthorization();
+            policyApp.MapGet("/permission/unclassified", () => Results.NoContent());
+            policyApp.MapGet("/permission/authenticated-only", () => Results.NoContent()).RequireAuthorization();
+            policyApp.MapGet("/permission/missing-route-key", () => Results.NoContent())
+                .RequirePermission("part", "view", "id");
             policyApp.MapGet("/permission/part", () => Results.NoContent()).RequirePermission("part", "view");
             policyApp.MapGet("/permission/stock/{id}", () => Results.NoContent()).RequirePermission("stock", "change", "id");
             policyApp.MapGet("/permission/stock-collection", () => Results.NoContent()).RequirePermission("stock", "change");
@@ -209,6 +217,14 @@ public sealed class AuthContractTests
             policyClient.BaseAddress = new Uri("https://localhost");
             using var unauth = await policyClient.GetAsync("/permission/part", ct);
             Assert.Equal(HttpStatusCode.Unauthorized, unauth.StatusCode);
+            using var anonymousUnclassified = await policyClient.GetAsync("/permission/unclassified", ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymousUnclassified.StatusCode);
+            using var unclassified = await Send(policyClient, HttpMethod.Get, "/permission/unclassified", live, ct);
+            Assert.Equal(HttpStatusCode.Forbidden, unclassified.StatusCode);
+            using var authenticatedOnly = await Send(policyClient, HttpMethod.Get, "/permission/authenticated-only", live, ct);
+            Assert.Equal(HttpStatusCode.NoContent, authenticatedOnly.StatusCode);
+            using var missingRouteKey = await Send(policyClient, HttpMethod.Get, "/permission/missing-route-key", live, ct);
+            Assert.Equal(HttpStatusCode.Forbidden, missingRouteKey.StatusCode);
             using var collectionAllowed = await Send(policyClient, HttpMethod.Get, "/permission/part", live, ct);
             Assert.Equal(HttpStatusCode.NoContent, collectionAllowed.StatusCode);
             using var objectAllowed = await Send(policyClient, HttpMethod.Get, "/permission/stock/42", live, ct);
@@ -261,9 +277,50 @@ public sealed class AuthContractTests
         using var deniedHttp = await http.GetAsync(Session, ct);
         Assert.Equal(HttpStatusCode.Forbidden, deniedHttp.StatusCode);
         using var developmentHost = Host(factory, postgres.GetConnectionString(), allowHttp: true);
+        // TestServer does not establish a TCP peer by default. Set connection
+        // metadata explicitly to distinguish a local peer from a spoofed Host.
+        var local = await developmentHost.Server.SendAsync(ctx =>
+        {
+            ctx.Request.Method = "GET";
+            ctx.Request.Scheme = "http";
+            ctx.Request.Host = new HostString("localhost");
+            ctx.Request.Path = Session;
+            ctx.Connection.RemoteIpAddress = IPAddress.Loopback;
+        }, ct);
+        Assert.Equal(401, local.Response.StatusCode);
+        _ = ReadCookies(local.Response.Headers["Set-Cookie"].Select(x => x!), secure: false);
+        var remote = await developmentHost.Server.SendAsync(ctx =>
+        {
+            ctx.Request.Method = "GET";
+            ctx.Request.Scheme = "http";
+            ctx.Request.Host = new HostString("localhost");
+            ctx.Request.Path = Session;
+            ctx.Request.Headers["X-Forwarded-For"] = "127.0.0.1";
+            ctx.Connection.RemoteIpAddress = IPAddress.Parse("192.0.2.1");
+        }, ct);
+        Assert.Equal(403, remote.Response.StatusCode);
+        Assert.False(remote.Response.Headers.ContainsKey("Set-Cookie"));
         using var development = Client(developmentHost, https: false);
-        using var local = await development.GetAsync(Session, ct);
-        Assert.Equal(HttpStatusCode.Unauthorized, local.StatusCode);
-        _ = ReadCookies(local, secure: false);
+        using var unknownPeer = await development.GetAsync(Session, ct);
+        Assert.Equal(HttpStatusCode.Forbidden, unknownPeer.StatusCode);
+
+        // A fresh host has an independent IP budget. Every request omits
+        // cookies and would otherwise allocate a persisted anonymous session.
+        using var rateLimitedHost = Host(factory, postgres.GetConnectionString());
+        using var rateLimited = Client(rateLimitedHost);
+        await using var countScope = rateLimitedHost.Services.CreateAsyncScope();
+        var countDb = countScope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+        var beforeCount = await countDb.AuthSessions.CountAsync(ct);
+        for (var i = 0; i < AuthenticationSetup.SessionRequestsPerMinute; i++)
+        {
+            using var response = await rateLimited.GetAsync(Session, ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+        using var throttled = await rateLimited.GetAsync(Session, ct);
+        Assert.Equal(HttpStatusCode.TooManyRequests, throttled.StatusCode);
+        Assert.True(throttled.Headers.CacheControl?.NoStore == true);
+        Assert.False(throttled.Headers.Contains("Set-Cookie"));
+        Assert.Equal(beforeCount + AuthenticationSetup.SessionRequestsPerMinute,
+            await countDb.AuthSessions.CountAsync(ct));
     }
 }

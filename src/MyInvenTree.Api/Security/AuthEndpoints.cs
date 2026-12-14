@@ -39,7 +39,7 @@ public static class AuthEndpoints
                 }
             });
         });
-        auth.MapGet("/auth/session", GetSessionAsync);
+        auth.MapGet("/auth/session", GetSessionAsync).RequireRateLimiting(AuthenticationSetup.SessionLimit);
         auth.MapPost("/auth/login", LoginAsync).RequireRateLimiting(AuthenticationSetup.LoginLimit);
         auth.MapDelete("/auth/session", LogoutAsync);
         app.MapGet("/auth/", (HttpContext context, ICurrentActor actor) =>

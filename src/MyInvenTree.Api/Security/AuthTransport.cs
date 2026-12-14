@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Http;
 using MyInvenTree.Infrastructure.Security;
 
@@ -18,7 +19,7 @@ internal static class AuthTransport
         if (!Uri.TryCreate(request.Scheme + "://" + request.Host.Value, UriKind.Absolute, out var origin))
             return false;
         var configured = context.RequestServices.GetRequiredService<IConfiguration>()["Authentication:PublicOrigin"];
-        if (string.IsNullOrEmpty(configured) && !origin.IsLoopback)
+        if (string.IsNullOrEmpty(configured) && (!origin.IsLoopback || !IsLoopbackPeer(context)))
             return false;
         if (!string.IsNullOrEmpty(configured))
         {
@@ -28,8 +29,16 @@ internal static class AuthTransport
                 !SameOrigin(origin, expected))
                 return false;
         }
-        return request.IsHttps || (request.Scheme == "http" && origin.IsLoopback &&
+        return request.IsHttps || (request.Scheme == "http" && origin.IsLoopback && IsLoopbackPeer(context) &&
             context.RequestServices.GetRequiredService<IConfiguration>().GetValue<bool>("Authentication:AllowLoopbackHttp"));
+    }
+
+    // A loopback Host header alone does not establish that the connection is local.
+    // Missing peer addresses fail closed. Do not read untrusted forwarding headers.
+    private static bool IsLoopbackPeer(HttpContext context)
+    {
+        var peer = context.Connection.RemoteIpAddress;
+        return peer is not null && IPAddress.IsLoopback(peer.IsIPv4MappedToIPv6 ? peer.MapToIPv4() : peer);
     }
 
     private static bool SameOrigin(Uri left, Uri right) =>

@@ -18,6 +18,8 @@ public static class AuthenticationSetup
 {
     public const string Scheme = "OpaqueSession";
     public const string LoginLimit = "password-login";
+    public const string SessionLimit = "browser-session";
+    public const int SessionRequestsPerMinute = 60;
 
     public static IServiceCollection AddMyInvenTreeAuthentication(this IServiceCollection services)
     {
@@ -32,21 +34,44 @@ public static class AuthenticationSetup
         services.AddAuthentication(Scheme)
             .AddScheme<AuthenticationSchemeOptions, OpaqueSessionAuthenticationHandler>(Scheme, _ => { });
         services.AddAuthorization(options =>
-            options.FallbackPolicy = new AuthorizationPolicyBuilder(Scheme).RequireAuthenticatedUser().Build());
+        {
+            // Every mapped endpoint must make an explicit access decision:
+            // AllowAnonymous, RequireAuthorization or a resource permission.
+            // Preserve the authenticated 404 for requests with no matched endpoint.
+            options.FallbackPolicy = new AuthorizationPolicyBuilder(Scheme)
+                .RequireAuthenticatedUser()
+                .RequireAssertion(context => context.Resource is HttpContext http && http.GetEndpoint() is null)
+                .Build();
+        });
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
         // Per-process/IP defense in depth, not distributed account lockout.
+        // Session GET can INSERT an anonymous row even before login, so it also
+        // needs a budget. Bound rejected requests before any authentication lookup.
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(LoginLimit, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = 10, Window = TimeSpan.FromMinutes(1),
-                    QueueLimit = 0, AutoReplenishment = true
-                }));
+            options.OnRejected = (context, _) =>
+            {
+                AuthTransport.NoStore(context.HttpContext);
+                return ValueTask.CompletedTask;
+            };
+            options.AddPolicy(LoginLimit, context => PerPeerLimit(context, 10));
+            options.AddPolicy(SessionLimit, context => PerPeerLimit(context, SessionRequestsPerMinute));
         });
         return services;
+    }
+
+    private static RateLimitPartition<string> PerPeerLimit(HttpContext context, int permitLimit)
+    {
+        var peer = context.Connection.RemoteIpAddress;
+        if (peer?.IsIPv4MappedToIPv6 == true)
+            peer = peer.MapToIPv4();
+        return RateLimitPartition.GetFixedWindowLimiter(peer?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0, AutoReplenishment = true
+            });
     }
 
     public static TBuilder RequirePermission<TBuilder>(this TBuilder builder,

@@ -18,9 +18,10 @@ builder.Services.AddDbContext<MyInvenTreeDbContext>((services, options) =>
 builder.Services.AddMyInvenTreeAuthentication();
 var app = builder.Build();
 app.UseRouting();
+// IP-only endpoint limits run before authentication can query PostgreSQL.
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseRateLimiter();
 app.Use(AuthTransport.ValidateUnsafeRequest);
 app.MapMyInvenTreeAuthentication();
 
