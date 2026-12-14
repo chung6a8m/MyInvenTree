@@ -1,20 +1,20 @@
 # P0 Task 3 — React, authentication và OPTIONS compatibility spike
 
-**Trạng thái: implementation đã commit; runtime smoke chưa xác nhận.** Đây là prototype throwaway, không phải P1 production backend. Baseline `1.7.6` @ `0a803ef22a736a479439a73d4776ed26abb59924`. PR #2 đã merge; [11/11 fixture đã capture](../../tests/Compatibility/Fixtures/README.md). Không overwrite fixture hoặc nâng parity.
+**Trạng thái: lần chạy thực tế đầu tiên FAIL; đang kiểm chứng bản sửa proxy OPTIONS.** Đây là prototype throwaway, không phải P1 production backend. Baseline `1.7.6` @ `0a803ef22a736a479439a73d4776ed26abb59924`. PR #2 đã merge; [11/11 fixture đã capture](../../tests/Compatibility/Fixtures/README.md). Không overwrite fixture hoặc nâng parity.
 
 ## 1. Acceptance smoke cases
 
-Mỗi case phải chạy against Kestrel thật trong Chromium, không route interception, không dùng production data. `works` = observed pass trong CI có run/commit; `fails` = observed failure có nguyên nhân; `unknown` = chưa chạy/không đủ bằng chứng. Bảng hiện tại **không** phải kết quả chạy.
+Mỗi case phải chạy against Kestrel thật trong Chromium, không route interception, không dùng production data. `works` = observed pass trong CI có run/commit; `fails` = observed failure có nguyên nhân; `unknown` = chưa chạy/không đủ bằng chứng. Bảng ghi kết quả quan sát của lần chạy đầu [49266587822](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587822) trên commit `4fd2436`; bản sửa phải được xác nhận lại bằng CI mới.
 
 | Case | Acceptance | Status |
 | --- | --- | --- |
-| S1 Anonymous load | Browser GET /api/ 200, apiVersion 570; session 401; protected OPTIONS 401; React login username/password render | unknown |
-| S2 Login + bootstrap | POST login with CSRF 200; session authenticated; /auth/ and /api/user/me/?roles=true; real React login reaches home URL | unknown |
-| S3 Create/edit form | Collection OPTIONS POST; detail OPTIONS PUT for PATCH; GET synthetic Part; actual upstream OptionsApiForm renders name and edit value | unknown |
-| S4 Dependent fields | Browser sends OPTIONS body for two synthetic machines; default 12 → 24; unknown machine 400; actual upstream DependentField emits changed context and renders nested child | unknown |
-| S5 Permission | Restricted authenticated actor session 200; Part/label OPTIONS 403; anonymous 401 | unknown |
-| S6 Logout/revoked | DELETE session 401; actual UI goes to login; replay old cookie and protected OPTIONS 401 | unknown |
-| S7 CSRF | Missing header/wrong origin 403, invalid password denied, no logout without header, HttpOnly session/readable CSRF | unknown |
+| S1 Anonymous load | Browser GET /api/ 200, apiVersion 570; session 401; protected OPTIONS 401; React login username/password render | fails (React login page works; protected OPTIONS fails) |
+| S2 Login + bootstrap | POST login with CSRF 200; session authenticated; /auth/ and /api/user/me/?roles=true; real React login reaches home URL | works |
+| S3 Create/edit form | Collection OPTIONS POST; detail OPTIONS PUT for PATCH; GET synthetic Part; actual upstream OptionsApiForm renders name and edit value | fails (OPTIONS 204, form timeout) |
+| S4 Dependent fields | Browser sends OPTIONS body for two synthetic machines; default 12 → 24; unknown machine 400; actual upstream DependentField emits changed context and renders nested child | fails (dependent form timeout) |
+| S5 Permission | Restricted authenticated actor session 200; Part/label OPTIONS 403; anonymous 401 | fails (restricted OPTIONS assertion) |
+| S6 Logout/revoked | DELETE session 401; actual UI goes to login; replay old cookie and protected OPTIONS 401 | fails (React logout/replay works; protected OPTIONS assertion fails) |
+| S7 CSRF | Missing header/wrong origin 403, invalid password denied, no logout without header, HttpOnly session/readable CSRF | unknown (login CSRF negative tests and session cookie checks pass; grouped logout/anonymous tests fail) |
 
 S4 is representative Part label metadata, NOT proof that Part create/edit has a server-dependent field or printing support. The harness mounts real upstream OptionsApiForm/DependentField on the actual SPA after login; a synthetic text input replaces the machine picker to avoid adding machine-list endpoints. Full Part page navigation, save/validation, actual label dialog and machine lookup remain unknown. S6 covers revoked and stale credentials; clock-based TTL expiry is implemented but not separately exercised yet.
 
@@ -59,4 +59,8 @@ pwsh -File scripts/test-p0-spike.ps1 -BuildProfile Release
 
 ## 6. Evidence and gate
 
-Code commits: [ASP.NET Core + pwsh build](https://github.com/chung6a8m/MyInvenTree/commit/bb9f2a2b3c1efbad0e665d7a861200dd7f9852e7), [browser harness + CI](https://github.com/chung6a8m/MyInvenTree/commit/89913c37e3648b50ad09a7e796ae2dd30ee0f4a6). At initial documentation commit no local dotnet/pwsh or GitHub runner result available; tests are implemented, not yet executed here. Review actual CI logs for WORKS/FAILS per case and update evidence with run URL + commit before closing Task 3. No red-to-green runtime evidence yet. Keep PR draft and Task 3 open until reviewed; do not advance to P1 or change parity status. Prototype source is retained under spikes solely to make the requested CI repeatable, and should be removed when the production solution and tests replace it.
+Code commits: [ASP.NET Core + pwsh build](https://github.com/chung6a8m/MyInvenTree/commit/bb9f2a2b3c1efbad0e665d7a861200dd7f9852e7), [browser harness + CI](https://github.com/chung6a8m/MyInvenTree/commit/89913c37e3648b50ad09a7e796ae2dd30ee0f4a6). First CI on `4fd2436`: [baseline PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587791); [spike FAIL](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587822), strict 11/11 fixtures, Release/linux-x64 restore/build/publish with 0 warnings/errors; 5/11 smoke cases works, 6/11 fails. Actual React login/bootstrap and logout/replay passed. React Part OPTIONS returned 204 rather than 200 with metadata; form probes timed out. See diagnosis below. Re-run required; no green claim yet. Keep PR draft and Task 3 open until reviewed; do not advance to P1 or change parity status. Prototype source is retained under spikes solely to make the requested CI repeatable, and should be removed when the production solution and tests replace it.
+
+### OPTIONS transport blocker — first run and fix
+
+Pinned lockfile uses Vite 7.3.7. [Server middleware](https://github.com/vitejs/vite/blob/v7.3.7/packages/vite/src/node/server/index.ts#L886-L920) registers CORS before proxy. The cors middleware defaults to terminating OPTIONS with 204. This explains observed 204 in React log and is consistent with failed HTTP OPTIONS assertions; the first run did not isolate individual failed assertions. Set `server.cors: false` in the spike-only Vite config because the browser and API are same origin. Keep Kestrel authorization, CSRF, origin check, upstream source and fixtures unchanged. Add direct-versus-proxied status + JSON equality tests for anonymous 401, admin 200 (collection/detail and both dependent contexts), restricted 403; also deny an untrusted preflight CORS grant. New smoke suite has 13 groups; original 11 retained, with additional safe numeric diagnostics. Causal confirmation requires the new run; no production CORS policy decision is inferred from the test proxy.

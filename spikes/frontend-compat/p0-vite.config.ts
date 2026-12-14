@@ -15,6 +15,11 @@ export default defineConfig(async (env) => mergeConfig(await upstream(env), {
     }
   }],
   server: {
+    // Vite 7.3.7 runs its CORS middleware before the proxy; the default
+    // middleware ends OPTIONS with 204, including application metadata.
+    // This loopback spike is same-origin. Forward OPTIONS to Kestrel,
+    // without enabling any cross-origin access or weakening backend CSRF.
+    cors: false,
     proxy: {
       '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false },
       '/auth': { target: 'http://127.0.0.1:8000', changeOrigin: false },

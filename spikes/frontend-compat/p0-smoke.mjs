@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
 const origin = 'http://127.0.0.1:4173';
+const kestrel = 'http://127.0.0.1:8000';
 const password = process.env.P0_SPIKE_PASSWORD;
 assert.ok(password && password.length >= 24, 'Runner-local test credentials required');
 const machine1 = '00000000-0000-4000-8000-000000000001';
@@ -34,7 +35,28 @@ async function request(page, path, method = 'GET', body, csrf = true) {
     return { status: res.status, body: contentType.includes('application/json') ? await res.json() : null };
   }, { path, method, body, csrf });
 }
-const status = (actual, expected) => assert.equal(actual.status, expected);
+const status = (actual, expected, context = 'HTTP') => {
+  if (actual.status !== expected)
+    console.log('STATUS ' + context + ' expected=' + expected + ' actual=' + actual.status);
+  assert.equal(actual.status, expected);
+};
+
+// Browser context API requests share its cookie jar. Compare the actual
+// Kestrel response with the Vite-proxied one (same host, different ports).
+// Never print cookies, response bodies, or arbitrary exception messages.
+async function compareOptions(ctx, path, expected, body) {
+  const headers = { Accept: 'application/json' };
+  const options = { method: 'OPTIONS', headers, ...(body === undefined ? {} : { data: body }) };
+  const direct = await ctx.request.fetch(kestrel + path, options);
+  const proxy = await ctx.request.fetch(origin + path, options);
+  console.log('OPTIONS regression ' + path + ' expected=' + expected +
+    ' direct=' + direct.status() + ' proxy=' + proxy.status());
+  assert.equal(direct.status(), expected);
+  assert.equal(proxy.status(), expected);
+  assert.match(direct.headers()['content-type'] || '', /application\/json/);
+  assert.match(proxy.headers()['content-type'] || '', /application\/json/);
+  assert.deepEqual(await proxy.json(), await direct.json());
+}
 function observe(page, predicate, options) {
   const response = page.waitForResponse(predicate, options);
   // A locator may fail before the response is awaited. Prevent an unhandled
@@ -52,6 +74,16 @@ try {
   const wire = await fresh();
   const page = await wire.newPage();
   await page.goto(origin + '/p0-wire.html');
+  await check('proxy regression: anonymous OPTIONS reaches Kestrel, no untrusted CORS grant', async () => {
+    await compareOptions(wire, '/api/part/', 401);
+    const preflight = await wire.request.fetch(origin + '/api/part/', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://untrusted.invalid', 'Access-Control-Request-Method': 'POST' }
+    });
+    assert.equal(preflight.status(), 401);
+    assert.equal(preflight.headers()['access-control-allow-origin'], undefined);
+    assert.equal(preflight.headers()['access-control-allow-credentials'], undefined);
+  });
   await check('wire: anonymous bootstrap/session/protected OPTIONS', async () => {
     const info = await request(page, '/api/');
     status(info, 200);
@@ -92,6 +124,16 @@ try {
     assert.ok(cookie && cookie.httpOnly && cookie.sameSite === 'Lax' && cookie.path === '/' && !cookie.secure);
     assert.ok(cookie.expires * 1000 > Date.now());
     assert.equal(await page.evaluate(() => document.cookie.includes('sessionid=')), false);
+    const csrfCookie = (await wire.cookies()).find(c => c.name === 'csrftoken');
+    assert.ok(csrfCookie && !csrfCookie.httpOnly && csrfCookie.sameSite === 'Lax');
+    assert.equal(csrfCookie.path, '/');
+  });
+  await check('proxy regression: authenticated collection/detail and dependent OPTIONS JSON', async () => {
+    await compareOptions(wire, '/api/part/', 200);
+    await compareOptions(wire, '/api/part/1/', 200);
+    const body = { plugin: 'inventreelabelmachine', template: 1, items: [1], machine: machine1 };
+    await compareOptions(wire, '/api/label/print/', 200, body);
+    await compareOptions(wire, '/api/label/print/', 200, { ...body, machine: machine2 });
   });
   await check('wire: create/edit OPTIONS and dependent OPTIONS body', async () => {
     const create = await request(page, '/api/part/', 'OPTIONS');
@@ -133,6 +175,8 @@ try {
       await p.goto(origin + '/p0-wire.html');
       await wireLogin(p, 'p0-restricted');
       status(await request(p, '/api/auth/v1/auth/session'), 200);
+      await compareOptions(ctx, '/api/part/', 403);
+      await compareOptions(ctx, '/api/label/print/', 403, { machine: machine2 });
       status(await request(p, '/api/part/', 'OPTIONS'), 403);
       status(await request(p, '/api/label/print/', 'OPTIONS', { machine: machine2 }), 403);
     } finally { await ctx.close(); }

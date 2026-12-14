@@ -87,12 +87,14 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 - Produces: bảng `works / fails / unknown` cho bootstrap, login, GET/OPTIONS form, dependent fields, logout/expired session; quyết định auth/CSRF và metadata strategy.
 
 - [x] **Step 1: Ghi các acceptance smoke cases**: anonymous load, auth flow, form opening, OPTIONS with changed parent value, expired credentials.
-- [ ] **Step 2: Thử với prototype nhỏ** (có thể mock DB; không nhận là sản phẩm), ghi các case thất bại và nguyên nhân.
+- [x] **Step 2: Thử với prototype nhỏ** (có thể mock DB; không nhận là sản phẩm), ghi các case thất bại và nguyên nhân.
 - [ ] **Step 3: Sửa prototype vừa đủ** chứng minh feasibility hoặc xác định blocker; lặp lại các smoke cases.
 - [ ] **Step 4: Ghi quyết định**: protocol auth, required bootstrap fields, method-specific OPTIONS, CORS/CSRF, unsupported frontend features và chi phí.
 - [ ] **Step 5: Commit** spike findings + ADR/compatibility matrix; giữ prototype riêng chỉ để tái lập CI theo yêu cầu. Không đưa prototype vào production; review và gỡ khi không còn cần.
 
 **Tiến độ Task 3:** prototype fixture-backed .NET 10 và PowerShell build (commit `bb9f2a2`), browser smoke + CI (commit `89913c3`). [Spike findings](../../compatibility/p0-spike-findings.md) ghi acceptance, source audit và trạng thái chưa chạy. [ADR-0004](../../architecture/adr/0004-p0-react-cookie-and-options-spike.md) Proposed; chưa chốt auth/metadata production trước kết quả smoke. P1 chưa bắt đầu; Task 4 gate chưa mở. Không đánh dấu Verified hay tự merge.
+
+**First spike CI / fix:** [Run 49266587822](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587822) Release/linux-x64 restore/build/publish PASS, strict 11/11, 5/11 smoke PASS; React actual login/logout PASS, OPTIONS 204 and form tests FAIL. [Baseline PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49266587791). Step 2 observed failure; Vite 7.3.7 CORS before proxy is the source-supported hypothesis. Disable only spike Vite CORS middleware (same-origin), add direct/proxied regression; Step 3 requires CI confirmation. See findings. No fixture changes or workflow parity upgrade.
 
 ## Task 4 — P0: Exit gate và phạm vi chính thức
 
