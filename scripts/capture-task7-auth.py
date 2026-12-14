@@ -261,6 +261,18 @@ class Capture:
                             ("roles", ROLES), ("me", ME), ("config", CONFIG)):
             result = self.exchange(name + "-authenticated", admin, "GET", route, "superuser")
             require(result.status_code == 200, name + "-authenticated")
+        # Source-audited allauth LoginView: valid credentials on an existing
+        # authenticated browser session yield 409 rather than switching actors.
+        # Preserve the original session and check that it still resolves as admin.
+        previous = admin.cookies.get("sessionid")
+        result = self.exchange("authenticated-login-conflict", admin, "POST", LOGIN, "superuser",
+                               body={"username": "p0-restricted", "password": self.password})
+        require(result.status_code == 409 and result.json().get("status") == 409
+                and admin.cookies.get("sessionid") == previous, "authenticated-login-conflict")
+        result = self.exchange("conflict-session-retained", admin, "GET", SESSION, "superuser")
+        require(result.status_code == 200 and authenticated(result)
+                and result.json().get("data", {}).get("user", {}).get("username") == "p0-admin",
+                "conflict-session-retained")
         restricted = self.client()
         self.login(restricted, "p0-restricted", "restricted")
         result = self.exchange("roles-restricted", restricted, "GET", ROLES, "restricted")

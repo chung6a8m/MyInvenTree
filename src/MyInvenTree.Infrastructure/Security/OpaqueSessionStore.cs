@@ -148,7 +148,9 @@ public sealed class OpaqueSessionStore(MyInvenTreeDbContext db, TimeProvider clo
     /// <summary>
     /// Call only after password verification and origin validation by the trusted
     /// authentication adapter. Rotation revokes the predecessor and creates the
-    /// successor in one transaction. Parallel replays can win at most once.
+    /// successor in one transaction. Only anonymous predecessors can be promoted;
+    /// a live authenticated session is never silently switched to another actor.
+    /// Parallel replays can win at most once.
     /// </summary>
     public async Task<IssuedSession?> RotateToAuthenticatedAsync(string? predecessorKey,
         string? csrfCookie, string? csrfHeader, long verifiedAccountId, TimeSpan lifetime, CancellationToken ct)
@@ -164,9 +166,10 @@ public sealed class OpaqueSessionStore(MyInvenTreeDbContext db, TimeProvider clo
         if (!await db.AuthUsers.AnyAsync(x => x.Id == verifiedAccountId && x.IsActive, ct))
             return null;
 
-        // Include session-bound CSRF, expiry and revocation in the atomic predicate.
+        // Include anonymous state, session-bound CSRF, expiry and revocation
+        // in the atomic predicate. HTTP checks alone are not a store invariant.
         var changed = await ActiveSessions(now)
-            .Where(x => x.SessionKeyHash == keyHash && x.CsrfTokenHash == csrfHash)
+            .Where(x => x.AccountId == null && x.SessionKeyHash == keyHash && x.CsrfTokenHash == csrfHash)
             .ExecuteUpdateAsync(update => update.SetProperty(x => x.RevokedAtUtc, (DateTimeOffset?)now), ct);
         if (changed != 1)
             return null;

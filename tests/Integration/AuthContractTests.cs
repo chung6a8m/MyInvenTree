@@ -129,6 +129,14 @@ public sealed class AuthContractTests
             db.AuthUsers.Add(account);
             await db.SaveChangesAsync(ct);
             accountId = account.Id;
+            var otherAccount = new AuthUser
+            {
+                Username = "p0-restricted", NormalizedUsername = "P0-RESTRICTED",
+                DisplayName = "p0-restricted", Email = "p0-restricted@example.invalid", PasswordHash = ""
+            };
+            otherAccount.PasswordHash = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AuthUser>>()
+                .HashPassword(otherAccount, password);
+            db.AuthUsers.Add(otherAccount);
             db.AuthPermissionGrants.AddRange(
                 new AuthPermissionGrant { AccountId = accountId, Resource = "part", Action = "view" },
                 new AuthPermissionGrant { AccountId = accountId, Resource = "stock", Action = "change", ResourceId = "42" });
@@ -175,6 +183,21 @@ public sealed class AuthContractTests
         var sessionBody = await Body(valid, ct);
         Assert.True(JsonNode.DeepEquals(loginBody, sessionBody), "Session must survive another host instance.");
         await AssertAuthenticatedFixture(sessionBody, "auth-session-01", ct);
+
+        // Pinned allauth LoginView returns ConflictResponse on a live session.
+        // Test both a repeated login and a different valid account, with an
+        // independent host to verify that the original durable actor survives.
+        foreach (var username in new[] { "p0-admin", "p0-restricted" })
+        {
+            using var conflict = await Send(second, HttpMethod.Post, Login, live, ct, new { username, password });
+            Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+            Assert.True(JsonNode.DeepEquals(JsonNode.Parse("{\"status\":409}"), await Body(conflict, ct)));
+            Assert.True(conflict.Headers.CacheControl?.NoStore == true);
+            Assert.False(conflict.Headers.Contains("Set-Cookie"));
+        }
+        using var afterConflict = await Send(client, HttpMethod.Get, Session, live, ct);
+        Assert.Equal(HttpStatusCode.OK, afterConflict.StatusCode);
+        Assert.True(JsonNode.DeepEquals(sessionBody, await Body(afterConflict, ct)));
         using var check = await Send(second, HttpMethod.Get, "/auth/", live, ct);
         Assert.Equal(HttpStatusCode.OK, check.StatusCode);
         using var roles = await Send(second, HttpMethod.Get, Roles, live, ct);
@@ -212,9 +235,18 @@ public sealed class AuthContractTests
         policyBuilder.Services.AddMyInvenTreeAuthentication();
         await using (var policyApp = policyBuilder.Build())
         {
-            policyApp.UseRouting();
-            policyApp.UseAuthentication();
-            policyApp.UseAuthorization();
+            policyApp.UseMyInvenTreeSecurity();
+            var writes = 0;
+            policyApp.MapPost("/permission/stock/{id}", () =>
+            {
+                Interlocked.Increment(ref writes);
+                return Results.NoContent();
+            }).RequirePermission("stock", "change", "id");
+            policyApp.MapMethods("/permission/stock/{id}", new[] { "OPTIONS" },
+                () => Results.NoContent()).RequirePermission("stock", "change", "id");
+            // This is the actual production auth route registration, not a
+            // test-only blanket anonymous group.
+            policyApp.MapMyInvenTreeAuthentication();
             policyApp.MapGet("/permission/unclassified", () => Results.NoContent());
             policyApp.MapGet("/permission/authenticated-only", () => Results.NoContent()).RequireAuthorization();
             policyApp.MapGet("/permission/missing-route-key", () => Results.NoContent())
@@ -244,6 +276,36 @@ public sealed class AuthContractTests
             Assert.Equal("You do not have permission to perform this action.", (await Body(wrongObject, ct))["detail"]!.GetValue<string>());
             using var collectionDenied = await Send(policyClient, HttpMethod.Get, "/permission/stock-collection", live, ct);
             Assert.Equal(HttpStatusCode.Forbidden, collectionDenied.StatusCode);
+
+            // Exercise the complete production middleware on unsafe methods.
+            // A test-only write counter proves every rejected request stops
+            // before the handler. No production Stock endpoint is introduced.
+            using var anonymousWrite = await Send(policyClient, HttpMethod.Post, "/permission/stock/42", null, ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymousWrite.StatusCode);
+            using var noGrantWrite = await Send(policyClient, HttpMethod.Post, "/permission/stock/43", live, ct);
+            Assert.Equal(HttpStatusCode.Forbidden, noGrantWrite.StatusCode);
+            using var missingCsrfWrite = await Send(policyClient, HttpMethod.Post, "/permission/stock/42", live, ct, csrf: false);
+            Assert.Equal(HttpStatusCode.Forbidden, missingCsrfWrite.StatusCode);
+            using var badOriginWrite = await Send(policyClient, HttpMethod.Post, "/permission/stock/42", live, ct, origin: "https://evil.invalid");
+            Assert.Equal(HttpStatusCode.Forbidden, badOriginWrite.StatusCode);
+            using var noOriginWrite = await Send(policyClient, HttpMethod.Post, "/permission/stock/42", live, ct, origin: null);
+            Assert.Equal(HttpStatusCode.Forbidden, noOriginWrite.StatusCode);
+            using var independentPrelogin = await policyClient.GetAsync(Session, ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, independentPrelogin.StatusCode);
+            var independentCookies = ReadCookies(independentPrelogin);
+            using var crossedWrite = await Send(policyClient, HttpMethod.Post, "/permission/stock/42",
+                new Cookies(live.Session, independentCookies.Csrf), ct);
+            Assert.Equal(HttpStatusCode.Forbidden, crossedWrite.StatusCode);
+            using var anonymousOptions = await Send(policyClient, HttpMethod.Options, "/permission/stock/42", null, ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymousOptions.StatusCode);
+            using var deniedOptions = await Send(policyClient, HttpMethod.Options, "/permission/stock/43", live, ct, csrf: false);
+            Assert.Equal(HttpStatusCode.Forbidden, deniedOptions.StatusCode);
+            using var allowedOptions = await Send(policyClient, HttpMethod.Options, "/permission/stock/42", live, ct, csrf: false);
+            Assert.Equal(HttpStatusCode.NoContent, allowedOptions.StatusCode);
+            Assert.Equal(0, Volatile.Read(ref writes));
+            using var validWrite = await Send(policyClient, HttpMethod.Post, "/permission/stock/42", live, ct);
+            Assert.Equal(HttpStatusCode.NoContent, validWrite.StatusCode);
+            Assert.Equal(1, Volatile.Read(ref writes));
         }
 
         using var stale = await Send(second, HttpMethod.Get, Session, pre, ct);

@@ -18,7 +18,9 @@ public static class AuthEndpoints
 
     public static void MapMyInvenTreeAuthentication(this WebApplication app)
     {
-        var auth = app.MapGroup("/api/auth/v1").AllowAnonymous();
+        // Classify individual endpoints. Never inherit AllowAnonymous for a
+        // future protected endpoint added under the same route prefix.
+        var auth = app.MapGroup("/api/auth/v1");
         auth.MapGet("/config", (HttpContext context) =>
         {
             AuthTransport.NoStore(context);
@@ -38,10 +40,10 @@ public static class AuthEndpoints
                     usersessions = new { track_activity = false }
                 }
             });
-        });
-        auth.MapGet("/auth/session", GetSessionAsync).RequireRateLimiting(AuthenticationSetup.SessionLimit);
-        auth.MapPost("/auth/login", LoginAsync).RequireRateLimiting(AuthenticationSetup.LoginLimit);
-        auth.MapDelete("/auth/session", LogoutAsync);
+        }).AllowAnonymous();
+        auth.MapGet("/auth/session", GetSessionAsync).AllowAnonymous().RequireRateLimiting(AuthenticationSetup.SessionLimit);
+        auth.MapPost("/auth/login", LoginAsync).AllowAnonymous().RequireRateLimiting(AuthenticationSetup.LoginLimit);
+        auth.MapDelete("/auth/session", LogoutAsync).AllowAnonymous();
         app.MapGet("/auth/", (HttpContext context, ICurrentActor actor) =>
         {
             AuthTransport.NoStore(context);
@@ -122,6 +124,12 @@ public static class AuthEndpoints
         if (input?.Username is not { Length: > 0 and <= 150 } username ||
             input.Password is not { Length: > 0 and <= 1024 } password)
             return InvalidLogin();
+
+        // allauth LoginView rejects login on an authenticated browser session.
+        // Do not silently switch the actor shared by other tabs. CSRF/origin
+        // validation has already run; the existing session remains intact.
+        if (context.User.Identity?.IsAuthenticated == true)
+            return Results.Json(new { status = 409 }, statusCode: 409);
 
         var normalized = username.ToUpperInvariant();
         var account = await db.AuthUsers.AsNoTracking()

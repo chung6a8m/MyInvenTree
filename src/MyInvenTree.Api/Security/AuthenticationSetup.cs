@@ -61,6 +61,18 @@ public static class AuthenticationSetup
         return services;
     }
 
+    /// <summary>Use the same security pipeline in production and integration hosts.</summary>
+    public static WebApplication UseMyInvenTreeSecurity(this WebApplication app)
+    {
+        app.UseRouting();
+        // IP-only endpoint limits run before authentication can query PostgreSQL.
+        app.UseRateLimiter();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.Use(AuthTransport.ValidateUnsafeRequest);
+        return app;
+    }
+
     private static RateLimitPartition<string> PerPeerLimit(HttpContext context, int permitLimit)
     {
         var peer = context.Connection.RemoteIpAddress;

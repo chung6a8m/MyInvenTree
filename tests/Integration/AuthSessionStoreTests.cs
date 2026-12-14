@@ -72,6 +72,20 @@ public sealed class AuthSessionStoreTests
             Assert.NotEqual(anonymous.CsrfToken, authenticated.CsrfToken);
             Assert.Null(await store.ResolveAsync(anonymous.SessionKey, ct));
             Assert.False(await store.ValidateCsrfAsync(authenticated.SessionKey, anonymous.CsrfToken, anonymous.CsrfToken, ct));
+            var other = new AuthUser
+            {
+                Username = "other", NormalizedUsername = "OTHER", DisplayName = "Other",
+                Email = "other@example.invalid", PasswordHash = "not-a-usable-password-hash"
+            };
+            db.AuthUsers.Add(other);
+            await db.SaveChangesAsync(ct);
+            // Direct store calls must not switch or reissue an authenticated session.
+            Assert.Null(await store.RotateToAuthenticatedAsync(authenticated.SessionKey,
+                authenticated.CsrfToken, authenticated.CsrfToken, other.Id, Lifetime, ct));
+            Assert.Null(await store.RotateToAuthenticatedAsync(authenticated.SessionKey,
+                authenticated.CsrfToken, authenticated.CsrfToken, accountId, Lifetime, ct));
+            Assert.Equal(accountId, (await store.ResolveAsync(authenticated.SessionKey, ct))!.AccountId);
+            Assert.True(await store.ValidateCsrfAsync(authenticated.SessionKey, authenticated.CsrfToken, authenticated.CsrfToken, ct));
             var rows = await db.AuthSessions.AsNoTracking().ToListAsync(ct);
             Assert.Equal(2, rows.Count);
             var expectedKey = Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes(authenticated.SessionKey))).ToLowerInvariant();
