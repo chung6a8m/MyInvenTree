@@ -29,3 +29,45 @@ The first capture [49357752881](https://github.com/chung6a8m/MyInvenTree/actions
 Bootstrap test-first evidence: [RED 49357752665](https://github.com/chung6a8m/MyInvenTree/actions/runs/49357752665), both profiles expected 200 but got 500 on the previously unmapped route; all 32 existing tests passed. [GREEN 49358201669](https://github.com/chung6a8m/MyInvenTree/actions/runs/49358201669) passed both Debug and Release including bootstrap HTTP test and existing foundations; [baseline 49358201738](https://github.com/chung6a8m/MyInvenTree/actions/runs/49358201738) passed.
 
 The concrete collection provider builds 22 selected scalar descriptors (not fixture replay), requires actual scoped actor plus collection view and method-specific grant, ignores irrelevant form fields, accepts bounded JSON object bodies, and returns only permitted actions. OPTIONS is read-only; actual HTTP Allow lists OPTIONS only, renders/parses advertise JSON only. This is intentionally incomplete: not all 64 upstream fields, nested relations, detail read/metadata, dependent label metadata or auxiliary startup projections. No implied Part write support. Contract test uses real PostgreSQL, actual password sessions, tests selected fixture fields, reader and forbidden role, unknown/forged context, invalid body and unchanged sessions/grants. This additional implementation/test commit requires its own CI verification; no full fixture parity claim. Proposed divergences remain open to owner review.
+
+## Continuation — production metadata and startup adapters (2026-12-15)
+
+The initial partial implementation above is historical. The current implementation is no longer limited to 22 fields.
+
+| Surface | Implemented contract and test evidence |
+| --- | --- |
+| Part collection | GET/POST/PUT metadata actions filtered by scoped grants; all 64 fields recursively compared to the captured schema. |
+| Part detail | Persisted scalar read model and EF migration `20261214183100_CatalogPartRead`; GET and HEAD, 404 for missing Part or missing trailing slash; exact object-level permission. GET/PUT metadata contain 60 fields; DELETE descriptor only where granted. Missing authorized object omits PUT. |
+| Dependent label metadata | Real configured metadata profiles; nested machine-dependent choices/defaults, 12 → 24 in the synthetic configuration; reject unknown machine, unauthorized Part, missing grant, anonymous actor; no print execution. |
+| No mutation | PostgreSQL-backed HTTP test hashes a projection of sessions, grants and Part rows before and after the complete form/metadata sequence. |
+| Startup | Public server info; authenticated global/user settings and status; anonymous icon catalogue; disabled-tracing acknowledgement with existing origin/CSRF validation. Auth config and combined user-me are implemented by Task 7. |
+
+The .NET tests compare all four original form fixtures without changing canonical fixture files. The original importer rounded `9223372036854775807` to `9223372036854776000`; the supplemental live capture confirms the exact signed 64-bit maximum. Test normalization is limited to the known nested `max_value` locations, and the synthetic detail ID is replaced explicitly for the persisted object. The metadata provider builds fresh schema objects from typed field definitions and configured profile values. Fixture files are test oracles only.
+
+CI history:
+- [49362052868](https://github.com/chung6a8m/MyInvenTree/actions/runs/49362052868): Debug/Release PASS after fixing the test snapshot serialization and integer precision comparison.
+- [49362503412](https://github.com/chung6a8m/MyInvenTree/actions/runs/49362503412): Debug/Release PASS with persisted Part read, migration and object-scoped options.
+- [49362893344](https://github.com/chung6a8m/MyInvenTree/actions/runs/49362893344): build failure from duplicate test local variable; fixed in `643766a`.
+- [49363364894](https://github.com/chung6a8m/MyInvenTree/actions/runs/49363364894): schema comparison detected nested email read-only mismatch; fixed in `af528e1`.
+- [49364181951](https://github.com/chung6a8m/MyInvenTree/actions/runs/49364181951): Debug/Release PASS on `af528e1fd4844f7404ba6d886569296be13abf0a`, including full nested metadata, dependent metadata and startup settings/status/trace tests.
+- `13864b4931bf78d366f42ada7f65006007b55bd7`: added pinned icon assets, real public catalogue and three allowlisted static asset formats. [Foundation CI 49364753558](https://github.com/chung6a8m/MyInvenTree/actions/runs/49364753558); check the run for final status.
+
+### Source audit and deployment prerequisites
+
+- Global/user setting vocabulary: pinned `common/setting/system.py`, `common/setting/user.py`, `common/api.py`, `common/serializers.py` and frontend `forms/PartForms.tsx`. The supplemental capture confirms list/field structure, not redacted setting values.
+- Status catalogue: pinned status enums in build, order, stock, label printer, and importer; all 11 captured class groups are present (including the empty MachineStatus group).
+- Icon catalogue: pinned `common/icons.py` and `InvenTree/static/tabler-icons/`. Supplemental anonymous response has one package and 4,744 icons. Prepare assets using `bash scripts/import-task8-icons.sh` from the repository root after cloning/validating the exact upstream checkout. The script verifies five original blob hashes and includes the MIT license. CI prepares the assets before build; the service does not download anything at runtime. Missing assets fail closed (503); an unrecognized asset path returns 404. See [third-party notices](../../THIRD_PARTY_NOTICES.md).
+- Label metadata settings are intentionally empty by default. For an authorized metadata-only test configure `Compatibility:LabelMetadata:TemplateIds` and `Compatibility:LabelMetadata:Profiles` (Id, Name, MediaWidths, DefaultWidth) and grant `label_metadata:view` plus `part:view` for every selected Part. Invalid configuration fails startup validation. This does not enable label printing or plugin support.
+
+### Explicit proposed divergences and remaining gate
+
+These are implementation decisions, not accepted divergences. Owner review is required before promoting status.
+
+1. Public server info identifies MyInvenTree and hides privileged runtime diagnostics; unsupported capabilities are disabled. Only actual HTTP methods appear in Allow; OPTIONS metadata describes authorized schema actions, not availability of write handlers. JSON only; root OPTIONS and unsupported HTTP/media/redirect parity are not asserted beyond tested paths.
+2. Global settings expose 34 allowlisted display/capability values, not the 166 captured settings. User settings expose 17 current-actor display defaults, not 46 persisted settings; no update endpoints. No arbitrary configuration, private values, environment enumeration, or other-user settings. Defaults for unsupported capabilities are intentionally false. Status codes are vocabulary, not implemented business transitions or custom status persistence.
+3. Part detail stores selected edit fields; no fabricated stock, price or allocation values and no Part create/update/delete handlers. Related descriptors do not imply relation lookup/CRUD availability. P2/P3 own those data and domain contracts.
+4. Explicit object grants are narrower than an upstream superuser wildcard. The dependent endpoint requires configured profiles and per-item authorization, does not register label/print POST, does not load plugins or contact hardware.
+5. Trace acknowledgement uses the upstream disabled-tracing branch; Task 7 origin/CSRF checks are not relaxed. Icon package excludes plugin packs. React's actual bootstrap, logo/splash delivery, URL integration and browser flow remain Task 9.
+6. No new canonical fixture is promoted, no workflow or endpoint is marked Verified. Supplemental captures remain reviewed observations; exact startup-wide parity and all explicit divergences remain open until owner review and selected React browser acceptance.
+
+PR #8 remains Draft, no merge by this implementation pass.
