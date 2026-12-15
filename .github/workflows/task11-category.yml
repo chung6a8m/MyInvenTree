@@ -47,6 +47,24 @@ jobs:
         run: dotnet test tests/Unit/MyInvenTree.UnitTests.csproj --configuration ${{ matrix.build_profile }} --no-build --filter 'FullyQualifiedName~CategoryRulesTests' --logger 'trx;LogFileName=category-rules.trx'
       - name: Verify Category API against PostgreSQL
         run: dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration ${{ matrix.build_profile }} --no-build --filter 'FullyQualifiedName~CategoryApiTests|FullyQualifiedName~CategoryPersistenceTests' --logger 'trx;LogFileName=category.trx'
+      - name: Assert nonempty Category test inventory with no skipped tests
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          for path, minimum in (
+              ("tests/Unit/TestResults/category-rules.trx", 3),
+              ("tests/Integration/TestResults/category.trx", 11),
+          ):
+              counts = ET.parse(path).find(".//{*}ResultSummary/{*}Counters")
+              if counts is None:
+                  raise SystemExit(f"Missing TRX counters: {path}")
+              total = int(counts.attrib["total"])
+              passed = int(counts.attrib["passed"])
+              executed = int(counts.attrib["executed"])
+              if total < minimum or total != passed or total != executed:
+                  raise SystemExit(f"Category test inventory incomplete: {path}: {total=}, {passed=}, {executed=}")
+              print(f"{path}: {passed}/{total} passed, no skips")
+          PY
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -55,4 +73,4 @@ jobs:
           path: |
             tests/Integration/TestResults/category.trx
             tests/Unit/TestResults/category-rules.trx
-          if-no-files-found: warn
+          if-no-files-found: error

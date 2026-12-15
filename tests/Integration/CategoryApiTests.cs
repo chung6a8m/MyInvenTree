@@ -132,6 +132,85 @@ public sealed class CategoryApiTests
     }
 
     [Fact]
+    public async Task Query_RespectsTreeAliasesPageTiesAndIntersectingFilters()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var rootZ = await f.Create(editor, new { name = "Z root" }, ct);
+        var rootA = await f.Create(editor, new { name = "A root" }, ct);
+        var leafA = await f.Create(editor, new { name = "A leaf", parent = rootZ }, ct);
+        var leafZ = await f.Create(editor, new { name = "Z leaf", parent = rootA }, ct);
+        var same1 = await f.Create(editor, new { name = "Same", parent = rootZ }, ct);
+        var same2 = await f.Create(editor, new { name = "Same", parent = rootA }, ct);
+        using (var tree = await f.Send(HttpMethod.Get, Route + "tree/?ordering=level", editor, ct))
+        {
+            Status(HttpStatusCode.OK, tree);
+            Assert.Equal(new[] { rootA, rootZ, leafA, same1, same2, leafZ },
+                (await Body(tree, ct)).AsArray().Select(n => n!["pk"]!.GetValue<long>()));
+        }
+        foreach (var (order, expected) in new[] { ("name", new[] { same1, same2 }), ("-name", new[] { same2, same1 }) })
+            for (var offset = 0; offset < 2; offset++)
+            {
+                using var page = await f.Send(HttpMethod.Get,
+                    Route + "?cascade=true&name=Same&ordering=" + order + "&limit=1&offset=" + offset, editor, ct);
+                Status(HttpStatusCode.OK, page);
+                var body = await Body(page, ct);
+                Assert.Equal(2, body["count"]!.GetValue<int>());
+                Assert.Equal(expected[offset], Assert.Single(body["results"]!.AsArray())!["pk"]!.GetValue<long>());
+                Assert.Equal(offset == 0, body["next"] is not null);
+                Assert.Equal(offset == 1, body["previous"] is not null);
+            }
+        using (var intersection = await f.Send(HttpMethod.Get,
+            Route + "?parent=" + Id(rootZ) + "&top_level=true&cascade=false", editor, ct))
+        {
+            Status(HttpStatusCode.OK, intersection);
+            Assert.Empty((await Body(intersection, ct)).AsArray());
+        }
+        using (var unsupported = await f.Send(HttpMethod.Get, Route + "?starred=true", editor, ct))
+        {
+            Status(HttpStatusCode.BadRequest, unsupported);
+            Assert.NotNull((await Body(unsupported, ct))["starred"]);
+        }
+    }
+
+    [Fact]
+    public async Task ReferencedCategory_RestrictsStructuralAndDeleteAndHidesUnseenPartCounts()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var reader = await f.SignIn("reader", ct);
+        var root = await f.Create(editor, new { name = "Referenced root" }, ct);
+        var child = await f.Create(editor, new { name = "Referenced child", parent = root }, ct);
+        await f.SeedVisiblePart(child, "editor", ct);
+        await f.Grant("reader", "view", root, ct);
+        await f.Grant("reader", "view", child, ct);
+        await f.Grant("editor", "delete", child, ct);
+        using (var visible = await f.Send(HttpMethod.Get, Detail(root), editor, ct))
+        {
+            Status(HttpStatusCode.OK, visible);
+            Assert.Equal(1, (await Body(visible, ct))["part_count"]!.GetValue<int>());
+        }
+        using (var hiddenCount = await f.Send(HttpMethod.Get, Detail(root), reader, ct))
+        {
+            Status(HttpStatusCode.OK, hiddenCount);
+            Assert.Equal(0, (await Body(hiddenCount, ct))["part_count"]!.GetValue<int>());
+        }
+        using (var structuralParent = await f.Send(HttpMethod.Patch, Detail(root), editor, ct, new { structural = true }))
+            Status(HttpStatusCode.OK, structuralParent);
+        using (var structuralChild = await f.Send(HttpMethod.Patch, Detail(child), editor, ct, new { structural = true }))
+            Status(HttpStatusCode.BadRequest, structuralChild);
+        using (var delete = await f.Send(HttpMethod.Delete, Detail(child), editor, ct, SafeDelete))
+            Status(HttpStatusCode.BadRequest, delete);
+        using var retained = await f.Send(HttpMethod.Get, Detail(child), editor, ct);
+        Status(HttpStatusCode.OK, retained);
+        var row = await Body(retained, ct);
+        Assert.False(row["structural"]!.GetValue<bool>());
+        Assert.Equal(1, row["part_count"]!.GetValue<int>());
+    }
+
+    [Fact]
     public async Task InvalidBody_PreservesAuthorizationAndHiddenObjectPrecedence()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -395,6 +474,20 @@ public sealed class CategoryApiTests
             var account = await db.AuthUsers.SingleAsync(x => x.Username == username, ct);
             db.AuthPermissionGrants.Add(new AuthPermissionGrant
             { AccountId = account.Id, Resource = Resource, Action = action, ResourceId = Id(pk) });
+            await db.SaveChangesAsync(ct);
+        }
+        // Synthetic referenced Part; Task 12 HTTP writes remain disabled.
+        public async Task SeedVisiblePart(long categoryId, string username, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var accountId = await db.AuthUsers.Where(x => x.Username == username).Select(x => x.Id).SingleAsync(ct);
+            var part = new CatalogPart { Name = "Synthetic referenced Part", CategoryId = categoryId };
+            db.CatalogParts.Add(part);
+            await db.SaveChangesAsync(ct);
+            db.AuthPermissionGrants.AddRange(
+                new AuthPermissionGrant { AccountId = accountId, Resource = "part", Action = "view" },
+                new AuthPermissionGrant { AccountId = accountId, Resource = "part", Action = "view", ResourceId = Id(part.Id) });
             await db.SaveChangesAsync(ct);
         }
         public async Task<bool> ManageGrant(string op, string recipient, string action, long pk, bool enabled, CancellationToken ct)

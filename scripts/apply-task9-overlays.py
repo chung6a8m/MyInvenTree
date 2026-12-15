@@ -138,4 +138,4 @@ replace("src/components/nav/NavigationDrawer.tsx", "hidden: !user.hasViewPermiss
 # Category form definitions are client overrides, not merely server metadata.
 # Remove deferred fields explicitly so no stock-location lookup/subscription
 # control can be rendered or submitted when their OPTIONS fields are absent.
-replace("src/forms/PartForms.tsx", "    if (create) {\n      delete fields['starred'];\n    }", "    delete fields['starred'];\n    delete fields['default_location'];")
+replace("src/forms/PartForms.tsx", "    if (create) {\n      delete fields['starred'];\n    }\n\n    return fields;\n  }, [create]);", "    delete fields['starred'];\n    delete fields['default_location'];\n\n    return fields;\n  }, [create]);")

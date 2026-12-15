@@ -98,6 +98,9 @@ internal static class CategoryEndpoints
         var q = http.Request.Query;
         string? Value(string name) => q[name].LastOrDefault();
         var graph = snap.Graph;
+        // The subscription capability is intentionally out of scope. Do not
+        // silently turn an unsupported filter into an unfiltered result.
+        if (q.ContainsKey("starred")) return Error("starred", "This filter is not supported in Task 11.");
         IEnumerable<CategoryNode> rows = snap.Nodes;
         var parentValue = Value("parent");
         long? parent = null;
@@ -151,6 +154,8 @@ internal static class CategoryEndpoints
                 if (!cascade && (topLevel || Value("cascade") is not null)) rows = rows.Where(n => n.ParentId is null);
                 if (depth is int d) rows = rows.Where(n => graph.Level(n.Id) <= d);
             }
+            // Upstream applies top_level and parent as intersecting filters.
+            if (!cascade && topLevel) rows = rows.Where(n => n.ParentId is null);
             if (Value("name") is { Length: > 0 } name) rows = rows.Where(n => n.Name == name);
             if (Value("structural") is { Length: > 0 } structural)
             {
@@ -183,7 +188,20 @@ internal static class CategoryEndpoints
         var allowed = tree ? new[] { "level", "name", "subcategories" } :
             new[] { "name", "pathstring", "level", "tree_id", "lft", "part_count" };
         ordering = ordering.Where(o => allowed.Contains(o.TrimStart('-'))).ToArray();
-        if (ordering.Length == 0) ordering = tree ? ["level", "name"] : ["tree_id", "lft", "name"];
+        if (ordering.Length == 0) ordering = tree ? ["level"] : ["tree_id", "lft", "name"];
+        // Pinned TreeMixin aliases level -> level,name and name -> name,level.
+        // Preserve the requested direction on every expanded field.
+        if (tree)
+            ordering = ordering.SelectMany(order =>
+            {
+                var prefix = order.StartsWith('-') ? "-" : "";
+                return order.TrimStart('-') switch
+                {
+                    "level" => new[] { prefix + "level", prefix + "name" },
+                    "name" => new[] { prefix + "name", prefix + "level" },
+                    _ => new[] { order }
+                };
+            }).ToArray();
         Func<CategoryNode, IComparable> Key(string field) => field switch
         {
             "name" => n => n.Name, "pathstring" => n => graph.PathString(n.Id), "level" => n => graph.Level(n.Id),
@@ -201,7 +219,10 @@ internal static class CategoryEndpoints
                 ? descending ? rows.OrderByDescending(key, comparer) : rows.OrderBy(key, comparer)
                 : descending ? sorted.ThenByDescending(key, comparer) : sorted.ThenBy(key, comparer);
         }
-        var all = (sorted ?? rows.OrderBy(n => snap.TreeOrder[n.Id])).ThenBy(n => snap.TreeOrder[n.Id]).ToArray();
+        // Pinned InvenTreeOrderingFilter appends pk in the last requested
+        // direction to make ties deterministic across page boundaries.
+        var ordered = sorted ?? rows.OrderBy(n => snap.TreeOrder[n.Id]);
+        var all = (ordering[^1].StartsWith('-') ? ordered.ThenByDescending(n => n.Id) : ordered.ThenBy(n => n.Id)).ToArray();
         var pathDetail = Truth(Value("path_detail"));
         valid = true;
         if (string.IsNullOrEmpty(Value("limit")))

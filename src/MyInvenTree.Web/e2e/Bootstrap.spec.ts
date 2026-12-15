@@ -316,7 +316,7 @@ test('Task 11 actual Category create, edit, move, reload and empty delete', asyn
   expect((await createOptions).status()).toBe(200);
   const createDialog = page.getByRole('dialog');
   await expect(createDialog.getByLabel('tree-field-default_location')).toHaveCount(0);
-  await expect(createDialog.getByLabel('checkbox-field-starred')).toHaveCount(0);
+  await expect(createDialog.getByLabel('boolean-field-starred')).toHaveCount(0);
   await createDialog.getByLabel('text-field-name', { exact: true }).fill('Task11 browser created');
   const createdResponse = responseFor(page, categoryRoute, 'POST');
   await createDialog.getByRole('button', { name: 'Submit', exact: true }).click();
@@ -329,7 +329,7 @@ test('Task 11 actual Category create, edit, move, reload and empty delete', asyn
   await page.getByLabel('task11-edit-category').click();
   const edit = page.getByRole('dialog');
   await expect(edit.getByLabel('tree-field-default_location')).toHaveCount(0);
-  await expect(edit.getByLabel('checkbox-field-starred')).toHaveCount(0);
+  await expect(edit.getByLabel('boolean-field-starred')).toHaveCount(0);
   await edit.getByLabel('text-field-name', { exact: true }).fill('Task11 browser renamed');
   await edit.getByLabel('tree-field-parent').click();
   // Mantine TreeSelect renders its options in a portal outside the dialog.
