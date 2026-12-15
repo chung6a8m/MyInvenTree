@@ -117,3 +117,8 @@ All 11 canonical endpoint rows are classified **Accepted divergence** because th
 ## Task 10 — P2 discovery started
 
 [Candidate inventory](p2-contract-inventory.md) and [proposed design review](p2-review.md) record source-audited routes and actor cases. No new captured/verified status; original 11 canonical fixtures unchanged; owner design approval and live evidence pending. WF-03/04/11 remain Not assessed.
+
+
+## Task 10 — CI round 1 review
+
+P0 spike, original fixtures, P1 foundation and P1 React/.NET Debug/Release PASS; P2 live capture failed before first candidate. [Diagnosis and corrective changes](p2-review.md#ci-review--round-1-head-6ce04c8-2026-12-15): three legacy upstream database table names misidentified by snapshot reader; local SQLite reproduction and pinned model evidence, full rerun pending. No captured/verified promotion.

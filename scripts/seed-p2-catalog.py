@@ -11,10 +11,25 @@ from users.models import UserProfile, RuleSet
 from part.models import Part, PartCategory, PartCategoryParameterTemplate
 from company.models import Company, ManufacturerPart, SupplierPart
 from common.models import Attachment, Parameter, ParameterTemplate
+from stock.models import StockItem
 
 def seed():
     root = Path(os.environ["RUNNER_TEMP"]).resolve()
     assert Path(os.environ["INVENTREE_DB_NAME"]).resolve().parent == root
+    # Compare the independent SQL reader with actual pinned Django metadata.
+    import importlib.util
+    import sys
+    scripts = Path(os.environ["GITHUB_WORKSPACE"]) / "scripts"
+    sys.path.insert(0, str(scripts))
+    spec = importlib.util.spec_from_file_location("p2_capture", scripts / "capture-p2-catalog.py")
+    capture = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(capture)
+    models = {"parts":Part,"companies":Company,"manufacturers":ManufacturerPart,
+              "suppliers":SupplierPart,"templates":ParameterTemplate,
+              "category_parameters":PartCategoryParameterTemplate,"parameters":Parameter,
+              "attachments":Attachment,"stock":StockItem}
+    assert capture.TABLES == {k:model._meta.db_table for k,model in models.items()}, "Snapshot table mapping differs from ORM"
+    assert PartCategory._meta.db_table == "part_partcategory"
     password = os.environ["P0_CAPTURE_PASSWORD"]
     User = get_user_model()
     actors = {}

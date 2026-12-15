@@ -26,14 +26,31 @@ SYNTHETIC = {"P2 root","P2 other","P2 child","P2 part","P2 company","P2 MPN","P2
              "P2 value","P2 synthetic","P2 mutation","P2 edited","P2 denied","p2.txt",
              "p2-admin","p2-editor","p2-readonly","p2-restricted","part","partcategory","company",
              "manufacturerpart","supplierpart","parameter","1","True","False","text/plain"}
+# Pinned 1.7.6 preserves legacy table names after app/model moves.
+# common/models.py: ParameterTemplate (2781), Parameter (3020);
+# company/models.py: SupplierPart (734). Verify against ORM metadata during seed.
 TABLES = {"parts":"part_part","companies":"company_company","manufacturers":"company_manufacturerpart",
-          "suppliers":"company_supplierpart","templates":"common_parametertemplate",
-          "category_parameters":"part_partcategoryparametertemplate","parameters":"common_parameter",
+          "suppliers":"part_supplierpart","templates":"part_partparametertemplate",
+          "category_parameters":"part_partcategoryparametertemplate","parameters":"part_partparameter",
           "attachments":"common_attachment","stock":"stock_stockitem"}
+
+class CaptureError(ValueError):
+    """An internal fixed diagnostic code; never interpolate untrusted values."""
+
 
 def require(ok, reason):
     if not ok:
-        raise ValueError(reason)
+        raise CaptureError(reason)
+
+
+def failure_code(error):
+    # Never print external exception messages (HTTP/SQLite can contain secrets).
+    if type(error) is CaptureError and re.fullmatch(r"[a-z0-9-]{1,80}", str(error)):
+        return str(error)
+    for cls in (sqlite3.Error, OSError, KeyError, TypeError, ValueError, RuntimeError):
+        if isinstance(error, cls):
+            return cls.__name__
+    return "unexpected-exception"
 
 def read_json(path):
     def pairs(items):
@@ -106,9 +123,18 @@ def snapshot():
     path = Path(os.environ["INVENTREE_DB_NAME"]).resolve()
     require(path.parent == Path(os.environ["RUNNER_TEMP"]).resolve() and path.is_file(), "isolated-db")
     with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True,timeout=5)) as db:
-        rows = db.execute("SELECT id,name,description,parent_id,structural FROM part_partcategory ORDER BY id").fetchall()
+        db.execute("BEGIN")
+        try:
+            rows = db.execute("SELECT id,name,description,parent_id,structural FROM part_partcategory ORDER BY id").fetchall()
+        except sqlite3.Error:
+            raise CaptureError("snapshot-categories") from None
         categories = [{"id":r[0],"name":r[1],"description":r[2],"parent_id":r[3],"structural":bool(r[4])} for r in rows]
-        counts = {name:db.execute("SELECT COUNT(*) FROM "+table).fetchone()[0] for name,table in TABLES.items()}
+        counts = {}
+        for name,table in TABLES.items():
+            try:
+                counts[name] = db.execute("SELECT COUNT(*) FROM "+table).fetchone()[0]
+            except sqlite3.Error:
+                raise CaptureError("snapshot-"+name.replace("_","-")) from None
     return {"categories":categories,"counts":counts}
 
 def validate_state_shape(state):
@@ -218,11 +244,15 @@ def main():
     require(logout.status_code==401 and core.auth_state(logout,False),"logout")
     revoked,_=core.exchange(diagnostic,"GET",core.SESSION)
     require(revoked.status_code==401 and core.auth_state(revoked,False),"revoked-session")
+    # Verify the independent state reader before attempting any request.
+    validate_state_shape(snapshot())
+    print("Synthetic state snapshot verified.",flush=True)
     failures=[]
     for case in cases:
         cid=case["id"]
         if "created" in TOKEN.findall(case["path"]) and "created" not in bindings:
             failures.append(cid); print(cid+": missing lifecycle prerequisite",flush=True); continue
+        print(cid+": begin",flush=True)
         client=clients[case["actor"]]
         route=bound(case["path"],bindings); body=bound(case["body"],bindings)
         before=snapshot()
@@ -261,7 +291,8 @@ def main():
         print(cid+": HTTP "+str(response.status_code),flush=True)
         try:
             validate_candidate(item,case,task8)
-        except ValueError:
+        except ValueError as error:
+            print(cid+": hypothesis/state mismatch "+failure_code(error),flush=True)
             failures.append(cid)
     require(not failures,"discovery-hypothesis-or-state-mismatch")
     hashes=validate_directory(output,cases,task8)
@@ -278,5 +309,6 @@ if __name__=="__main__":
             main()
         else:
             raise ValueError("invalid-mode")
-    except Exception:
+    except Exception as error:
+        print("Task 10 diagnostic: "+failure_code(error),flush=True)
         raise SystemExit("Task 10 incomplete; no raw response or credentials printed. Review only scrubbed candidates.")

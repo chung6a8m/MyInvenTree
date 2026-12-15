@@ -1,6 +1,10 @@
 """Negative tests for Task 10 discovery; no network or Django required."""
 import copy
 import importlib.util
+import os
+import sqlite3
+import tempfile
+from unittest.mock import patch
 from pathlib import Path
 import sys
 import unittest
@@ -27,6 +31,42 @@ class CaptureTests(unittest.TestCase):
             "response":{"status":200,"kind":"json","body":{"name":"P2 root"},"allow":["GET","OPTIONS"],
                         "content_type":"application/json","redirect_present":False},
             "state_before":state,"state_after":copy.deepcopy(state)}
+    def test_snapshot_uses_pinned_legacy_tables(self):
+        # Explicit pinned schema, not p2.TABLES (which could mask a mapping bug).
+        tables = {
+            "parts":"part_part","companies":"company_company","manufacturers":"company_manufacturerpart",
+            "suppliers":"part_supplierpart","templates":"part_partparametertemplate",
+            "category_parameters":"part_partcategoryparametertemplate","parameters":"part_partparameter",
+            "attachments":"common_attachment","stock":"stock_stockitem",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"oracle.sqlite3"
+            db=sqlite3.connect(path)
+            try:
+                with db:
+                    db.execute("CREATE TABLE part_partcategory (id INTEGER PRIMARY KEY, name TEXT, description TEXT, parent_id INTEGER, structural INTEGER)")
+                    db.execute("INSERT INTO part_partcategory VALUES (1,'P2 root','P2 synthetic',NULL,0)")
+                    for i,table in enumerate(tables.values(),start=1):
+                        db.execute("CREATE TABLE "+table+" (id INTEGER PRIMARY KEY)")
+                        db.executemany("INSERT INTO "+table+" VALUES (?)",[(x,) for x in range(i)])
+                with patch.dict(os.environ,{"RUNNER_TEMP":tmp,"INVENTREE_DB_NAME":str(path)}):
+                    snapshot=p2.snapshot()
+                    self.assertEqual(snapshot["counts"],{k:i for i,k in enumerate(tables,start=1)})
+                    self.assertEqual(snapshot["categories"],self.item["state_before"]["categories"])
+                    p2.validate_state_shape(snapshot)
+                    with db:
+                        db.execute("DROP TABLE part_supplierpart")
+                    with self.assertRaisesRegex(ValueError,"snapshot-suppliers"):
+                        p2.snapshot()
+            finally:
+                db.close()
+
+    def test_diagnostics_do_not_emit_external_exception_message(self):
+        secret="arbitrary sensitive response detail"
+        self.assertEqual(p2.failure_code(sqlite3.OperationalError(secret)),"Error")
+        self.assertEqual(p2.failure_code(ValueError(secret)),"ValueError")
+        self.assertEqual(p2.failure_code(p2.CaptureError("snapshot-suppliers")),"snapshot-suppliers")
+
     def test_valid_manifest_and_candidate(self):
         self.assertGreater(len(p2.validate_manifest(self.manifest)),0)
         p2.validate_candidate(self.item,self.case,self.scrubber)
