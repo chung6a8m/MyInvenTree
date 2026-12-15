@@ -294,6 +294,12 @@ def run():
         create(cid, {"name": "T12 " + cid, **({"copy_category_parameters": False} if cid != "copy-category-omitted" else {}),
                      **fields}, (201, 400), effects)
     check(hashes and {p.name for p in output.iterdir()} == {cid + ".json" for cid in hashes}, "candidate-set")
+    manifest = json.loads((ROOT / "docs/compatibility/task12-part-status-manifest.json").read_text(encoding="utf-8"))
+    check(manifest["upstream_sha"] == p2.PIN and len(manifest["cases"]) == 114, "frozen-manifest")
+    check(set(hashes) == set(manifest["cases"]), "frozen-case-set")
+    for cid in hashes:
+        candidate = json.loads((output / (cid + ".json")).read_bytes())
+        check(candidate["response"]["status"] == manifest["cases"][cid][policy], "frozen-status-" + cid)
     for cid, expected_hash in hashes.items():
         check(sha256((output / (cid + ".json")).read_bytes()).hexdigest() == expected_hash, "candidate-digest")
     (output.parent / "task12-part-digest.json").write_text(json.dumps({"upstream_sha": p2.PIN,
