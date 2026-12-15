@@ -292,6 +292,88 @@ public sealed class ParameterApiTests
     }
 
     [Fact]
+    public async Task UniqueValues_RejectCaseAndNormalizedUnitDuplicatesIncludingConcurrentWrites()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var actor = await Editor(f, "editor", ct);
+        var other = await Editor(f, "second", ct);
+        var first = await f.SeedPart("T13 unique first", null, "editor", ct);
+        var second = await f.SeedPart("T13 unique second", null, "second", ct);
+        await f.Grant("editor", "change", first, ct);
+        await f.Grant("second", "change", second, ct);
+        foreach (var mode in new[] { 1, 2 })
+        {
+            var text = await Post(f, actor, Templates,
+                new { name = "T13 unique text " + mode, model_type = "part.part", unique = mode }, ct);
+            var units = await Post(f, actor, Templates,
+                new { name = "T13 unique length " + mode, model_type = "part.part", unique = mode, units = "mm" }, ct);
+            await f.GrantResource("second", TemplateResource, "view", text, ct);
+            await f.GrantResource("second", TemplateResource, "view", units, ct);
+            _ = await Value(f, actor, first, text, "Alpha", ct);
+            var before = await f.DomainSnapshot(ct);
+            using (var duplicate = await f.Send(HttpMethod.Post, Parameters, other, ct,
+                new { model_type = "part.part", model_id = second, template = text, data = "alpha" }))
+                Status(HttpStatusCode.BadRequest, duplicate);
+            Assert.Equal(before, await f.DomainSnapshot(ct));
+            var results = await Task.WhenAll(
+                f.Send(HttpMethod.Post, Parameters, actor, ct,
+                    new { model_type = "part.part", model_id = first, template = units, data = "10 mm" }),
+                f.Send(HttpMethod.Post, Parameters, other, ct,
+                    new { model_type = "part.part", model_id = second, template = units, data = "1 cm" }));
+            try
+            {
+                var winner = Assert.Single(results, r => r.StatusCode == HttpStatusCode.Created);
+                Assert.Single(results, r => r.StatusCode == HttpStatusCode.BadRequest);
+                var pk = (await Body(winner, ct))["pk"]!.GetValue<long>();
+                var winnerName = ReferenceEquals(winner, results[0]) ? "editor" : "second";
+                var loserName = winnerName == "editor" ? "second" : "editor";
+                var loser = winnerName == "editor" ? other : actor;
+                var loserPart = winnerName == "editor" ? second : first;
+                Assert.Equal(new[] { "change", "view" }, await f.ResourceActions(winnerName, ParameterResource, pk, ct));
+                Assert.Empty(await f.ResourceActions(loserName, ParameterResource, pk, ct));
+                // A distinct normalized value is allowed; PATCH must also enforce uniqueness.
+                var distinct = await Value(f, loser, loserPart, units, "20 mm", ct);
+                before = await f.DomainSnapshot(ct);
+                using (var duplicate = await f.Send(HttpMethod.Patch, Detail(Parameters, distinct), loser, ct,
+                    new { data = "1 cm" }))
+                    Status(HttpStatusCode.BadRequest, duplicate);
+                Assert.Equal(before, await f.DomainSnapshot(ct));
+            }
+            finally { foreach (var response in results) response.Dispose(); }
+        }
+    }
+
+    [Fact]
+    public async Task ParentGrantRevocation_LinearizesWithParameterMutation()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var actor = await Editor(f, "editor", ct);
+        var part = await f.Create(actor, new { name = "T13 revoke parent" }, ct);
+        var template = await Template(f, actor, "T13 revoke template", ct);
+        var pk = await Value(f, actor, part, template, "Original", ct);
+        var revoke = f.ManageGrant("second", "editor", "change", part, false, ct);
+        var write = f.Send(HttpMethod.Patch, Detail(Parameters, pk), actor, ct, new { data = "Concurrent" });
+        await Task.WhenAll(revoke, write);
+        Assert.True(await revoke);
+        using var response = await write;
+        Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Forbidden });
+        using (var read = await f.Send(HttpMethod.Get, Detail(Parameters, pk), actor, ct))
+        {
+            Status(HttpStatusCode.OK, read);
+            Assert.Equal(response.StatusCode == HttpStatusCode.OK ? "Concurrent" : "Original",
+                (await Body(read, ct))["data"]!.GetValue<string>());
+        }
+        Assert.Equal(new[] { "view" }, await f.ExactActions("editor", part, ct));
+        var before = await f.DomainSnapshot(ct);
+        using (var denied = await f.Send(HttpMethod.Patch, Detail(Parameters, pk), actor, ct,
+            new { data = "After revoke" }))
+            Status(HttpStatusCode.Forbidden, denied);
+        Assert.Equal(before, await f.DomainSnapshot(ct));
+    }
+
+    [Fact]
     public async Task StaffWithoutGrants_DeniedAndReadOnlyCannotWrite()
     {
         var ct = TestContext.Current.CancellationToken;
