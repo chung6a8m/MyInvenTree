@@ -7,6 +7,7 @@ on:
       - 'tests/scripts/**'
       - 'tests/Compatibility/Fixtures/**'
       - 'UPSTREAM.md'
+      - 'docs/compatibility/task13-upstream-observations.json'
       - '.github/workflows/capture-p2-catalog.yml'
       - '.github/workflows/capture-task13-parameters.yml'
   pull_request:
@@ -15,6 +16,7 @@ on:
       - 'tests/scripts/**'
       - 'tests/Compatibility/Fixtures/**'
       - 'UPSTREAM.md'
+      - 'docs/compatibility/task13-upstream-observations.json'
       - '.github/workflows/capture-p2-catalog.yml'
       - '.github/workflows/capture-task13-parameters.yml'
   workflow_dispatch:
