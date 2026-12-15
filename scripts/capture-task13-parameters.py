@@ -79,16 +79,24 @@ def verify_state(before, after, status, method, allowed, table=None, pk=None):
         check(pk in a and set(a) == set(b), "update-row-set")
     check(t12.changes(a, b) <= {pk}, "unrelated-row-change")
 
-def copied(after, part):
-    return {r["fields"]["template_id"]: r["fields"]["data"]
-            for r in after["parameters"].values() if r["fields"]["model_id"] == part}
-
-def verify_copy(before, after, part, expected):
-    check(copied(after, part) == expected, "copy-values")
+def verify_copy(before, after, part, expected, model_type):
     check(all(after["parameters"].get(pk) == row for pk, row in before["parameters"].items()),
           "copy-overwrote-existing")
+    check(not any(r["fields"]["model_id"] == part and r["fields"]["model_type_id"] == model_type
+                  for r in before["parameters"].values()), "copy-preexisting-parent")
     new = set(after["parameters"]) - set(before["parameters"])
-    check(len(new) == len(expected), "copy-row-count")
+    values = {}
+    for pk in new:
+        row = after["parameters"][pk]["fields"]
+        check(row["model_type_id"] == model_type and row["model_id"] == part, "copy-wrong-parent")
+        template = row["template_id"]
+        check(template not in values, "copy-duplicate-template")
+        values[template] = row["data"]
+    # Omitted/true copy are discovery hypotheses, but typed ownership and
+    # unchanged existing rows are mandatory even before exact values freeze.
+    if expected is not None:
+        check(values == expected, "copy-values")
+
 
 def run():
     task8 = p2.sanitizer()
@@ -152,8 +160,8 @@ def run():
         try:
             check(status in expected, "unexpected-status")
             verify_state(before, after, status, method, allowed, table, pk)
-            if copy is not None and status == 201:
-                verify_copy(before, after, pk, copy)
+            if table == "parts" and method == "POST" and status == 201:
+                verify_copy(before, after, pk, copy, part_model_type)
         except p2.CaptureError as exc:
             code = p2.failure_code(exc)
             failures.append(cid)
@@ -192,6 +200,7 @@ def run():
                       if r["fields"]["template_id"] == templates["override"] and r["fields"]["category_id"] == ids["child"])
     sample_param = next(pk for pk,r in initial["parameters"].items()
                         if r["fields"]["template_id"] == templates["delete"])
+    part_model_type = initial["parameters"][sample_param]["fields"]["model_type_id"]
     for name,route,pk in (("template",T,templates["text"]),("assignment",C,sample_cat),("parameter",P,sample_param)):
         for actor in actors:
             for label,method,url in (("list","GET",route),("detail","GET",detail(route,pk)),
