@@ -41,6 +41,24 @@ class CaptureStateTests(unittest.TestCase):
             t13.verify_copy({"parameters":{1:new}},{"parameters":{1:new}},3,None,7)
         with self.assertRaises(t13.p2.CaptureError):
             t13.verify_copy(before,{"parameters":{1:row,2:new}},3,{},7)
+    def test_reviewed_inventory_rejects_drift(self):
+        lock = t13.p2.read_json(t13.ROOT / "docs/compatibility/task13-upstream-observations.json")
+        statuses = lock["statuses"]
+        errors = lock["error_fields"]
+        self.assertEqual(170, len(statuses))
+        self.assertEqual(24, len(errors))
+        t13.verify_observed_inventory(lock, statuses, errors)
+        case = "t13-parameter-normalized-1-duplicate"
+        for candidate, fields in (
+            ({**statuses, case:201},errors),
+            ({k:v for k,v in statuses.items() if k != case},errors),
+            ({**statuses,"t13-unreviewed":200},errors),
+            (statuses,{**errors,case:["detail"]}),
+            (statuses,{k:v for k,v in errors.items() if k != case}),
+        ):
+            with self.subTest(case=case), self.assertRaises(t13.p2.CaptureError):
+                t13.verify_observed_inventory(lock,candidate,fields)
+
     def test_query_bounds(self):
         with self.assertRaises(t13.p2.CaptureError):
             t13.query(t13.P,token="secret")
