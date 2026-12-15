@@ -24,9 +24,9 @@ internal static class BootstrapSettings
         yield return Bool(5, "PART_TRACKABLE", false, "Trackable", "Parts are trackable by default");
         yield return Bool(6, "PART_TEMPLATE", false, "Template", "Parts are templates by default");
         yield return Bool(7, "PART_VIRTUAL", false, "Virtual", "Parts are virtual by default");
-        yield return Bool(8, "PART_ENABLE_REVISION", true, "Part Revisions", "Display the persisted Part revision field");
+        yield return Bool(8, "PART_ENABLE_REVISION", config.GetValue("Compatibility:Part:EnableRevision", true), "Part Revisions", "Display the persisted Part revision field");
         yield return Bool(9, "PART_REVISION_ASSEMBLY_ONLY", false, "Assembly Revision Only", "Only allow revisions for assembly parts");
-        yield return Bool(10, "PART_ENABLE_LOCKING", false, "Part Locking", "Locking mutations are not implemented in P1");
+        yield return Bool(10, "PART_ENABLE_LOCKING", config.GetValue("Compatibility:Part:EnableLocking", true), "Part Locking", "Enable the selected Part lock lifecycle");
         yield return Bool(11, "PART_CREATE_INITIAL", false, "Initial Stock Data", "Stock creation is not implemented in P1");
         yield return Bool(12, "PART_CREATE_SUPPLIER", false, "Initial Supplier Data", "Supplier creation is not implemented in P1");
         yield return Bool(13, "PART_COPY_BOM", false, "Copy Part BOM Data", "BOM copying is not implemented in P1");
@@ -58,6 +58,10 @@ internal static class BootstrapSettings
             "Pinned metadata vocabulary only; no currency transaction support", "string",
             CompatibilityCurrencyCatalog.DefaultChoices.Select(c =>
                 new Choice(c.Code, c.Code + " - " + c.Name)).ToArray());
+        yield return Bool(35, "PART_ALLOW_DUPLICATE_IPN", config.GetValue("Compatibility:Part:AllowDuplicateIpn", true),
+            "Allow Duplicate IPN", "Allow multiple parts to share the same IPN");
+        yield return Bool(36, "PART_ALLOW_EDIT_IPN", config.GetValue("Compatibility:Part:AllowEditIpn", true),
+            "Allow Editing IPN", "Allow changing IPN while editing a part");
     }
 
     private static IEnumerable<Setting> User()

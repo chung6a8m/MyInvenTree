@@ -1,0 +1,152 @@
+name: Capture Task 12 Part contracts
+on:
+  push:
+    branches: ['p2/task-12-part-crud']
+    paths:
+      - 'scripts/**'
+      - 'tests/scripts/**'
+      - 'tests/Compatibility/Fixtures/**'
+      - 'UPSTREAM.md'
+      - '.github/workflows/capture-p2-catalog.yml'
+      - '.github/workflows/capture-task12-part.yml'
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'tests/scripts/**'
+      - 'tests/Compatibility/Fixtures/**'
+      - 'UPSTREAM.md'
+      - '.github/workflows/capture-p2-catalog.yml'
+      - '.github/workflows/capture-task12-part.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify P0 canonical fixtures and test P2 sanitizer
+        run: |
+          git diff --exit-code 153903ec6edcf75584526d4815dbfd1900c4873e -- tests/Compatibility/Fixtures/boot-auth tests/Compatibility/Fixtures/part-form
+          node scripts/verify-contract-fixtures.mjs
+          python -m unittest discover -s tests/scripts -p 'test_capture_task8_compatibility.py'
+          python -m unittest discover -s tests/scripts -p 'test_capture_p2_catalog.py'
+          python -m unittest discover -s tests/scripts -p 'test_capture_p2_supplement.py'
+          python -m unittest discover -s tests/scripts -p 'test_capture_p2_media.py'
+          python scripts/capture-p2-catalog.py --validate-manifest
+          python -m unittest discover -s tests/scripts -p 'test_capture_task12_part.py'
+  capture:
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        policy: [default, unique]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      INVENTREE_DB_ENGINE: sqlite3
+      INVENTREE_SITE_URL: http://127.0.0.1:8000
+      INVENTREE_DEBUG: 'true'
+      INVENTREE_LOG_LEVEL: WARNING
+      INVENTREE_PLUGINS_ENABLED: 'false'
+      UV_SYSTEM_PYTHON: '1'
+      TASK12_IPN_POLICY: ${{ matrix.policy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Configure runner-local data paths
+        run: |
+          echo "INVENTREE_DB_NAME=$RUNNER_TEMP/p0.sqlite3" >> "$GITHUB_ENV"
+          echo "INVENTREE_MEDIA_ROOT=$RUNNER_TEMP/p0-media" >> "$GITHUB_ENV"
+          echo "INVENTREE_STATIC_ROOT=$RUNNER_TEMP/p0-static" >> "$GITHUB_ENV"
+          echo "INVENTREE_BACKUP_DIR=$RUNNER_TEMP/p0-backup" >> "$GITHUB_ENV"
+      - name: Checkout and verify exact upstream
+        run: |
+          mkdir -p .upstream
+          git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
+          bash scripts/verify-upstream.sh
+      - name: Install upstream prerequisites
+        working-directory: .upstream/inventree
+        env:
+          SETUP_INITIALIZING: '1'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gettext poppler-utils libpango-1.0-0 libpangoft2-1.0-0 libjpeg-dev webp
+          pip install --only-binary :all: --require-hashes -U -r contrib/dev_reqs/requirements.txt
+          invoke install --dev
+          invoke update --skip-backup --skip-static --no-frontend
+      - name: Initialize upstream MFA setting before creating sessions
+        working-directory: .upstream/inventree/src/backend/InvenTree
+        run: |
+          # In 1.7.6, lazy creation of LOGIN_ENFORCE_MFA calls the after_save
+          # hook that ends all tracked sessions, even at its default value.
+          # Materialize the pinned default on the fresh DB before ANY login.
+          # Never override the value, disable MFA or edit upstream source.
+          python manage.py shell -c 'from common.models import InvenTreeSetting as S; from allauth.usersessions.models import UserSession; key="LOGIN_ENFORCE_MFA"; assert not UserSession.objects.exists(), "Initialize before login"; present=S.objects.filter(key=key).exists(); default=S.get_setting_default(key); obj=S.get_setting_object(key,create=True,cache=False); assert obj is not None and S.objects.filter(key=key).exists(), "MFA setting not persisted"; assert S.get_setting(key,create=False,cache=False) is default, "Unexpected MFA setting value"; print("MFA setting existed before initialization:",present,"; pinned default preserved:",True)'
+      - name: Seed isolated synthetic P2 catalog
+        working-directory: .upstream/inventree/src/backend/InvenTree
+        run: |
+          umask 077
+          P0_CAPTURE_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          echo "::add-mask::$P0_CAPTURE_PASSWORD"
+          echo "P0_CAPTURE_PASSWORD=$P0_CAPTURE_PASSWORD" >> "$GITHUB_ENV"
+          export P0_CAPTURE_PASSWORD
+          python manage.py shell -c 'import os; from pathlib import Path; exec(compile((Path(os.environ["GITHUB_WORKSPACE"])/"scripts/seed-p2-catalog.py").read_text(), "seed-p2-catalog.py", "exec"))' > "$RUNNER_TEMP/p2-seed.log" 2>&1 || { echo "Synthetic seed failed; raw log not uploaded."; exit 1; }
+          echo "P0_CAPTURE_PART_ID=$(cat "$RUNNER_TEMP/p0-part-id")" >> "$GITHUB_ENV"
+      - name: Seed independent destructive Part fixtures
+        working-directory: .upstream/inventree/src/backend/InvenTree
+        run: |
+          python manage.py shell -c 'import os; from pathlib import Path; exec(compile((Path(os.environ["GITHUB_WORKSPACE"])/"scripts/seed-task12-part.py").read_text(), "seed-task12-part.py", "exec"))' > "$RUNNER_TEMP/task12-seed.log" 2>&1 || { echo "Task 12 synthetic seed failed; raw log not uploaded."; exit 1; }
+      - name: Real login and isolated live Part capture
+        run: |
+          bash scripts/verify-upstream.sh
+          test -z "$(git -C .upstream/inventree status --porcelain)"
+          (
+            cd .upstream/inventree/src/backend/InvenTree
+            exec python manage.py runserver 127.0.0.1:8000 --noreload
+          ) > "$RUNNER_TEMP/task12-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f "$RUNNER_TEMP/p2-seed.log" "$RUNNER_TEMP/task12-seed.log" "$RUNNER_TEMP/task12-server.log"' EXIT
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8000/api/ >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+          python scripts/capture-task12-part.py
+          if [ "$TASK12_IPN_POLICY" = default ]; then
+            python scripts/capture-task12-part-supplement.py
+          fi
+      - name: Upload only bounded candidates and digest
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: task12-part-review-candidates-${{ matrix.policy }}
+          path: |
+            .upstream/task12-part-candidates/
+            .upstream/task12-part-digest.json
+            .upstream/task12-part-supplement/
+            .upstream/task12-part-supplement-digest.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7

@@ -213,7 +213,8 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
-                        .HasColumnName("name");
+                        .HasColumnName("name")
+                        .UseCollation("C");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -228,12 +229,14 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                     b.Property<string>("InternalPartNumber")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
-                        .HasColumnName("internal_part_number");
+                        .HasColumnName("internal_part_number")
+                        .UseCollation("C");
 
                     b.Property<string>("Revision")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
-                        .HasColumnName("revision");
+                        .HasColumnName("revision")
+                        .UseCollation("C");
 
                     b.Property<string>("Units")
                         .HasMaxLength(20)
@@ -317,9 +320,15 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CategoryId").HasDatabaseName("ix_catalog_parts_category");
 
+                    b.HasIndex("Name", "InternalPartNumber", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("ux_catalog_parts_name_ipn_revision");
+
                     b.ToTable("catalog_parts", (string)null, t =>
                     {
                         t.HasCheckConstraint("ck_catalog_parts_id", "id BETWEEN 1 AND 9007199254740991");
+                        t.HasCheckConstraint("ck_catalog_parts_name", "length(btrim(name)) > 0");
+                        t.HasCheckConstraint("ck_catalog_parts_thresholds", "default_expiry >= 0 AND minimum_stock >= 0 AND maximum_stock >= 0");
                     });
                 });
 

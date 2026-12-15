@@ -1,0 +1,474 @@
+{
+  "upstream_sha": "0a803ef22a736a479439a73d4776ed26abb59924",
+  "evidence_head": "71ea911496dbd0113ab4d8058de4824cd58843b6",
+  "run_id": 49471979259,
+  "artifacts": {
+    "default": {
+      "id": 16847203270,
+      "sha256": "3fb875708f4da8be26e987b2fea60ff6ce41fefc5bdb89b8129b024de830120e"
+    },
+    "unique": {
+      "id": 16845684940,
+      "sha256": "df38e2d345d8e8ab4a8345732204f764462afb984556968768f5e2a185da5ab2"
+    }
+  },
+  "scope": "Frozen upstream HTTP status inventory only; target divergences and outstanding coverage in task12-part-capture.md",
+  "cases": {
+    "t12-anonymous-collection-options": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-anonymous-create": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-anonymous-delete": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-anonymous-detail": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-anonymous-detail-options": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-anonymous-list": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-anonymous-missing-detail": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-anonymous-patch": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-blank-first": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-blank-name": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-blank-repeat": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-cascade": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-category": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-collection-head": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-copy-category-false": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-copy-category-omitted": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-copy-category-true": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-default-location-missing": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-detail-head": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-duplicate": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-editor-collection-options": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-editor-detail": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-editor-detail-options": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-editor-list": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-editor-missing-detail": {
+      "default": 404,
+      "unique": 404
+    },
+    "t12-expand": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-flags": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-has-ipn": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-has-units": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-image-missing": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-initial-stock-positive": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-initial-stock-zero": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-initial-supplier": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-invalid-category": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-invalid-csrf": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-invalid-expiry": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-invalid-flag": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-invalid-minimum": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-invalid-url": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-ipn-case": {
+      "default": 201,
+      "unique": 400
+    },
+    "t12-ipn-duplicate": {
+      "default": 201,
+      "unique": 400
+    },
+    "t12-ipn-filter": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-ipn-trim": {
+      "default": 201,
+      "unique": 400
+    },
+    "t12-lifecycle-active-delete": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-lifecycle-create": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-lifecycle-delete": {
+      "default": 204,
+      "unique": 204
+    },
+    "t12-lifecycle-deleted-detail": {
+      "default": 404,
+      "unique": 404
+    },
+    "t12-lifecycle-detail": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-edit": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-inactive": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-invalid-category": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-lifecycle-lock": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-locked-delete": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-lifecycle-locked-edit": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-move": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-null-category": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-null-optional": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-put": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-search": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-structural": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-lifecycle-thresholds": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-lifecycle-unlock": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-list": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-long-name": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-missing-category": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-missing-name": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-null-cascade": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-null-description": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-null-first": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-null-ipn": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-null-name": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-null-repeat": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-null-revision": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-null-units": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-order-pk": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-order-unknown": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-readonly-collection-options": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-readonly-create": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-readonly-delete": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-readonly-detail": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-readonly-detail-options": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-readonly-list": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-readonly-missing-detail": {
+      "default": 404,
+      "unique": 404
+    },
+    "t12-readonly-patch": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-readonly-pk": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-responsible-missing": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-restricted-collection-options": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-restricted-create": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-restricted-delete": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-restricted-detail": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-restricted-detail-options": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-restricted-list": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-restricted-missing-detail": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-restricted-patch": {
+      "default": 403,
+      "unique": 403
+    },
+    "t12-revision-of": {
+      "default": 201,
+      "unique": 201
+    },
+    "t12-revoked-collection-options": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-revoked-create": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-revoked-delete": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-revoked-detail": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-revoked-detail-options": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-revoked-list": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-revoked-missing-detail": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-revoked-patch": {
+      "default": 401,
+      "unique": 401
+    },
+    "t12-search-page": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-structural-category": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-superuser-collection-options": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-superuser-detail": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-superuser-detail-options": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-superuser-list": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-superuser-missing-detail": {
+      "default": 404,
+      "unique": 404
+    },
+    "t12-tuple-case": {
+      "default": 201,
+      "unique": 400
+    },
+    "t12-tuple-duplicate": {
+      "default": 400,
+      "unique": 400
+    },
+    "t12-uncategorized": {
+      "default": 200,
+      "unique": 200
+    },
+    "t12-variant": {
+      "default": 201,
+      "unique": 201
+    }
+  }
+}

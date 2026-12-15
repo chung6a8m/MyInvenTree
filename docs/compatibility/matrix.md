@@ -2,7 +2,7 @@
 
 - **Baseline:** [InvenTree 1.7.6](../../UPSTREAM.md)
 - **Snapshot:** 2026-12-14
-- **Tình trạng hiện hành (15/12/2026):** P0/P1 exit PASS. WF-01 và WF-02 Verified trong phạm vi P1, 11 canonical endpoint cases có test production với các khác biệt được chấp thuận tại T9-D01–D08. WF-03 có slice PartCategory technical PASS (closeout hiệu lực khi PR #11 merge); Part và Parameters chưa nghiệm thu, nên WF-03 toàn phần vẫn Not assessed. Các workflow còn lại chưa được verify; WF-13 Out of scope. Các phần lịch sử bên dưới ghi trạng thái tại từng thời điểm.
+- **Tình trạng hiện hành (15/12/2026):** P0/P1 exit PASS. WF-01 và WF-02 Verified trong phạm vi P1, 11 canonical endpoint cases và các khác biệt T9-D01–D08 giữ nguyên. WF-03 có Category slice PASS và Part CRUD slice technical PASS (closeout hiệu lực khi PR #12 merge); Parameters và final gate còn mở, WF-03 toàn phần Not assessed. Các workflow còn lại chưa được verify; WF-13 Out of scope. Các phần lịch sử ghi trạng thái tại từng thời điểm.
 
 **Task 4 scope approved:** [MVP scope](../mvp-scope.md) quy định MUST/SHOULD/OUT-OF-SCOPE theo workflow ID; [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) xác nhận scope/client/plugin, greenfield và sizing. P0 exit PASS (7/7) tại Task 4; chỉ bắt đầu P1 từ main sau khi [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) qua review/CI và merge. Scope priority không phải parity status. Bảng hiện hành bên dưới phản ánh nghiệm thu P1 sau owner sign-off; các snapshot lịch sử vẫn giữ nguyên.
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | WF-01 | App bootstrap, auth, permissions, settings | P0/P1 | Production auth/bootstrap + actual React/TLS E2E; [T9-D01–D08](task9-review.md#owner-acceptance-and-p1-exit--2026-12-15-utc07) | Verified |
 | WF-02 | Dynamic forms / OPTIONS / dependent fields | P0/P1 | Production metadata/context/grant/no-mutation tests + actual React render/edit/dependent; [P1 evidence](task9-review.md#owner-acceptance-and-p1-exit--2026-12-15-utc07) | Verified |
-| WF-03 | Part/category/parameter | P2 | [Category slice PASS](task11-closeout.md) (effective on PR #11 merge); Part CRUD/Parameters and full workflow acceptance remain open | Not assessed (Category slice verified) |
+| WF-03 | Part/category/parameter | P2 | [Category slice PASS](task11-closeout.md); [Part CRUD slice PASS](task12-closeout.md) (effective on PR #12 merge); Parameters and final acceptance open | Not assessed (Category/Part slices verified within scope) |
 | WF-04 | Company/supplier/manufacturer part | P2 | API, relation, pricing validation tests | Not assessed |
 | WF-05 | Location hierarchy và stock state | P3 | Hierarchy/restriction/permission tests | Not assessed |
 | WF-06 | Receive/adjust/transfer/split stock | P3 | Movement, rollback, traceability tests | Not assessed |
@@ -152,3 +152,8 @@ Executable `69d879f`: [push capture 49450046806](https://github.com/chung6a8m/My
 ## Task 11 — scoped Category closeout (effective on merge)
 
 [Closeout](task11-closeout.md) and [PR #11](https://github.com/chung6a8m/MyInvenTree/pull/11) record owner authorization and technical PASS on executable `000e48b`. Target Category collection/detail/tree, HEAD, OPTIONS, single create/PATCH/PUT/delete have selected source/live evidence and real PostgreSQL tests with accepted D-P2-01–05 scope; actual React create/move/edit/reload/delete and reader denial passed in both profiles. No claim of exact wire parity across all 103 oracle observations. Preserve 11 canonical fixtures, frozen 61-case manifest and 157 Task 10 observations. WF-03 remains Not assessed as a whole pending Tasks 12–13 and Task 17; WF-04/11 and P2 exit remain open.
+
+
+## Task 12 — scoped Part closeout (effective on merge)
+
+[Closeout](task12-closeout.md) and [PR #12](https://github.com/chung6a8m/MyInvenTree/pull/12) record 7/7 workflow PASS on `fef0bcb`, 16/16 dedicated Part, 66/66 full .NET and 11/11 actual Chromium per profile; 280 upstream capture JSON and two latest ZIP digests independently checked. Selected Part collection/detail/read/write/OPTIONS and permissions verified; documented strict settings/URL/finite units differences and deferred mutation effects. Not 280-case target parity. No canonical promotion; WF-03 overall Not assessed until Task 13 and final gate, P2 exit OPEN.

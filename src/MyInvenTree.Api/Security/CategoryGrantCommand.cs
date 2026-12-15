@@ -9,14 +9,16 @@ namespace MyInvenTree.Api.Security;
 /// plus the operator's existing application password. No web entry point.</summary>
 internal static class CategoryGrantCommand
 {
-    public static async Task<int> RunAsync(IServiceProvider services, string[] args)
+    public static async Task<int> RunAsync(IServiceProvider services, string[] args, bool part = false)
     {
         // All identifiers and action are explicit; never accept arbitrary resources
         // or wildcard object identifiers. The password is not a command-line argument.
         if (args.Length != 5 || !long.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var recipient)
             || recipient <= 0 || args[4] is not ("grant" or "revoke"))
         {
-            Console.Error.WriteLine("Usage: category-grant <operator-username> <recipient-account-id> <view|add|change|delete> <collection|category-id> <grant|revoke>");
+            Console.Error.WriteLine(part
+                ? "Usage: part-grant <operator-username> <recipient-account-id> <view|add|change|delete> <collection|part-id> <grant|revoke>"
+                : "Usage: category-grant <operator-username> <recipient-account-id> <view|add|change|delete> <collection|category-id> <grant|revoke>");
             return 2;
         }
         long? category = null;
@@ -57,8 +59,11 @@ internal static class CategoryGrantCommand
                 Console.Error.WriteLine("Operator authentication failed.");
                 return 1;
             }
-            var changed = await scope.ServiceProvider.GetRequiredService<CategoryGrantManager>()
-                .SetAsync(account!.Id, recipient, args[2], category, args[4] == "grant", CancellationToken.None);
+            var changed = part
+                ? await scope.ServiceProvider.GetRequiredService<PartGrantManager>()
+                    .SetAsync(account!.Id, recipient, args[2], category, args[4] == "grant", CancellationToken.None)
+                : await scope.ServiceProvider.GetRequiredService<CategoryGrantManager>()
+                    .SetAsync(account!.Id, recipient, args[2], category, args[4] == "grant", CancellationToken.None);
             Console.WriteLine(changed ? "Grant change committed and audited." : "No change required.");
             return 0;
         }

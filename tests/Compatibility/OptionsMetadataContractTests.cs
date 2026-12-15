@@ -206,7 +206,7 @@ public sealed class OptionsMetadataContractTests
         using var global = await editor.GetAsync("/api/settings/global/", ct);
         var globalBody = (await Body(global, ct)).AsArray();
         var globalLookup = globalBody.ToDictionary(x => x!["key"]!.GetValue<string>(), x => x!);
-        Assert.Equal(34, globalBody.Count);
+        Assert.Equal(36, globalBody.Count);
         Assert.True(globalLookup["PART_COMPONENT"]["value"]!.GetValue<bool>());
         Assert.False(globalLookup["LABEL_ENABLE"]["value"]!.GetValue<bool>());
         Assert.False(globalLookup["STOCK_ENABLE_EXPIRY"]["value"]!.GetValue<bool>());
@@ -304,20 +304,42 @@ public sealed class OptionsMetadataContractTests
             expected["actions"]!["POST"]!["price_breaks"]!["child"]!["children"]!["price_currency"]!["choices"],
             currencyChoices));
         Assert.Equal("USD", globalLookup["INVENTREE_DEFAULT_CURRENCY"]["value"]!.GetValue<string>());
-        Assert.Equal("OPTIONS", Assert.Single(response.Content.Headers.Allow));
+        Assert.Equal(new[] { "GET", "HEAD", "OPTIONS", "POST" }, response.Content.Headers.Allow.Order().ToArray());
         Assert.Equal("application/json", Assert.Single(body["renders"]!.AsArray())!.GetValue<string>());
         Assert.Equal("application/json", Assert.Single(body["parses"]!.AsArray())!.GetValue<string>());
         foreach (var key in new[] { "name", "description", "model" })
             Assert.True(JsonNode.DeepEquals(expected[key], body[key]));
-        var fields = expected["actions"]!["POST"]!.AsObject().Select(x => x.Key).ToArray();
-        Assert.Equal(64, fields.Length);
-        Assert.Equal(new[] { "GET", "POST", "PUT" }, body["actions"]!.AsObject().Select(x => x.Key).Order());
-        foreach (var method in new[] { "GET", "POST", "PUT" })
+        // Explicit Task 12 stage delta: canonical fixture remains untouched.
+        // Keep exact selected field schemas (except read_only on GET and the safe
+        // integer bound), no bulk PUT, no advertising unimplemented effects.
+        string[] scalarFields = ["name", "IPN", "description", "revision", "units", "keywords", "link",
+            "active", "assembly", "component", "purchaseable", "salable", "testable", "trackable", "virtual",
+            "consumable", "is_template", "locked", "default_expiry", "minimum_stock", "maximum_stock", "category",
+            "pk", "creation_date", "full_name", "category_name", "category_path", "category_detail"];
+        void AssertSelectedFields(JsonNode oracle, JsonNode actual, string method)
         {
-            var actual = body["actions"]![method]!.AsObject();
-            Assert.Equal(fields.Order(), actual.Select(x => x.Key).Order());
-            AssertSchema(expected["actions"]![method]!, actual, method);
+            var fields = oracle.AsObject();
+            var selected = fields.Where(kv => scalarFields.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value!.DeepClone());
+            foreach (var field in selected.Values)
+                if (method == "GET") field["read_only"] = true;
+            selected["default_expiry"]["max_value"] = 9007199254740991L;
+            if (method != "GET") selected["category"]["read_only"] = true; // test actor lacks Category collection view
+            if (selected["category_detail"]["children"] is JsonObject children)
+                foreach (var key in new[] { "default_location", "parent_default_location", "parameters", "starred" })
+                    children.Remove(key);
+            if (method == "POST")
+            {
+                var copy = actual["copy_category_parameters"]!;
+                Assert.True(copy["read_only"]!.GetValue<bool>());
+                Assert.False(copy["default"]!.GetValue<bool>());
+                selected["copy_category_parameters"] = copy.DeepClone();
+            }
+            Assert.Equal(selected.Keys.Order(), actual.AsObject().Select(kv => kv.Key).Order());
+            foreach (var (key, field) in selected) AssertSchema(field, actual[key]!, method + "." + key);
         }
+        Assert.Equal(new[] { "GET", "POST" }, body["actions"]!.AsObject().Select(x => x.Key).Order());
+        foreach (var method in new[] { "GET", "POST" })
+            AssertSelectedFields(expected["actions"]![method]!, body["actions"]![method]!, method);
 
         using var forged = await Options(reader, ct, new { actor = "editor", action = "POST", id = 1, name = "untrusted" });
         Assert.Equal(HttpStatusCode.OK, forged.StatusCode);
@@ -388,18 +410,12 @@ public sealed class OptionsMetadataContractTests
         var metadata = await Body(detailOptions, ct);
         var detailFixture = (await Fixture("part-form-edit-options-01", ct))["body"]!;
         Assert.Equal(detailFixture["name"]!.GetValue<string>(), metadata["name"]!.GetValue<string>());
-        Assert.Equal(new[] { "DELETE", "GET", "PUT" }, metadata["actions"]!.AsObject().Select(x => x.Key).Order());
-        Assert.Equal(42L, metadata["actions"]!["PUT"]!["variant_of"]!["instance_filters"]!["exclude_tree"]!.GetValue<long>());
+        Assert.Equal(new[] { "GET", "PUT" }, metadata["actions"]!.AsObject().Select(x => x.Key).Order());
+        // Active Part cannot be deleted even when an exact delete grant exists.
         foreach (var method in new[] { "GET", "PUT" })
-        {
-            var oracle = detailFixture["actions"]![method]!.DeepClone();
-            Assert.Equal(60, oracle.AsObject().Count);
-            Assert.Equal(1L, oracle["variant_of"]!["instance_filters"]!["exclude_tree"]!.GetValue<long>());
-            oracle["variant_of"]!["instance_filters"]!["exclude_tree"] = 42L;
-            AssertSchema(oracle, metadata["actions"]![method]!, "detail." + method);
-        }
-        Assert.Empty(metadata["actions"]!["DELETE"]!.AsObject());
+            AssertSelectedFields(detailFixture["actions"]![method]!, metadata["actions"]![method]!, method);
         Assert.Null(metadata["actions"]!["PUT"]!["initial_stock"]);
+        Assert.Null(metadata["actions"]!["PUT"]!["variant_of"]);
         foreach (var query in new[] { "true", "True", "1", "yes", "ON", "ok", "false&context=true" })
         {
             using var context = await Options(editor, ct, route: "/api/part/42/?context=" + query);
@@ -419,18 +435,17 @@ public sealed class OptionsMetadataContractTests
         Assert.Equal(HttpStatusCode.OK, aliasOptions.StatusCode);
         Assert.True(JsonNode.DeepEquals(metadata, await Body(aliasOptions, ct)));
         using var aliasDenied = await reader.GetAsync("/api/part/042/", ct);
-        Assert.Equal(HttpStatusCode.Forbidden, aliasDenied.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, aliasDenied.StatusCode);
         using var aliasOptionsDenied = await Options(reader, ct, route: "/api/part/042/");
-        Assert.Equal(HttpStatusCode.Forbidden, aliasOptionsDenied.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, aliasOptionsDenied.StatusCode);
         using var missing = await editor.GetAsync("/api/part/43/", ct);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         using var missingOptions = await Options(editor, ct, route: "/api/part/43/");
-        Assert.Equal(HttpStatusCode.OK, missingOptions.StatusCode);
-        Assert.Null((await Body(missingOptions, ct))["actions"]!["PUT"]);
+        Assert.Equal(HttpStatusCode.NotFound, missingOptions.StatusCode);
         using var deniedRead = await reader.GetAsync("/api/part/42/", ct);
-        Assert.Equal(HttpStatusCode.Forbidden, deniedRead.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, deniedRead.StatusCode);
         using var deniedDetail = await Options(reader, ct, new { pk = 42 }, "/api/part/42/");
-        Assert.Equal(HttpStatusCode.Forbidden, deniedDetail.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, deniedDetail.StatusCode);
         using var anonDetail = await anon.GetAsync("/api/part/42/", ct);
         Assert.Equal(HttpStatusCode.Unauthorized, anonDetail.StatusCode);
         var labelOracle = JsonNode.Parse(await File.ReadAllTextAsync(
@@ -501,8 +516,12 @@ public sealed class OptionsMetadataContractTests
             write.Headers.Add("X-CSRFToken", editorCsrf);
             using var deniedWrite = await editor.SendAsync(write, ct);
             // Task 7 fallback authorization may reject a synthetic 405 endpoint.
-            Assert.Contains(deniedWrite.StatusCode, new[] { HttpStatusCode.Forbidden,
-                HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
+            if (route == Route && method == HttpMethod.Post ||
+                route == "/api/part/42/")
+                Assert.Equal(HttpStatusCode.BadRequest, deniedWrite.StatusCode); // invalid/unsupported payload, no mutation
+            else
+                Assert.Contains(deniedWrite.StatusCode, new[] { HttpStatusCode.Forbidden,
+                    HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
             Assert.DoesNotContain("CSRF verification failed", await deniedWrite.Content.ReadAsStringAsync(ct));
         }
         Assert.Equal(before, await Snapshot());

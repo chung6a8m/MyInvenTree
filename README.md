@@ -2,7 +2,7 @@
 
 **Port backend InvenTree sang ASP.NET Core 10**, giữ frontend React ở giai đoạn đầu.
 
-> **Trạng thái (15/12/2026):** P0/P1 exit PASS; WF-01/WF-02 Verified trong phạm vi P1. P2 Task 10 đã merge, 157 scoped discovery observations và D-P2-01–05 được owner duyệt. **Task 11 — PartCategory: technical acceptance PASS, owner đã cho phép closeout/merge [PR #11](https://github.com/chung6a8m/MyInvenTree/pull/11)**; [hồ sơ closeout](docs/compatibility/task11-closeout.md) có hiệu lực khi PR merge vào main. Category CRUD/tree và ACL đã được kiểm chứng trên React + ASP.NET Core + PostgreSQL, 50/50 .NET và 10/10 Chromium mỗi Debug/Release. WF-03 chưa hoàn thành toàn bộ; Task 12 Part CRUD là bước kế tiếp, chưa bắt đầu. P2 exit OPEN; Inventory, label printing và production readiness chưa đạt.
+> **Trạng thái (15/12/2026):** P0/P1 exit PASS; WF-01/WF-02 Verified trong phạm vi P1. P2 Task 10 và Task 11 đã merge. **Task 12 — Part CRUD: technical acceptance PASS trên `fef0bcb`, 7/7 workflows, 66/66 .NET và 11/11 Chromium mỗi Debug/Release.** [PR #12](https://github.com/chung6a8m/MyInvenTree/pull/12) · [closeout/handoff](docs/compatibility/task12-closeout.md), hiệu lực khi PR merge vào main. Category/Part CRUD và ACL đã được kiểm chứng trong phạm vi đã chọn. WF-03 toàn phần chưa Verified; Task 13 Parameters là bước tiếp theo, chưa bắt đầu. P2 exit OPEN; Inventory, label printing và production readiness chưa đạt.
 
 - **Upstream:** [inventree/InvenTree](https://github.com/inventree/InvenTree)
 - **Baseline cố định:** release `1.7.6`, commit `0a803ef22a736a479439a73d4776ed26abb59924` ([quy tắc theo dõi upstream](UPSTREAM.md)).
@@ -109,3 +109,8 @@ Xem [LICENSE](LICENSE) và [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Ups
 ## Task 11 — PartCategory (closeout effective on merge)
 
 [PR #11](https://github.com/chung6a8m/MyInvenTree/pull/11) · [closeout / Task 12 handoff](docs/compatibility/task11-closeout.md). Hierarchy, protected Category API, offline grant provisioning and audit, PostgreSQL migration and actual pinned React Category lifecycle; executable `000e48b` PASS all five PR workflows. Part/Stock/bulk writes remain gated. Task 12–17 remaining arithmetic from the approved allocation: 15–23 ED (19–29 ED including rounded 25% contingency), not a measured actual or new owner-approved estimate.
+
+
+## Task 12 — Part CRUD (closeout effective on merge)
+
+[PR #12](https://github.com/chung6a8m/MyInvenTree/pull/12) · [final review, evidence and Task 13 handoff](docs/compatibility/task12-closeout.md). Scoped Part collection/detail CRUD, exact ACL, PostgreSQL persistence, pinned React save/edit/search, documented compatibility differences and all seven PR workflows PASS on `fef0bcb`. 16/16 dedicated tests and 66/66 full .NET + 11/11 Chromium per build profile. No stock or parameter mutation. Remaining approved allocation for Tasks 13–17: 12–19 ED (15–24 ED with contingency); not measured actual effort.

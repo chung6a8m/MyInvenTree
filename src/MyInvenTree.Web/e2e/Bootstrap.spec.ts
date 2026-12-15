@@ -54,7 +54,7 @@ async function login(page: Page, username = 'task9-editor', alreadyOpen = false)
   expect(actor.username).toBe(username);
   expect(actor.is_superuser).toBe(false);
   expect(actor.is_staff).toBe(false);
-  expect(Boolean(actor.roles?.part?.includes('view'))).toBe(username === 'task9-editor');
+  expect(Boolean(actor.roles?.part?.includes('view'))).toBe(['task9-editor', 'task12-reader'].includes(username));
   expect((await global).status()).toBe(200);
   expect((await user).status()).toBe(200);
   await expect(page.getByRole('tab', { name: 'Dashboard' })).toBeVisible();
@@ -155,67 +155,101 @@ test('actual login, secure session and minimum read-only bootstrap settings', as
   await expect(page.getByLabel('edit-setting-DATE_DISPLAY_FORMAT')).toBeDisabled();
 });
 
-test('actual Part create dialog renders POST metadata and cannot save in P1', async ({ page }) => {
+test('actual Part create, search, edit and reload with scoped POST/PUT metadata', async ({ page }) => {
   await login(page);
+  // The pinned upstream first-use nudge has autoClose:false and covers the
+  // modal Submit button at this viewport. Dismiss it through the real UI,
+  // not a forced click, style injection, fixture, or longer timeout.
+  const dismissTour = page.getByRole('button', { name: 'Dismiss permanently', exact: true });
+  await expect(dismissTour).toBeVisible();
+  await dismissTour.click();
+  await expect(page.getByText('First Use Tour available', { exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Parts', exact: true }).click();
-  await page.waitForURL('**/part/category/index/**');
-  await expect(page.getByRole('heading', { name: 'Parts — P1 metadata preview' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Parts — Catalog' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ has: page.getByText(partName, { exact: true }) })).toBeVisible();
   const options = responseFor(page, '/api/part/', 'OPTIONS');
   await page.getByRole('button', { name: 'Create Part', exact: true }).click();
-  const result = await options;
-  expect(result.status()).toBe(200);
-  expect((await result.json()).actions.POST.name.required).toBe(true);
-  await expect(page.getByLabel('text-field-name', { exact: true })).toBeVisible();
-  await page.getByLabel('text-field-name', { exact: true }).fill('Not saved');
-  // A pristine edit form may already disable submit; dirtying the form must
-  // not enable an unsupported mutation. The upstream UI is the test subject.
-  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
-  const writes: string[] = [];
-  page.on('request', r => {
-    if (new URL(r.url()).pathname.startsWith('/api/part/') && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()))
-      writes.push(r.method());
+  const metadata = await options;
+  expect(metadata.status()).toBe(200);
+  const actions = (await metadata.json()).actions;
+  expect(actions.POST.name.required).toBe(true);
+  expect(actions.POST.copy_category_parameters.default).toBe(false);
+  expect(actions.PUT).toBeUndefined();
+  expect(actions.POST.initial_stock).toBeUndefined();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('text-field-name', { exact: true }).fill('Task12 browser created');
+  await dialog.getByLabel('text-field-description', { exact: true }).fill('Task12 persisted from React');
+  const createdResponse = responseFor(page, '/api/part/', 'POST');
+  await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+  const created = await createdResponse;
+  expect(created.status()).toBe(201);
+  expect(created.request().postDataJSON().copy_category_parameters).toBe(false);
+  const row = await created.json();
+  expect(row.pk).toBeGreaterThan(42);
+  expect(row.name).toBe('Task12 browser created');
+  expect(row.description).toBe('Task12 persisted from React');
+  await expect(dialog).toHaveCount(0);
+  const search = page.waitForResponse(r => {
+    const url = new URL(r.url());
+    return url.pathname === '/api/part/' && r.request().method() === 'GET' &&
+      url.searchParams.get('search') === 'Task12 browser created';
   });
-  await page.getByLabel('text-field-name', { exact: true }).press('Enter');
-  await page.keyboard.press('Control+Enter');
-  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
-  expect(writes).toEqual([]);
+  await page.getByLabel('table-search-input').fill('Task12 browser created');
+  const searched = await search;
+  expect(searched.status()).toBe(200);
+  expect((await searched.json()).results.map((p: any) => p.pk)).toEqual([row.pk]);
+  await page.getByRole('row').filter({ has: page.getByText('Task12 browser created', { exact: true }) }).click();
+  await expect(page.getByLabel('task12-edit-part')).toBeVisible();
+  await expect(page.getByLabel('task12-delete-part')).toHaveCount(0);
+  await page.getByLabel('task12-edit-part').click();
+  const edit = page.getByRole('dialog');
+  await expect(edit.getByLabel('text-field-description', { exact: true })).toHaveValue('Task12 persisted from React');
+  await edit.getByLabel('text-field-name', { exact: true }).fill('Task12 browser renamed');
+  const updatedResponse = responseFor(page, '/api/part/' + row.pk + '/', 'PATCH');
+  await edit.getByRole('button', { name: 'Submit', exact: true }).click();
+  const updated = await updatedResponse;
+  expect(updated.status()).toBe(200);
+  expect(updated.request().postDataJSON().name).toBe('Task12 browser renamed');
+  await page.reload();
+  await expect(page.getByText('Task12 browser renamed', { exact: true }).first()).toBeVisible();
+  const persisted = await wire(page, '/api/part/' + row.pk + '/');
+  expect(persisted.status).toBe(200);
+  expect(persisted.data.name).toBe('Task12 browser renamed');
+  expect(persisted.data).not.toHaveProperty('in_stock');
+  // Independent DB read (test utility only), not a response echo.
+  const seedDll = process.env.TASK9_SEED_DLL;
+  if (!seedDll) throw new Error('Isolated test verifier is required');
+  execFileSync('dotnet', [seedDll, 'verify-task12', String(row.pk)], { stdio: 'pipe' });
 });
 
-test('actual Part edit dialog renders PUT metadata and persisted GET values, no save', async ({ page }) => {
+test('actual legacy Part edit fields and unsupported mutations remain denied', async ({ page }) => {
   await login(page);
   await page.goto('/web/part/42/details');
   await expect(page.getByText(partDescription, { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('Only persisted Part fields are displayed. Inventory, related records and pricing are unavailable in P1.')).toBeVisible();
+  await expect(page.getByText('Only persisted Part fields are displayed. Inventory, related records and pricing are unavailable in Task 12.')).toBeVisible();
   await expect(page.getByText('In Stock', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('task12-edit-part')).toBeVisible();
   const options = responseFor(page, '/api/part/42/', 'OPTIONS');
   const get = responseFor(page, '/api/part/42/');
-  await page.keyboard.press('Control+E');
+  await page.getByLabel('task12-edit-part').click();
   const metadata = await options;
   expect(metadata.status()).toBe(200);
   const actions = (await metadata.json()).actions;
   expect(Boolean(actions.PUT.name && actions.GET.name && !actions.PATCH)).toBe(true);
-  const edit = await get;
-  expect(edit.status()).toBe(200);
-  expect((await edit.json()).name).toBe(partName);
+  expect((await (await get).json()).name).toBe(partName);
   await expect(page.getByLabel('text-field-name', { exact: true })).toHaveValue(partName);
   await expect(page.getByLabel('text-field-description', { exact: true })).toHaveValue(partDescription);
-  await page.getByLabel('text-field-name', { exact: true }).fill('Not saved');
-  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
-  const writes: string[] = [];
-  page.on('request', r => {
-    if (new URL(r.url()).pathname.startsWith('/api/part/') && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()))
-      writes.push(r.method());
-  });
-  await page.getByLabel('text-field-name', { exact: true }).press('Enter');
-  await page.keyboard.press('Control+Enter');
-  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
-  expect(writes).toEqual([]);
+  await expect(page.getByLabel('tree-field-default_location')).toHaveCount(0);
+  await expect(page.getByLabel('boolean-field-copy_category_parameters')).toHaveCount(0);
+  expect((await wire(page, '/api/part/42/', 'PATCH', { name: 'Must not save', variant_of: 1 })).status).toBe(400);
+  expect((await wire(page, '/api/part/', 'POST', { name: 'Must not create', initial_stock: { quantity: 1 } })).status).toBe(400);
+  expect((await wire(page, '/api/part/42/')).data.name).toBe(partName);
 });
 
 test('actual React dependent control changes child metadata, printing still denied', async ({ page }) => {
   await login(page);
   await page.getByRole('tab', { name: 'Parts', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Parts — P1 metadata preview' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Parts — Catalog' })).toBeVisible();
   await page.getByLabel('Part ID', { exact: true }).fill('42');
   await page.getByLabel('Metadata template ID', { exact: true }).fill('1');
   const initialOptions = responseFor(page, '/api/label/print/', 'OPTIONS');
@@ -405,4 +439,25 @@ test('Task 11 actual reader UI and server deny hidden and unauthorized mutations
   expect((await wire(page, categoryRoute + pk + '/')).data.name).toBe('Task11 visible root');
 });
 
+});
+
+test('Task 12 actual readonly Part UI and server deny writes', async ({ page }) => {
+  await login(page, 'task12-reader');
+  await page.getByRole('tab', { name: 'Parts', exact: true }).click();
+  await expect(page.getByRole('row').filter({ has: page.getByText(partName, { exact: true }) })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create Part', exact: true })).toHaveCount(0);
+  const visible = await wire(page, '/api/part/?limit=25');
+  expect(visible.status).toBe(200);
+  expect(visible.data.count).toBe(1);
+  expect(visible.data.results.map((p: any) => p.pk)).toEqual([42]);
+  await page.getByRole('row').filter({ has: page.getByText(partName, { exact: true }) }).click();
+  await expect(page.getByText(partDescription, { exact: true }).first()).toBeVisible();
+  await expect(page.getByLabel('task12-edit-part')).toHaveCount(0);
+  await expect(page.getByLabel('task12-delete-part')).toHaveCount(0);
+  const options = await wire(page, '/api/part/42/', 'OPTIONS');
+  expect(Object.keys(options.data.actions)).toEqual(['GET']);
+  expect((await wire(page, '/api/part/', 'POST', { name: 'Reader forbidden' })).status).toBe(403);
+  expect((await wire(page, '/api/part/42/', 'PATCH', { name: 'Reader forbidden' })).status).toBe(403);
+  expect((await wire(page, '/api/part/42/', 'DELETE')).status).toBe(403);
+  expect((await wire(page, '/api/part/42/')).data.name).toBe(partName);
 });

@@ -116,7 +116,7 @@ internal sealed partial class PartCollectionMetadataProvider(ICurrentActor actor
         return result;
     }
 
-    private static JsonObject BuildFields(bool detail, long? id, OptionsAction action)
+    internal static JsonObject BuildFields(bool detail, long? id, OptionsAction action)
     {
         // Pinned Part model/serializer and selected form field schema.
         // Relation descriptors are not implementations of lookup or write endpoints.
