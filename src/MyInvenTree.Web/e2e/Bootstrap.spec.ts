@@ -294,10 +294,19 @@ test('expired persisted session differs from logout and cannot authorize', async
 const categoryRoute = '/api/part/category/';
 const categoryPage = (pk: number) => '/web/part/category/' + pk + '/details';
 
+test.describe('Task 11 Category acceptance', () => {
+  test.beforeAll(async () => {
+    // The preceding eight P1 scenarios share this runner's source IP and can
+    // consume nine of ten login permits. Allow the real one-minute fixed
+    // window to replenish before the two additional logins. No retries,
+    // forwarded-IP spoofing, or relaxed production configuration.
+    await new Promise<void>(resolve => setTimeout(resolve, 61000));
+  });
+
 test('Task 11 actual Category create, edit, move, reload and empty delete', async ({ page }) => {
   await login(page, 'task11-editor');
   await page.getByRole('tab', { name: 'Parts', exact: true }).click();
-  await expect(page.getByText('Task11 visible root', { exact: true })).toBeVisible();
+  await expect(page.getByRole('row').filter({ has: page.getByText('Task11 visible root', { exact: true }) })).toBeVisible();
   const existing = await wire(page, categoryRoute);
   expect(existing.status).toBe(200);
   const destination = existing.data.find((row: any) => row.name === 'Task11 destination').pk;
@@ -306,6 +315,8 @@ test('Task 11 actual Category create, edit, move, reload and empty delete', asyn
   await page.getByLabel('action-button-add-part-category').click();
   expect((await createOptions).status()).toBe(200);
   const createDialog = page.getByRole('dialog');
+  await expect(createDialog.getByLabel('tree-field-default_location')).toHaveCount(0);
+  await expect(createDialog.getByLabel('checkbox-field-starred')).toHaveCount(0);
   await createDialog.getByLabel('text-field-name', { exact: true }).fill('Task11 browser created');
   const createdResponse = responseFor(page, categoryRoute, 'POST');
   await createDialog.getByRole('button', { name: 'Submit', exact: true }).click();
@@ -317,10 +328,14 @@ test('Task 11 actual Category create, edit, move, reload and empty delete', asyn
   await expect(page.getByLabel('task11-delete-category')).toHaveCount(0);
   await page.getByLabel('task11-edit-category').click();
   const edit = page.getByRole('dialog');
+  await expect(edit.getByLabel('tree-field-default_location')).toHaveCount(0);
+  await expect(edit.getByLabel('checkbox-field-starred')).toHaveCount(0);
   await edit.getByLabel('text-field-name', { exact: true }).fill('Task11 browser renamed');
   await edit.getByLabel('tree-field-parent').click();
-  await expect(edit.getByText('Task11 destination', { exact: true })).toBeVisible();
-  await edit.getByText('Task11 destination', { exact: true }).click();
+  // Mantine TreeSelect renders its options in a portal outside the dialog.
+  const destinationOption = page.getByRole('option', { name: 'Task11 destination', exact: true });
+  await expect(destinationOption).toBeVisible();
+  await destinationOption.click();
   const editedResponse = responseFor(page, categoryRoute + pk + '/', 'PATCH');
   await edit.getByRole('button', { name: 'Submit', exact: true }).click();
   expect((await editedResponse).status()).toBe(200);
@@ -341,7 +356,7 @@ test('Task 11 actual Category create, edit, move, reload and empty delete', asyn
 test('Task 11 actual reader UI and server deny hidden and unauthorized mutations', async ({ page }) => {
   await login(page, 'task11-reader');
   await page.getByRole('tab', { name: 'Parts', exact: true }).click();
-  await expect(page.getByText('Task11 visible root', { exact: true })).toBeVisible();
+  await expect(page.getByRole('row').filter({ has: page.getByText('Task11 visible root', { exact: true }) })).toBeVisible();
   await expect(page.getByText('Task11 hidden root', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('action-button-add-part-category')).toHaveCount(0);
   const rows = await wire(page, categoryRoute);
@@ -355,4 +370,6 @@ test('Task 11 actual reader UI and server deny hidden and unauthorized mutations
   expect((await wire(page, categoryRoute + pk + '/', 'PATCH', { name: 'Denied' })).status).toBe(403);
   expect((await wire(page, categoryRoute, 'POST', { name: 'Denied' })).status).toBe(403);
   expect((await wire(page, categoryRoute + pk + '/')).data.name).toBe('Task11 visible root');
+});
+
 });

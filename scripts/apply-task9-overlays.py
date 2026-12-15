@@ -134,3 +134,8 @@ replace("src/pages/part/PartCategoryDetailsPanel.tsx", "{ item: instance, fields
 replace("src/pages/part/PartCategoryDetailsPanel.tsx", "value_formatter: () => instance?.part_count || '0'", "value_formatter: () => instance?.part_count ?? '—'")
 
 replace("src/components/nav/NavigationDrawer.tsx", "hidden: !user.hasViewPermission(ModelType.part),", "hidden: !user.hasViewPermission(ModelType.part) && !user.hasViewRole(UserRoles.part_category),")
+
+# Category form definitions are client overrides, not merely server metadata.
+# Remove deferred fields explicitly so no stock-location lookup/subscription
+# control can be rendered or submitted when their OPTIONS fields are absent.
+replace("src/forms/PartForms.tsx", "    if (create) {\n      delete fields['starred'];\n    }", "    delete fields['starred'];\n    delete fields['default_location'];")

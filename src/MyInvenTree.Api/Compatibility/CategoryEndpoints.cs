@@ -381,6 +381,15 @@ internal static class CategoryEndpoints
         var resourceId = id.HasValue ? CategoryAccess.WireId(id.Value) : "";
         try
         {
+            // Do not hold account/session/tree locks while waiting for client bytes.
+            // Retain parse errors until authorization has established visibility
+            // and write permission; malformed input must not change 403/404 policy.
+            Dictionary<string, JsonElement>? parsedInput = null;
+            IResult? inputError = null;
+            try { parsedInput = await Input(http.Request, ct); }
+            catch (Validation error) { inputError = Error(error.Field, error.Message); }
+            catch (JsonException) { inputError = Error("non_field_errors", "Invalid JSON."); }
+
             // Re-evaluate all rights inside the transaction. For delete, discover
             // every exact-grant recipient before locks; if that set changed before
             // acquiring the domain lock, abort and retry with the enlarged set.
@@ -421,7 +430,8 @@ internal static class CategoryEndpoints
                     if (!access.Object(deleting ? "delete" : "change", pk)) return Forbidden();
                     category = categories.Single(c => c.Id == pk);
                 }
-                var input = await Input(http.Request, ct);
+                if (inputError is not null) return inputError;
+                var input = parsedInput!;
                 if (deleting)
                 {
                     if (input.Keys.Any(k => k is not ("delete_parts" or "delete_child_categories")))

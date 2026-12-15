@@ -132,6 +132,33 @@ public sealed class CategoryApiTests
     }
 
     [Fact]
+    public async Task InvalidBody_PreservesAuthorizationAndHiddenObjectPrecedence()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var reader = await f.SignIn("reader", ct);
+        var restricted = await f.SignIn("restricted", ct);
+        var root = await f.Create(editor, new { name = "Visible only to editor" }, ct);
+        // A JSON string rather than an object must not reveal hidden existence.
+        using (var hidden = await f.Send(HttpMethod.Patch, Detail(root), reader, ct, "invalid body"))
+            Status(HttpStatusCode.NotFound, hidden);
+        using (var denied = await f.Send(HttpMethod.Patch, Detail(root), restricted, ct, "invalid body"))
+            Status(HttpStatusCode.Forbidden, denied);
+        await f.Grant("reader", "view", root, ct);
+        using (var noWrite = await f.Send(HttpMethod.Patch, Detail(root), reader, ct, "invalid body"))
+            Status(HttpStatusCode.Forbidden, noWrite);
+        using (var malformed = await f.Send(HttpMethod.Patch, Detail(root), editor, ct, "invalid body"))
+        {
+            Status(HttpStatusCode.BadRequest, malformed);
+            Assert.NotNull((await Body(malformed, ct))["non_field_errors"]);
+        }
+        using var unchanged = await f.Send(HttpMethod.Get, Detail(root), editor, ct);
+        Status(HttpStatusCode.OK, unchanged);
+        Assert.Equal("Visible only to editor", (await Body(unchanged, ct))["name"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task Hierarchy_RejectsCyclesDuplicatesAndDestructiveFlags()
     {
         var ct = TestContext.Current.CancellationToken;
