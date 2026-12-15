@@ -133,7 +133,7 @@ export default function Task13ParameterPanel({ kind, parentId }: { kind: Kind; p
       <thead><tr><th>Template</th><th>{kind === 'template' ? 'Units' : 'Value'}</th><th>Action</th></tr></thead>
       <tbody>{rows.map(item => <tr key={item.pk}>
         <td>{item.name ?? item.template_detail?.name ?? item.template}</td>
-        <td>{kind === 'template' ? item.units : kind === 'assignment' ? item.default_value : item.data}
+        <td><span>{kind === 'template' ? item.units : kind === 'assignment' ? item.default_value : item.data}</span>
           {kind === 'value' && item.data_numeric != null && <div>Normalized: {String(item.data_numeric)} {item.template_detail?.units}</div>}</td>
         <td><Button variant='subtle' disabled={busy} onClick={() => { setSelected(item.pk); setMode(undefined); setConfirmDelete(false); setError(''); }}>Select {item.name ?? item.template_detail?.name ?? item.pk}</Button></td>
       </tr>)}</tbody></table>}

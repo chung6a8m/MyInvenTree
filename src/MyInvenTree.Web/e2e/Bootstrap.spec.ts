@@ -516,6 +516,7 @@ test.describe('Task 13 Parameters acceptance', () => {
     await expect(parameters.getByText('1 cm', { exact: true })).toBeVisible();
     await expect(parameters.getByText('Normalized: 10 mm')).toBeVisible();
     await parameters.getByRole('button', { name: 'Select Task13 browser length' }).click();
+    await expect(parameters.getByRole('button', { name: 'Edit selected' })).toBeVisible();
     await expect(parameters.getByRole('button', { name: 'Delete selected' })).toHaveCount(0);
     await parameters.getByRole('button', { name: 'Edit selected' }).click();
     const values = await wire(page, '/api/parameter/?model_type=part&model_id=' + part);
@@ -537,6 +538,20 @@ test.describe('Task 13 Parameters acceptance', () => {
     const seedDll = process.env.TASK9_SEED_DLL;
     if (!seedDll) throw new Error('Isolated seed utility is required');
     execFileSync('dotnet', [seedDll, 'verify-task13', String(part), String(template)], { stdio: 'pipe' });
+
+    // Exercise a manual value on a different already-persisted authorized Part.
+    await page.goto('/web/part/42/parameters');
+    const manual = page.getByTestId('task13-value-panel');
+    await manual.getByRole('button', { name: 'Create parameter', exact: true }).click();
+    await manual.getByLabel('Template', { exact: true }).selectOption(String(template));
+    await manual.getByLabel('Data', { exact: true }).fill('3 cm');
+    const manualResponse = responseFor(page, '/api/parameter/', 'POST');
+    await manual.getByRole('button', { name: 'Save parameters' }).click();
+    const manualCreated = await manualResponse;
+    expect(manualCreated.status()).toBe(201);
+    expect((await manualCreated.json()).data_numeric).toBe(30);
+    await page.reload();
+    await expect(manual.getByText('3 cm', { exact: true })).toBeVisible();
   });
 
   test('Task 13 actual React collection-only reader cannot see or mutate templates', async ({ page }) => {
