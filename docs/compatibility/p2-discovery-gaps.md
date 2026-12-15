@@ -10,8 +10,8 @@ Status: in progress; owner review package prepared, not approved. First-slice 61
 | p2s-meta-{cat,part,template,category-param,param,company,manufacturer,supplier,attachment}-{collection,detail} | 18 | bounded actual OPTIONS field projection; PASS and independently reviewed on 2717340 (below) |
 | p2s-actor-{same 9 families}-{readonly,restricted}-{list,detail,options} | 54 | actual HTTP actor variants; PASS and independently reviewed on 2717340 |
 | p2s-category-{page-text,invalid-parent,descendant-cycle,structural-with-part,move,restore} | 6 | exact selected Category text and move/negative outcomes; PASS and independently reviewed on 2717340 |
-| p2s-media-{part,company,manufacturerpart,supplierpart} | 4 | actual multipart, direct file bytes, metadata/ACL and delete; runner committed, latest full verification pending |
-| p2s-session-expired | 1 | isolated five-second TTL with real login, wall-clock wait and expired server row observed; runner committed, verification pending |
+| p2s-media-{part,company,manufacturerpart,supplierpart} | 4 | actual multipart, direct file bytes, metadata/ACL and delete; 4/4 PASS and independently reviewed on 69d879f (below) |
+| p2s-session-expired | 1 | isolated five-second TTL with real login, wall-clock wait and expired server row observed; 1/1 PASS and independently reviewed on 69d879f (below) |
 | p2b-login + eleven named selected read panels + p2b-category-create-form | 13 | actual pinned unmodified React/Chromium, no mocks or form submit, bounded API route inventory; runner committed, verification pending |
 | **Total proposed Task 10 discovery observations** | **157** | 61 original + 96 supplemental; not total P2 acceptance case count |
 
@@ -67,3 +67,37 @@ Source-only nonempty delete behavior is documented in pinned InvenTreeTree.handl
 ## Current disposition
 
 Supplemental read/meta/category review PASS on intermediate executable head. Remaining media/expiry/Chromium runs and final exact-head CI/artifact review pending. Full row hashing in media runner covers the ten synthetic domain tables during file lifecycle, not audit logs/settings/auth/file storage failure history. Expiry proof is deliberately accelerated by test-only TTL (no session-row modification, no logout); no manual expired-cookie replay/default production lifetime proof. P1 actual target expiry regression remains required. No P2 Captured canonical promotion, Verified workflow, owner approval or merge. Keep PR Draft and do not start Task 11.
+
+## Same-executable-head review — HTTP, media, expiry (69d879f, 2026-12-15)
+
+On executable [69d879f](https://github.com/chung6a8m/MyInvenTree/commit/69d879fe5db39b0f7596584c8917ee6c3e4f0307), push [49450046806](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450046806) validation and real HTTP/media/expiry steps PASS; browser step pending at this record. Strict canonical 11/11, original P2 tests 11/11, previous sanitizer 3/3, supplemental projection tests 3/3, media URL/state tests 2/2. PR [49450052774](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450052774) P0 fixtures PASS, [49450052675](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450052675) P0 spike PASS, [49450052692](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450052692) P1 foundation PASS, [49450052715](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450052715) P1 real React/.NET both profiles PASS: 36/36 .NET + 8/8 Chromium + 4/4 sanitizer each, zero failed/skipped/flaky. No target P2 implementation.
+
+Independently downloaded actual four archives from push run 49450046806, computed ZIP SHA-256 and each JSON digest from bytes, checked provenance and exact case index. All 144/144 file hashes match. Comparing to earlier reviewed artifacts after excluding only top-level run provenance/time, original 61/61, supplemental 78/78 and media 4/4 are identical.
+
+| Artifact | Entries | Verified SHA-256 |
+|---|---:|---|
+| [16837783004](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450046806/artifacts/16837783004) | 61 | `3c25f98636d576092873aefa26d44266607bb9beab081335e97267cb52a92fa8` |
+| [16837748284](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450046806/artifacts/16837748284) | 78 | `5de4d6deb423798592b3b06ebefc1529c0bdf2ca34927e4af04aa9b6207f4748` |
+| [16837663504](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450046806/artifacts/16837663504) | 4 | `f4a81852e0c1c2d4c4b30ec23305b2ec833b5ec7bb4b24ad9cfab9304dc52b31` |
+| [16837748324](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450046806/artifacts/16837748324) | 1 | `088541d93cbf24fd8450846382172a29f8be1283fdb479cf8a2e46d4962d0b35` |
+
+### Actual attachment lifecycle and security divergence
+
+Four supported parents (Part, Company, ManufacturerPart, SupplierPart) all passed multipart POST 201; exact 21-byte synthetic text file SHA-256 `7ea7b7f6c35b14a31c8d2c4698a35000064b340e30bb9da6847a4b93eb78b52a`; HEAD 200; DELETE 204; metadata and direct file after deletion both 404. Full row digests of ten domain tables equal before/after lifecycle (no audit/settings/session/file recovery claim). Actor results identical across four parents:
+
+| Actor | Metadata detail | Direct file GET | Bytes |
+|---|---:|---:|---|
+| superuser | 200 | 200 | exact |
+| readonly | 200 | 200 | exact |
+| restricted | 403 | 200 | exact |
+| anonymous | 401 | 401 | no fixture bytes |
+
+**Security-enhancing divergence:** upstream DEBUG loopback file serving in this isolated configuration does not enforce the same linked-model ACL as attachment metadata. This does not establish behavior of all production proxies/configurations. Do not reproduce it: D-P2-04/D-P2-02 require exact attachment and typed parent authorization on download, HEAD and applicable range for every request. Restricted/missing grant must never get bytes. No raw file URL is exported. Earlier media artifact [16837148488](https://github.com/chung6a8m/MyInvenTree/actions/runs/49449819355/artifacts/16837148488) independently verified: ZIP SHA-256 `066234e2d5fa532cb2a5030c0f117a41c4406fab66f009b4e036d7436cf747ee`, 4/4 identical observations excluding run metadata.
+
+### Natural session expiry
+
+Actual login against separate CI-only settings with TTL 5s, pre-expiry Category GET 200, at least 7s elapsed, expired server session row observed with read-only aggregate check, next protected GET 401, scoped domain snapshot unchanged. No logout/session deletion or session record modification by probe. This is natural shortened TTL expiry, not manual expired-cookie replay or production default-duration proof. Distinct from previous revoked-session replay; preserve both target security tests.
+
+### Current gate
+
+144/157 proposed Task 10 observations independently reviewed on one executable head; browser group 13 remains pending. No P2 denominator frozen, no canonical fixture promotion, no owner approval/merge/Task 11. Keep Draft. Any subsequent browser findings require recorded disposition before Task 10 exit.

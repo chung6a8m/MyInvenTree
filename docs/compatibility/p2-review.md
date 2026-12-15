@@ -49,3 +49,7 @@ Source inspection and executable discovery harness committed. The workflow has a
 ## Supplemental discovery and owner review package
 
 See [explicit D-P2-01–05 decisions](p2-decisions.md) and [gap register / supplemental evidence](p2-discovery-gaps.md). 78/78 additional read/metadata/Category observations passed on intermediate head and artifact hash review complete; additional media, expiry and browser proof pending final exact-head review. Proposed design includes explicit exact grant concurrency protocol, bounded creator grants, four parent types, and 10 MiB/file + 1 GiB configurable quota. Owner approval not recorded.
+
+## Further supplemental review on 69d879f
+
+[Gap register](p2-discovery-gaps.md) records 144/157 reviewed observations on one executable head: 61 baseline, 78 supplemental, 4 actual media, 1 natural expiry. All four archive digests and 144 file hashes independently verified; P0/P1 regressions PASS. Restricted actor obtains bytes through upstream DEBUG media despite metadata denial; target download ACL is explicitly stronger. Browser group pending. [Owner proposal](p2-decisions.md) refined with actual ModelType/parent permission UI coupling. No approval or merge.

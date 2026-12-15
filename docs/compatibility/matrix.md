@@ -131,3 +131,7 @@ On executable head `2a90805`, all six workflows PASS (two live captures; P0 stri
 ## Task 10 — supplemental gap closure in progress
 
 [Decision package](p2-decisions.md) prepared for owner; [gap register](p2-discovery-gaps.md) records 78/78 supplemental read/metadata/Category observations passed and independently verified on executable 2717340. Important metadata divergence: restricted Template/Parameter/Attachment OPTIONS may advertise DELETE/PUT despite missing relevant read/parent permissions. Target deny-by-default remains mandatory. Media, actual expiry and Chromium runners committed; final review pending. No canonical promotion, P2 Verified, merge or Task 11.
+
+## Task 10 — same-head supplemental HTTP/media/expiry review
+
+Executable 69d879f: 144/157 proposed discovery observations independently reviewed and all four ZIP/144 file hashes verified; P0 fixtures/spike, P1 foundation and React/.NET Debug/Release PASS. Four actual multipart/download/delete lifecycles, natural accelerated expiry, metadata/actor and Category evidence. Restricted DEBUG direct media 200 while metadata 403 is an observed divergence to reject in target, not a production-wide upstream claim. Browser discovery still pending; [gap register](p2-discovery-gaps.md) and [D-P2-01–05 proposal](p2-decisions.md), no canonical promotion or P2 Verified, no merge or Task 11.
