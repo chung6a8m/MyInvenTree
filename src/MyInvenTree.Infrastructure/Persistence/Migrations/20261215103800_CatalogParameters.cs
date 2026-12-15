@@ -105,7 +105,7 @@ public partial class CatalogParameters : Migration
                          AND resource_id <> '')
                 THEN
                     RAISE EXCEPTION 'Parameter downgrade requires unused tables and no exact grant or audit history; restore a verified backup instead.'
-                        USING ERRCODE = '55000';
+                        USING ERRCODE = 'P0001';
                 END IF;
             END
             $guard$;

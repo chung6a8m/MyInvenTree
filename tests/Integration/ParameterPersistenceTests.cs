@@ -154,7 +154,8 @@ public sealed class ParameterPersistenceTests
         {
             await using var db = Context(connection);
             var error = await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>().MigrateAsync(Prior, ct));
-            Assert.Equal("55000", error.SqlState);
+            Assert.Equal("P0001", error.SqlState);
+            Assert.StartsWith("Parameter downgrade requires unused tables", error.MessageText);
             await using var verify = Context(connection);
             Assert.Equal(Current, (await verify.Database.GetAppliedMigrationsAsync(ct)).Last());
         }
