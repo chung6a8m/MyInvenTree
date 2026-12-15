@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Use `superpowers:subagent-driven-development` or `superpowers:executing-plans` if available. Execute task-by-task; stop at review gates. Checkboxes record actual evidence, not intent. Do not claim RED/GREEN, parity or owner approval without evidence.
 
-**Status:** Approved — 2026-12-15 (UTC+07). Owner approved this Implementation Plan P2 and authorized committing the document to the repository. Task 10–17 have not started; P2 exit remains open.
+**Status:** Approved — 2026-12-15 (UTC+07). Owner approved this Implementation Plan P2 and authorized committing the document to the repository. Task 10 source discovery in progress; Tasks 11–17 have not started; P2 exit remains open.
 
 **Owner approval record — 2026-12-15 (UTC+07):** The project owner stated in ChatGPT: “Tôi phê duyệt Implementation Plan P2, commit tài liệu vào repository”. This is a transcription of the owner's approval of the plan, its proposed directions and planning basis, not an independent GitHub review or signature. The detailed design/scope dispositions, captured case inventory, deviations and task/phase acceptance remain subject to the review gates below; this approval does not certify implementation, tests, or P2 parity.
 
@@ -94,6 +94,8 @@ Existing `src/MyInvenTree.Infrastructure/Persistence/CatalogPart.cs` is a `long 
 - [ ] Step 3 — Run live upstream capture against isolated clean baseline, initialize required MFA setting before real sessions as P0 learned; use real browser/session, separate synthetic fixtures per case and state snapshot. Capture representative list/detail/write/OPTIONS, invalid and denied paths. Record optional dependencies discovered; no raw session/credentials in artifacts. Each later task adds its full capture before implementation.
 - [ ] Step 4 — Review artifact SHA-256, IDs, metadata/state, scrub rules and source; freeze required cases and scope/decision D-P2-01–05. Record specific approved policy for new-object grants, delete, capability, units, media. Set `Captured` only for reviewed real cases; no Verified. Keep original 11/11 gate.
 - [ ] Step 5 — Review and merge after owner approves detailed scope and design; proposed list of P2 cases is not a denominator until manifest frozen. Re-estimate Tasks 11–17 with captured complexity.
+
+**Current evidence:** [source-audited inventory](../../compatibility/p2-contract-inventory.md), [proposed design](../../compatibility/p2-review.md); live capture, regression, owner approval and merge pending. All step boxes remain open until evidence reviewed.
 
 **Exit:** P2 entry/design gate approved; mandatory route/case register and first slice captures reviewed, baseline/regression and sanitizer checks pass. Missing capture blocks owning implementation, not a reason to add a stub.
 

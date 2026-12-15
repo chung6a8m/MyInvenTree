@@ -1,0 +1,1348 @@
+{
+  "schema": 1,
+  "stage": "proposed-discovery",
+  "upstream": {
+    "tag": "1.7.6",
+    "sha": "0a803ef22a736a479439a73d4776ed26abb59924"
+  },
+  "cases": [
+    {
+      "id": "p2-cat-list",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/?cascade=true&search=P2&limit=2&offset=0&ordering=name",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-cat-detail",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/{category}/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-cat-options-create",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/part/category/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-cat-options-edit",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/part/category/{category}/?context=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-cat-anonymous",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "anonymous",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/{category}/",
+      "body": null,
+      "upstream_status": [
+        401,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 401
+    },
+    {
+      "id": "p2-part-list",
+      "task": 12,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/?category={category}&search=P2&limit=2&offset=0&ordering=name",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-part-detail",
+      "task": 12,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/{part}/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-part-options-create",
+      "task": 12,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/part/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-part-options-edit",
+      "task": 12,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/part/{part}/?context=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-part-anonymous",
+      "task": 12,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "anonymous",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/{part}/",
+      "body": null,
+      "upstream_status": [
+        401,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 401
+    },
+    {
+      "id": "p2-template-list",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/parameter/template/?search=P2&limit=2",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-template-detail",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/parameter/template/{template}/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-template-options-create",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/parameter/template/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-template-options-edit",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/parameter/template/{template}/?context=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-template-anonymous",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "anonymous",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/parameter/template/{template}/",
+      "body": null,
+      "upstream_status": [
+        401,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 401
+    },
+    {
+      "id": "p2-category-param-list",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/parameters/?category={category}&limit=2",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-category-param-detail",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/parameters/{category_param}/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-category-param-options-create",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/part/category/parameters/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-category-param-options-edit",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/part/category/parameters/{category_param}/?context=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-category-param-anonymous",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "anonymous",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/parameters/{category_param}/",
+      "body": null,
+      "upstream_status": [
+        401,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 401
+    },
+    {
+      "id": "p2-param-list",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/parameter/?model_type=part&model_id={part}&limit=2",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-param-detail",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/parameter/{param}/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-param-options-create",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/parameter/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-param-options-edit",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/parameter/{param}/?context=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-param-anonymous",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "anonymous",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/parameter/{param}/",
+      "body": null,
+      "upstream_status": [
+        401,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 401
+    },
+    {
+      "id": "p2-company-list",
+      "task": 14,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/company/?is_supplier=true&search=P2&limit=2&ordering=name",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-company-detail",
+      "task": 14,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/company/{company}/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-company-options-create",
+      "task": 14,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/company/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-company-options-edit",
+      "task": 14,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/company/{company}/?context=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-company-anonymous",
+      "task": 14,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "anonymous",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/company/{company}/",
+      "body": null,
+      "upstream_status": [
+        401,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 401
+    },
+    {
+      "id": "p2-manufacturer-list",
+      "task": 15,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/company/part/manufacturer/?part={part}&limit=2&part_detail=true&manufacturer_detail=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-manufacturer-detail",
+      "task": 15,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/company/part/manufacturer/{manufacturer}/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-manufacturer-options-create",
+      "task": 15,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/company/part/manufacturer/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-manufacturer-options-edit",
+      "task": 15,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/company/part/manufacturer/{manufacturer}/?context=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-manufacturer-anonymous",
+      "task": 15,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "anonymous",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/company/part/manufacturer/{manufacturer}/",
+      "body": null,
+      "upstream_status": [
+        401,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 401
+    },
+    {
+      "id": "p2-supplier-list",
+      "task": 15,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/company/part/?part={part}&limit=2&part_detail=true&supplier_detail=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-supplier-detail",
+      "task": 15,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/company/part/{supplier}/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-supplier-options-create",
+      "task": 15,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/company/part/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-supplier-options-edit",
+      "task": 15,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/company/part/{supplier}/?context=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-supplier-anonymous",
+      "task": 15,
+      "workflow": "WF-04",
+      "source": "src/backend/InvenTree/company/api.py",
+      "actor": "anonymous",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/company/part/{supplier}/",
+      "body": null,
+      "upstream_status": [
+        401,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 401
+    },
+    {
+      "id": "p2-attachment-list",
+      "task": 16,
+      "workflow": "WF-11",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/attachment/?model_type=part&model_id={part}&limit=2",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-attachment-detail",
+      "task": 16,
+      "workflow": "WF-11",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/attachment/{attachment}/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-attachment-options-create",
+      "task": 16,
+      "workflow": "WF-11",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/attachment/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-attachment-options-edit",
+      "task": 16,
+      "workflow": "WF-11",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/attachment/{attachment}/?context=true",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-attachment-anonymous",
+      "task": 16,
+      "workflow": "WF-11",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "anonymous",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/attachment/{attachment}/",
+      "body": null,
+      "upstream_status": [
+        401,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 401
+    },
+    {
+      "id": "p2-cat-tree",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/tree/?max_level=2",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-cat-readonly-list",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "readonly",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/?cascade=true&limit=2",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-cat-readonly-other",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "readonly",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/{other}/",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 404,
+      "disposition": "Model-wide upstream read versus exact-object target; owner review required"
+    },
+    {
+      "id": "p2-cat-restricted-detail",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "restricted",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/{category}/",
+      "body": null,
+      "upstream_status": [
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 403
+    },
+    {
+      "id": "p2-cat-readonly-options",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "readonly",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "OPTIONS",
+      "path": "/api/part/category/{category}/",
+      "body": null,
+      "upstream_status": [
+        200,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-cat-create-denied",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "readonly",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "POST",
+      "path": "/api/part/category/",
+      "body": {
+        "name": "P2 denied",
+        "description": "P2 synthetic"
+      },
+      "upstream_status": [
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-cat-create-csrf",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "POST",
+      "path": "/api/part/category/",
+      "body": {
+        "name": "P2 denied",
+        "description": "P2 synthetic"
+      },
+      "upstream_status": [
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "csrf": "invalid"
+    },
+    {
+      "id": "p2-cat-revoked",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "revoked",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/part/category/{category}/",
+      "body": null,
+      "upstream_status": [
+        401,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "target_status": 401
+    },
+    {
+      "id": "p2-cat-create",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "editor",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "POST",
+      "path": "/api/part/category/",
+      "body": {
+        "name": "P2 mutation",
+        "description": "P2 synthetic",
+        "parent": "{category}"
+      },
+      "upstream_status": [
+        201
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "created",
+      "normalization": [],
+      "save_id": "created",
+      "assert_row": {
+        "name": "P2 mutation",
+        "parent_id": "{category}"
+      }
+    },
+    {
+      "id": "p2-cat-invalid-parent",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "editor",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "POST",
+      "path": "/api/part/category/",
+      "body": {
+        "name": "P2 denied",
+        "description": "P2 synthetic",
+        "parent": 2147483647
+      },
+      "upstream_status": [
+        400
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-cat-patch",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "editor",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "PATCH",
+      "path": "/api/part/category/{created}/",
+      "body": {
+        "description": "P2 edited"
+      },
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "updated",
+      "normalization": [],
+      "assert_row": {
+        "description": "P2 edited"
+      }
+    },
+    {
+      "id": "p2-cat-cycle",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "editor",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "PATCH",
+      "path": "/api/part/category/{created}/",
+      "body": {
+        "parent": "{created}"
+      },
+      "upstream_status": [
+        400
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-cat-delete",
+      "task": 11,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/part/api.py",
+      "actor": "editor",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "DELETE",
+      "path": "/api/part/category/{created}/",
+      "body": {
+        "delete_parts": false,
+        "delete_child_categories": false
+      },
+      "upstream_status": [
+        204
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "deleted",
+      "normalization": []
+    },
+    {
+      "id": "p2-instance-info",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "superuser",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/instance-info/?model_type=part&model_id={part}",
+      "body": null,
+      "upstream_status": [
+        200
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": [],
+      "conditional": true
+    },
+    {
+      "id": "p2-param-restricted-list",
+      "task": 13,
+      "workflow": "WF-03",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "restricted",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/parameter/?model_type=part&model_id={part}",
+      "body": null,
+      "upstream_status": [
+        200,
+        403
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    },
+    {
+      "id": "p2-attachment-restricted-detail",
+      "task": 16,
+      "workflow": "WF-11",
+      "source": "src/backend/InvenTree/common/api.py",
+      "actor": "restricted",
+      "preconditions": "Isolated synthetic seed; real session except anonymous; see p2-contract-inventory.md",
+      "method": "GET",
+      "path": "/api/attachment/{attachment}/",
+      "body": null,
+      "upstream_status": [
+        403,
+        404
+      ],
+      "expected_headers": {
+        "content_type": "record",
+        "allow": "record",
+        "redirect": "record"
+      },
+      "state": "unchanged",
+      "normalization": []
+    }
+  ]
+}
