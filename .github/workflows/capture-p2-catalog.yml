@@ -5,11 +5,13 @@ on:
     paths:
       - 'scripts/*p2*'
       - 'tests/scripts/test_capture_p2_catalog.py'
+      - 'tests/scripts/test_capture_p2_supplement.py'
       - '.github/workflows/capture-p2-catalog.yml'
   pull_request:
     paths:
       - 'scripts/*p2*'
       - 'tests/scripts/test_capture_p2_catalog.py'
+      - 'tests/scripts/test_capture_p2_supplement.py'
       - '.github/workflows/capture-p2-catalog.yml'
   workflow_dispatch:
 
@@ -37,6 +39,7 @@ jobs:
           node scripts/verify-contract-fixtures.mjs
           python -m unittest discover -s tests/scripts -p 'test_capture_task8_compatibility.py'
           python -m unittest discover -s tests/scripts -p 'test_capture_p2_catalog.py'
+          python -m unittest discover -s tests/scripts -p 'test_capture_p2_supplement.py'
           python scripts/capture-p2-catalog.py --validate-manifest
   capture:
     needs: validate
@@ -116,6 +119,7 @@ jobs:
           done
           test "$ready" = 1
           python scripts/capture-p2-catalog.py
+          python scripts/capture-p2-supplement.py
       - name: Upload scrubbed candidates only (including partial discovery)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -124,6 +128,17 @@ jobs:
           path: |
             .upstream/p2-catalog-candidates/
             .upstream/p2-catalog-digest.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload supplemental observations
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p2-supplement-review-candidates
+          path: |
+            .upstream/p2-supplement-candidates/
+            .upstream/p2-supplement-digest.json
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
