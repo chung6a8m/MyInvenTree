@@ -9,8 +9,19 @@ namespace MyInvenTree.Api.Security;
 /// plus the operator's existing application password. No web entry point.</summary>
 internal static class CategoryGrantCommand
 {
-    public static async Task<int> RunAsync(IServiceProvider services, string[] args, bool part = false)
+    public static async Task<int> RunAsync(IServiceProvider services, string[] args, bool part = false, bool parameter = false)
     {
+        string? resource = null;
+        if (parameter)
+        {
+            if (args.Length != 6 || !ParameterGrantManager.IsSupported(args[2]))
+            {
+                Console.Error.WriteLine("Usage: parameter-grant <operator-username> <recipient-account-id> <parametertemplate|partcategoryparametertemplate|parameter> <view|add|change|delete> <collection|id> <grant|revoke>");
+                return 2;
+            }
+            resource = args[2];
+            args = [args[0], args[1], args[3], args[4], args[5]];
+        }
         // All identifiers and action are explicit; never accept arbitrary resources
         // or wildcard object identifiers. The password is not a command-line argument.
         if (args.Length != 5 || !long.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var recipient)
@@ -59,7 +70,10 @@ internal static class CategoryGrantCommand
                 Console.Error.WriteLine("Operator authentication failed.");
                 return 1;
             }
-            var changed = part
+            var changed = parameter
+                ? await scope.ServiceProvider.GetRequiredService<ParameterGrantManager>()
+                    .SetAsync(account!.Id, recipient, resource!, args[2], category, args[4] == "grant", CancellationToken.None)
+                : part
                 ? await scope.ServiceProvider.GetRequiredService<PartGrantManager>()
                     .SetAsync(account!.Id, recipient, args[2], category, args[4] == "grant", CancellationToken.None)
                 : await scope.ServiceProvider.GetRequiredService<CategoryGrantManager>()

@@ -11,7 +11,8 @@ internal sealed class CategoryAccess(AuthPermissionGrant[] grants)
     public const string Resource = "partcategory";
     public static async Task<CategoryAccess> LoadAsync(MyInvenTreeDbContext db, long actor, CancellationToken ct) =>
         new(await db.AuthPermissionGrants.AsNoTracking().Where(g => g.AccountId == actor &&
-            (g.Resource == Resource || g.Resource == "part")).ToArrayAsync(ct));
+            (g.Resource == Resource || g.Resource == "part" || g.Resource == "parametertemplate" ||
+                g.Resource == "partcategoryparametertemplate" || g.Resource == "parameter")).ToArrayAsync(ct));
     public bool Collection(string action, string resource = Resource) =>
         grants.Any(g => g.Resource == resource && g.Action == action && g.ResourceId == "");
     public bool Object(string action, long id, string resource = Resource) =>
