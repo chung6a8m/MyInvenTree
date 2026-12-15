@@ -47,7 +47,7 @@ jobs:
   capture:
     needs: validate
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 55
     env:
       INVENTREE_DB_ENGINE: sqlite3
       INVENTREE_SITE_URL: http://127.0.0.1:8000
@@ -65,7 +65,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - name: Configure runner-local data paths
         run: |
           echo "INVENTREE_DB_NAME=$RUNNER_TEMP/p0.sqlite3" >> "$GITHUB_ENV"
@@ -154,6 +154,72 @@ jobs:
           path: |
             .upstream/p2-media-candidates/
             .upstream/p2-media-digest.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Observe real expiry under CI-only short TTL
+        run: |
+          (
+            cd .upstream/inventree/src/backend/InvenTree
+            export PYTHONPATH="$GITHUB_WORKSPACE/scripts${PYTHONPATH:+:$PYTHONPATH}"
+            export INVENTREE_SITE_URL=http://127.0.0.1:8001
+            exec python manage.py runserver 127.0.0.1:8001 --noreload --settings=p2_expiry_settings
+          ) > "$RUNNER_TEMP/p2-expiry-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f "$RUNNER_TEMP/p2-expiry-server.log"' EXIT
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8001/api/ >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+          python scripts/capture-p2-expiry.py
+      - name: Upload expiry observations
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p2-expiry-review-candidates
+          path: .upstream/p2-expiry-candidates/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Compile unmodified pinned React
+        run: |
+          bash scripts/verify-upstream.sh
+          npm install --global yarn@1.22.22
+          (
+            cd .upstream/inventree/src/frontend
+            yarn install --frozen-lockfile --non-interactive
+            yarn compile
+            yarn build
+            yarn playwright install --with-deps chromium
+          )
+          git -C .upstream/inventree diff --exit-code
+          test -f .upstream/inventree/src/backend/InvenTree/web/static/web/.vite/manifest.json
+      - name: Collect upstream static assets
+        working-directory: .upstream/inventree/src/backend/InvenTree
+        run: python manage.py collectstatic --noinput --verbosity 0
+      - name: Observe actual React browser route dependencies
+        run: |
+          (
+            cd .upstream/inventree/src/backend/InvenTree
+            exec python manage.py runserver 127.0.0.1:8000 --noreload
+          ) > "$RUNNER_TEMP/p2-browser-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f "$RUNNER_TEMP/p2-browser-server.log"' EXIT
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8000/api/ >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+          node scripts/capture-p2-browser.mjs
+      - name: Upload bounded browser observations
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p2-browser-review-candidates
+          path: .upstream/p2-browser-candidates/
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
