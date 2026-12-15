@@ -12,7 +12,13 @@ public static class PartRules
         value >= 0 && value <= MaxThreshold && decimal.Round(value, 6) == value;
     public static bool ValidText(string? value, int max) =>
         value is null || (!value.Contains('\0') && CategoryRules.Fits(value, max));
-    public static bool ValidUnit(string? unit) => unit is null or "" or "pcs" or "kg" or "mm";
+    // Exact spellings accepted by the 52-case pinned upstream supplemental
+    // capture. No inference of aliases, conversions, custom units, or Pint.
+    public static bool ValidUnit(string? unit) => unit is null or "" or
+        "piece" or "each" or "ea" or "pcs" or "dozen" or "dz" or
+        "m" or "cm" or "mm" or "kg" or "g" or "mg" or "L" or "mL" or
+        "s" or "A" or "V" or "ohm" or "R" or "F" or "Hz" or "W" or
+        "µF" or "m/s" or "kg/m^3";
     public static bool ValidLink(string? link) => string.IsNullOrEmpty(link) ||
         (Uri.TryCreate(link, UriKind.Absolute, out var url) && url.Scheme is "http" or "https" &&
             !string.IsNullOrEmpty(url.Host) && string.IsNullOrEmpty(url.UserInfo));

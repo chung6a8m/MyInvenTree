@@ -307,6 +307,93 @@ public sealed class PartApiTests
         Assert.Equal(new[] { "view" }, await f.ExactActions("editor", pk, ct));
     }
 
+    [Fact]
+    public async Task SupplementalPutAndUnits_ValidateAndPersistExactCapturedSpellings()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var pk = await f.Create(editor, new { name = "T12 supplemental", IPN = "SUP-001", description = "Original" }, ct);
+        var before = await f.Counts(ct);
+        using (var put = await f.Send(HttpMethod.Put, Detail(pk), editor, ct, new { description = "Must not save" }))
+        {
+            Status(HttpStatusCode.BadRequest, put);
+            Assert.NotNull((await Body(put, ct))["name"]);
+        }
+        Assert.Equal(before, await f.Counts(ct));
+        Assert.Equal("Original", (await f.Persisted(pk, ct))!.Description);
+        using (var put = await f.Send(HttpMethod.Put, Detail(pk), editor, ct,
+            new { name = "T12 supplemental", description = "Full PUT" }))
+            Status(HttpStatusCode.OK, put);
+        Assert.Equal("SUP-001", (await f.Persisted(pk, ct))!.InternalPartNumber);
+        foreach (var unit in new[] { "piece", "each", "ea", "pcs", "dozen", "dz", "m", "cm", "mm",
+            "kg", "g", "mg", "L", "mL", "s", "A", "V", "ohm", "R", "F", "Hz", "W", "µF", "m/s", "kg/m^3" })
+        {
+            using var patch = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, new { units = unit });
+            Status(HttpStatusCode.OK, patch);
+            Assert.Equal(unit, (await f.Persisted(pk, ct))!.Units);
+        }
+        var snapshot = await f.Counts(ct);
+        foreach (var unit in new[] { "kOhm", "not_a_real_t12_unit", new string('x', 21) })
+        {
+            using var patch = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct,
+                new { units = unit, description = "Must not save" });
+            Status(HttpStatusCode.BadRequest, patch);
+            Assert.NotNull((await Body(patch, ct))["units"]);
+        }
+        foreach (var input in new object[] { new { maximum_stock = "-1" }, new { minimum_stock = "0.0000001" },
+            new { maximum_stock = "10000000000000" }, new { IPN = new string('x', 101) },
+            new { revision = new string('x', 101) }, new { keywords = new string('x', 251) },
+            new { description = new string('x', 251) }, new { link = "example.invalid/t12" },
+            new { link = "ftp://example.invalid/t12" } })
+        {
+            using var patch = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, input);
+            Status(HttpStatusCode.BadRequest, patch);
+        }
+        Assert.Equal(snapshot, await f.Counts(ct));
+        var saved = (await f.Persisted(pk, ct))!;
+        Assert.Equal("kg/m^3", saved.Units);
+        Assert.Equal("Full PUT", saved.Description);
+    }
+
+    [Fact]
+    public async Task DisabledPartSettings_EnforceTargetPolicyAndAdvertiseReadOnlyFields()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct, allowEditIpn: false, enableRevision: false,
+            enableLocking: false, ipnRegex: "^T12S-[0-9]+$");
+        var editor = await f.SignIn("editor", ct);
+        var pk = await f.Create(editor, new { name = "Settings", IPN = "T12S-001" }, ct);
+        using (var metadata = await f.Send(Options, Detail(pk), editor, ct))
+        {
+            Status(HttpStatusCode.OK, metadata);
+            var fields = (await Body(metadata, ct))["actions"]!["PUT"]!;
+            foreach (var field in new[] { "IPN", "revision", "locked" })
+                Assert.True(fields[field]!["read_only"]!.GetValue<bool>());
+        }
+        var before = await f.Counts(ct);
+        foreach (var input in new object[] { new { IPN = "T12S-002" }, new { revision = "B" }, new { locked = true } })
+        {
+            using var patch = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, input);
+            Status(HttpStatusCode.BadRequest, patch);
+        }
+        foreach (var input in new object[] { new { name = "Invalid regex", IPN = "BAD" },
+            new { name = "Blank regex", IPN = "" }, new { name = "Disabled revision", IPN = "T12S-002", revision = "B" },
+            new { name = "Disabled locking", IPN = "T12S-003", locked = true } })
+        {
+            using var post = await f.Send(HttpMethod.Post, Route, editor, ct, input);
+            Status(HttpStatusCode.BadRequest, post);
+        }
+        Assert.Equal(before, await f.Counts(ct));
+        var saved = (await f.Persisted(pk, ct))!;
+        Assert.Equal("T12S-001", saved.InternalPartNumber);
+        Assert.Equal("", saved.Revision);
+        Assert.False(saved.Locked);
+        using (var unchanged = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct,
+            new { description = "Other fields remain editable" }))
+            Status(HttpStatusCode.OK, unchanged);
+    }
+
     private sealed record Cookies(string SessionKey, string CsrfToken);
     private sealed record Counts(int Parts, int Grants, int Audit);
 
@@ -318,7 +405,8 @@ public sealed class PartApiTests
         private readonly HttpClient client;
         private readonly string password = Guid.NewGuid().ToString("N");
 
-        private Scenario(PostgreSqlContainer postgres, bool uniqueIpn)
+        private Scenario(PostgreSqlContainer postgres, bool uniqueIpn, bool allowEditIpn,
+            bool enableRevision, bool enableLocking, string ipnRegex)
         {
             this.postgres = postgres;
             factory = new WebApplicationFactory<Program>();
@@ -327,7 +415,11 @@ public sealed class PartApiTests
                 {
                     ["ConnectionStrings:MyInvenTree"] = postgres.GetConnectionString(),
                     ["Authentication:PublicOrigin"] = "https://localhost",
-                    ["Compatibility:Part:AllowDuplicateIpn"] = uniqueIpn ? "false" : "true"
+                    ["Compatibility:Part:AllowDuplicateIpn"] = uniqueIpn ? "false" : "true",
+                    ["Compatibility:Part:AllowEditIpn"] = allowEditIpn ? "true" : "false",
+                    ["Compatibility:Part:EnableRevision"] = enableRevision ? "true" : "false",
+                    ["Compatibility:Part:EnableLocking"] = enableLocking ? "true" : "false",
+                    ["Compatibility:Part:IpnRegex"] = ipnRegex
                 })));
             client = host.CreateClient(new WebApplicationFactoryClientOptions
             {
@@ -335,12 +427,13 @@ public sealed class PartApiTests
             });
         }
 
-        public static async Task<Scenario> Start(CancellationToken ct, bool uniqueIpn = false)
+        public static async Task<Scenario> Start(CancellationToken ct, bool uniqueIpn = false,
+            bool allowEditIpn = true, bool enableRevision = true, bool enableLocking = true, string ipnRegex = "")
         {
             var postgres = new PostgreSqlBuilder("postgres:17-bookworm").WithDatabase("myinventree")
                 .WithUsername("myinventree").WithPassword(Guid.NewGuid().ToString("N")).Build();
             await postgres.StartAsync(ct);
-            var scenario = new Scenario(postgres, uniqueIpn);
+            var scenario = new Scenario(postgres, uniqueIpn, allowEditIpn, enableRevision, enableLocking, ipnRegex);
             try
             {
                 await using var scope = scenario.host.Services.CreateAsyncScope();

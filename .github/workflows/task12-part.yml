@@ -55,7 +55,7 @@ jobs:
           total = int(counts.attrib["total"])
           executed = int(counts.attrib["executed"])
           passed = int(counts.attrib["passed"])
-          if total < 10 or total != executed or total != passed:
+          if total < 12 or total != executed or total != passed:
               raise SystemExit(f"Part acceptance not GREEN: {total=}, {executed=}, {passed=}")
           print(f"{passed}/{total} passed; no skips")
           PY

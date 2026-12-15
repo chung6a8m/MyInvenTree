@@ -157,6 +157,13 @@ test('actual login, secure session and minimum read-only bootstrap settings', as
 
 test('actual Part create, search, edit and reload with scoped POST/PUT metadata', async ({ page }) => {
   await login(page);
+  // The pinned upstream first-use nudge has autoClose:false and covers the
+  // modal Submit button at this viewport. Dismiss it through the real UI,
+  // not a forced click, style injection, fixture, or longer timeout.
+  const dismissTour = page.getByRole('button', { name: 'Dismiss permanently', exact: true });
+  await expect(dismissTour).toBeVisible();
+  await dismissTour.click();
+  await expect(page.getByText('First Use Tour available', { exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Parts', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Parts — Catalog' })).toBeVisible();
   await expect(page.getByRole('row').filter({ has: page.getByText(partName, { exact: true }) })).toBeVisible();

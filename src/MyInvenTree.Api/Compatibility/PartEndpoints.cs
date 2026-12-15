@@ -275,6 +275,8 @@ internal static class PartEndpoints
                 if (!settings.EnableLocking) fields["locked"]!["read_only"] = true;
             }
             fields["default_expiry"]!["max_value"] = CategoryRules.MaxId;
+            fields["units"]!["help_text"] = "Selected measured unit spellings only; no unit conversion.";
+            fields["locked"]!["help_text"] = "A locked Part cannot be deleted when locking is enabled.";
             if (action == OptionsAction.Post)
                 fields["copy_category_parameters"] = new JsonObject { ["type"] = "boolean", ["label"] = "Copy Category Parameters",
                     ["required"] = false, ["allow_null"] = false, ["read_only"] = true, ["default"] = false };
@@ -376,6 +378,9 @@ internal static class PartEndpoints
                 var oldCategory = part?.CategoryId;
                 part ??= new CatalogPart { Name = "", InternalPartNumber = "", Revision = "",
                     CreationDate = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime) };
+                // Upstream full PUT requires name; PATCH alone allows omission.
+                if (HttpMethods.IsPut(http.Request.Method) && !values.ContainsKey("name"))
+                    return Error("name", "This field is required.");
                 PartInput.Apply(part, values, creating, settings);
                 if (part.CategoryId is long category)
                 {
