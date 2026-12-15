@@ -58,6 +58,29 @@ foreach (var username in new[] { "task9-editor", "task9-restricted", "task9-expi
         db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = user.Id, Resource = "part", Action = action, ResourceId = "42" });
     db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = user.Id, Resource = "label_metadata", Action = "view" });
 }
+var roots = new[] {
+    new CatalogCategory { Name = "Task11 visible root" },
+    new CatalogCategory { Name = "Task11 destination" },
+    new CatalogCategory { Name = "Task11 deletable" },
+    new CatalogCategory { Name = "Task11 hidden root" }
+};
+db.CatalogCategories.AddRange(roots);
+await db.SaveChangesAsync();
+foreach (var username in new[] { "task11-editor", "task11-reader" })
+{
+    var actor = new AuthUser { Username = username, NormalizedUsername = username.ToUpperInvariant(),
+        DisplayName = username, Email = username + "@example.invalid", PasswordHash = "" };
+    actor.PasswordHash = hasher.HashPassword(actor, password);
+    db.AuthUsers.Add(actor);
+    await db.SaveChangesAsync();
+    var editor = username == "task11-editor";
+    foreach (var action in editor ? new[] { "view", "add", "change", "delete" } : new[] { "view" })
+        db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = actor.Id, Resource = "partcategory", Action = action });
+    foreach (var category in editor ? roots.AsEnumerable() : roots.Take(1))
+        foreach (var action in editor ? new[] { "view", "change", "delete" } : new[] { "view" })
+            db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = actor.Id, Resource = "partcategory", Action = action,
+                ResourceId = category.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+}
 await db.SaveChangesAsync();
 await transaction.CommitAsync();
 Console.WriteLine("Synthetic Task 9 database seeded.");

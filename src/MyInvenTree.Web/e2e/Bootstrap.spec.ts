@@ -290,3 +290,119 @@ test('expired persisted session differs from logout and cannot authorize', async
   expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(401);
   expect((await wire(page, '/api/part/', 'OPTIONS')).status).toBe(401);
 });
+
+const categoryRoute = '/api/part/category/';
+const categoryPage = (pk: number) => '/web/part/category/' + pk + '/details';
+
+test.describe('Task 11 Category acceptance', () => {
+  test.beforeAll(async () => {
+    // The preceding eight P1 scenarios share this runner's source IP and can
+    // consume nine of ten login permits. Allow the real one-minute fixed
+    // window to replenish before the two additional logins. No retries,
+    // forwarded-IP spoofing, or relaxed production configuration.
+    await new Promise<void>(resolve => setTimeout(resolve, 61000));
+  });
+
+test('Task 11 actual Category create, edit, move, reload and empty delete', async ({ page }) => {
+  await login(page, 'task11-editor');
+  await page.getByRole('tab', { name: 'Parts', exact: true }).click();
+  await expect(page.getByRole('row').filter({ has: page.getByText('Task11 visible root', { exact: true }) })).toBeVisible();
+  const existing = await wire(page, categoryRoute);
+  expect(existing.status).toBe(200);
+  const destination = existing.data.find((row: any) => row.name === 'Task11 destination').pk;
+  const deletable = existing.data.find((row: any) => row.name === 'Task11 deletable').pk;
+  const createOptions = responseFor(page, categoryRoute, 'OPTIONS');
+  await page.getByLabel('action-button-add-part-category').click();
+  expect((await createOptions).status()).toBe(200);
+  const createDialog = page.getByRole('dialog');
+  await expect(createDialog.getByLabel('tree-field-default_location')).toHaveCount(0);
+  await expect(createDialog.getByLabel('boolean-field-starred')).toHaveCount(0);
+  await createDialog.getByLabel('text-field-name', { exact: true }).fill('Task11 browser created');
+  const createdResponse = responseFor(page, categoryRoute, 'POST');
+  await createDialog.getByRole('button', { name: 'Submit', exact: true }).click();
+  const created = await createdResponse;
+  expect(created.status()).toBe(201);
+  const pk = (await created.json()).pk;
+  await page.goto(categoryPage(pk));
+  await expect(page.getByLabel('task11-edit-category')).toBeVisible();
+  await expect(page.getByLabel('task11-delete-category')).toHaveCount(0);
+  await page.getByLabel('task11-edit-category').click();
+  const edit = page.getByRole('dialog');
+  await expect(edit.getByLabel('tree-field-default_location')).toHaveCount(0);
+  await expect(edit.getByLabel('boolean-field-starred')).toHaveCount(0);
+  await edit.getByLabel('text-field-name', { exact: true }).fill('Task11 browser renamed');
+  const parentField = edit.getByLabel('tree-field-parent');
+  const treeResponse = responseFor(page, categoryRoute + 'tree/');
+  await parentField.click();
+  // Validate the actual TreeField request, not a separate test-only API call.
+  const tree = await treeResponse;
+  expect(tree.status()).toBe(200);
+  const candidates = await tree.json();
+  expect(Array.isArray(candidates)).toBe(true);
+  expect(candidates.some((node: any) => node.pk === destination && node.name === 'Task11 destination')).toBe(true);
+
+  // Pinned Mantine 9.7.3 renders TreeSelectOption as a Combobox.Option
+  // within a portalled listbox; the custom node renderer has a labelled
+  // chevron, so its computed accessible name need not equal the bare name.
+  // Scope to the visible dropdown and click the exact rendered label, not
+  // a same-name breadcrumb or table row. No forced clicks or API fallback.
+  const destinationLabel = page.locator('[role="listbox"]:visible')
+    .locator('[role="option"]').getByText('Task11 destination', { exact: true });
+  try {
+    await expect(destinationLabel).toBeVisible();
+    await destinationLabel.click();
+    await expect(parentField).toHaveValue('Task11 destination');
+  } catch (error) {
+    // Bounded diagnostics for synthetic tree UI only; no DOM snapshots,
+    // raw request/response payloads, cookies, credentials or storage state.
+    const dropdowns = await page.locator('[role="listbox"]').evaluateAll(boxes =>
+      boxes.slice(0, 8).map(box => ({
+        visible: box.getClientRects().length > 0 && getComputedStyle(box).visibility !== 'hidden',
+        options: box.querySelectorAll('[role="option"]').length,
+        hiddenFromAccessibility: !!box.closest('[aria-hidden="true"],[inert]'),
+        destinationPresent: Array.from(box.querySelectorAll('[role="option"]'))
+          .some(option => option.textContent?.includes('Task11 destination'))
+      }))
+    );
+    console.log('TASK11 TREE DIAGNOSTIC', JSON.stringify({ dropdowns }));
+    throw error;
+  }
+  const editedResponse = responseFor(page, categoryRoute + pk + '/', 'PATCH');
+  await edit.getByRole('button', { name: 'Submit', exact: true }).click();
+  const edited = await editedResponse;
+  expect(edited.status()).toBe(200);
+  expect(edited.request().postDataJSON()?.parent).toBe(destination);
+  await page.reload();
+  await expect(page.getByText('Task11 browser renamed', { exact: true }).first()).toBeVisible();
+  const persisted = await wire(page, categoryRoute + pk + '/');
+  expect(persisted.status).toBe(200);
+  expect(persisted.data.parent).toBe(destination);
+  expect(persisted.data.pathstring).toBe('Task11 destination/Task11 browser renamed');
+  await page.goto(categoryPage(deletable));
+  await page.getByLabel('task11-delete-category').click();
+  const deletedResponse = responseFor(page, categoryRoute + deletable + '/', 'DELETE');
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  expect((await deletedResponse).status()).toBe(204);
+  expect((await wire(page, categoryRoute + deletable + '/')).status).toBe(404);
+});
+
+test('Task 11 actual reader UI and server deny hidden and unauthorized mutations', async ({ page }) => {
+  await login(page, 'task11-reader');
+  await page.getByRole('tab', { name: 'Parts', exact: true }).click();
+  await expect(page.getByRole('row').filter({ has: page.getByText('Task11 visible root', { exact: true }) })).toBeVisible();
+  await expect(page.getByText('Task11 hidden root', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('action-button-add-part-category')).toHaveCount(0);
+  const rows = await wire(page, categoryRoute);
+  expect(rows.status).toBe(200);
+  expect(rows.data.map((r: any) => r.name)).toEqual(['Task11 visible root']);
+  const pk = rows.data[0].pk;
+  await page.goto(categoryPage(pk));
+  await expect(page.getByText('Task11 visible root', { exact: true }).first()).toBeVisible();
+  await expect(page.getByLabel('task11-edit-category')).toHaveCount(0);
+  await expect(page.getByLabel('task11-delete-category')).toHaveCount(0);
+  expect((await wire(page, categoryRoute + pk + '/', 'PATCH', { name: 'Denied' })).status).toBe(403);
+  expect((await wire(page, categoryRoute, 'POST', { name: 'Denied' })).status).toBe(403);
+  expect((await wire(page, categoryRoute + pk + '/')).data.name).toBe('Task11 visible root');
+});
+
+});

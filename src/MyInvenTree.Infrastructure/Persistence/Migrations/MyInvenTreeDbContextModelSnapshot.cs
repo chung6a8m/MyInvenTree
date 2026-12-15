@@ -116,6 +116,90 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                     b.ToTable("auth_users", (string)null);
                 });
 
+            modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogCategory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name")
+                        .UseCollation("C");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("description");
+
+                    b.Property<long?>("ParentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("parent_id");
+
+                    b.Property<bool>("Structural")
+                        .HasColumnType("boolean")
+                        .HasColumnName("structural");
+
+                    b.Property<string>("DefaultKeywords")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("default_keywords");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("icon");
+
+                    b.HasKey("Id").HasName("pk_catalog_categories");
+
+                    b.HasIndex("Name").IsUnique().HasFilter("parent_id IS NULL")
+                        .HasDatabaseName("ux_catalog_categories_root_name");
+
+                    b.HasIndex("ParentId").HasDatabaseName("ix_catalog_categories_parent");
+
+                    b.HasIndex("ParentId", "Name").IsUnique().HasFilter("parent_id IS NOT NULL")
+                        .HasDatabaseName("ux_catalog_categories_parent_name");
+
+                    b.ToTable("catalog_categories", (string)null, t =>
+                    {
+                        t.HasCheckConstraint("ck_catalog_categories_id", "id BETWEEN 1 AND 9007199254740991");
+                        t.HasCheckConstraint("ck_catalog_categories_name", "length(btrim(name)) > 0");
+                        t.HasCheckConstraint("ck_catalog_categories_not_self", "parent_id IS NULL OR parent_id <> id");
+                    });
+                });
+
+            modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogAuditEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ActorId").HasColumnType("bigint").HasColumnName("actor_id");
+                    b.Property<long?>("RecipientId").HasColumnType("bigint").HasColumnName("recipient_id");
+                    b.Property<string>("Resource").IsRequired().HasMaxLength(128)
+                        .HasColumnType("character varying(128)").HasColumnName("resource");
+                    b.Property<string>("ResourceId").IsRequired().HasMaxLength(128)
+                        .HasColumnType("character varying(128)").HasColumnName("resource_id");
+                    b.Property<string>("Operation").IsRequired().HasMaxLength(32)
+                        .HasColumnType("character varying(32)").HasColumnName("operation");
+                    b.Property<string>("Detail").IsRequired().HasColumnType("jsonb").HasColumnName("detail");
+                    b.Property<DateTimeOffset>("CreatedAtUtc").HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.HasKey("Id").HasName("pk_catalog_audit_events");
+                    b.HasIndex("Resource", "ResourceId", "CreatedAtUtc").HasDatabaseName("ix_catalog_audit_resource");
+                    b.ToTable("catalog_audit_events", (string)null);
+                });
+
             modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogPart", b =>
                 {
                     b.Property<long>("Id")
@@ -136,6 +220,10 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)")
                         .HasColumnName("description");
+
+                    b.Property<long?>("CategoryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("category_id");
 
                     b.Property<string>("InternalPartNumber")
                         .HasMaxLength(100)
@@ -227,7 +315,12 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_catalog_parts");
 
-                    b.ToTable("catalog_parts", (string)null);
+                    b.HasIndex("CategoryId").HasDatabaseName("ix_catalog_parts_category");
+
+                    b.ToTable("catalog_parts", (string)null, t =>
+                    {
+                        t.HasCheckConstraint("ck_catalog_parts_id", "id BETWEEN 1 AND 9007199254740991");
+                    });
                 });
 
             modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.AuthSession", b =>
@@ -327,6 +420,24 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_auth_permission_grants_auth_users");
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogCategory", b =>
+                {
+                    b.HasOne("MyInvenTree.Infrastructure.Persistence.CatalogCategory", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_catalog_categories_parent");
+                });
+
+            modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogPart", b =>
+                {
+                    b.HasOne("MyInvenTree.Infrastructure.Persistence.CatalogCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_catalog_parts_category");
                 });
 
 #pragma warning restore 612, 618

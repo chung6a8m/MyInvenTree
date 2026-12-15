@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Use `superpowers:subagent-driven-development` or `superpowers:executing-plans` if available. Execute task-by-task; stop at review gates. Checkboxes record actual evidence, not intent. Do not claim RED/GREEN, parity or owner approval without evidence.
 
-**Status:** Approved — 2026-12-15 (UTC+07). Owner approved this Implementation Plan P2 and authorized committing the document to the repository. Task 10 technical discovery and detailed owner approval complete; separate review/closeout/merge authorization recorded in [Task 10 closeout](../../compatibility/task10-closeout.md). Task 10 closure is effective upon successful PR #10 merge. Tasks 11–17 have not started; P2 exit remains open.
+**Status:** Approved — 2026-12-15 (UTC+07). Owner approved this Implementation Plan P2 and authorized committing the document to the repository. Task 10 technical discovery and detailed owner approval complete; separate review/closeout/merge authorization recorded in [Task 10 closeout](../../compatibility/task10-closeout.md). Task 10 closure is effective upon successful PR #10 merge. Task 11 technical acceptance PASS and owner authorized closeout/merge; [Task 11 closeout](../../compatibility/task11-closeout.md) becomes effective on PR #11 merge. Tasks 12–17 have not started; P2 exit remains open.
 
 **Owner approval record — 2026-12-15 (UTC+07):** The project owner stated in ChatGPT: “Tôi phê duyệt Implementation Plan P2, commit tài liệu vào repository”. This is a transcription of the owner's approval of the plan, its proposed directions and planning basis, not an independent GitHub review or signature. The detailed design/scope dispositions, captured case inventory, deviations and task/phase acceptance remain subject to the review gates below; this approval does not certify implementation, tests, or P2 parity.
 
@@ -107,13 +107,15 @@ Existing `src/MyInvenTree.Infrastructure/Persistence/CatalogPart.cs` is a `long 
 
 **Depends on:** 10. **Files (proposed):** Create `src/MyInvenTree.Core/Modules/Catalog/Categories/`, `src/MyInvenTree.Infrastructure/Persistence/CatalogCategory.cs` and application persistence implementation, `src/MyInvenTree.Api/Compatibility/CategoryEndpoints.cs`/metadata provider; Modify `MyInvenTreeDbContext.cs`, `Program.cs`, `IOptionsMetadataProvider.cs`, `scripts/apply-task9-overlays.py`; Add generated migration, `tests/Unit/CategoryRulesTests.cs`, `tests/Integration/CategoryApiTests.cs`, `tests/Compatibility/CategoryContractTests.cs`, selected browser spec and seed extension. Names of new files are proposed, align with repo conventions at execution.
 
-- [ ] Step 1 — Capture category root/child list and tree, create/edit/move/delete and OPTIONS; actual filter/ordering/path/count, structural, default_keywords, unknown parent, self/descendant cycle, structural transition with direct Parts, duplicate name behavior, deletion flags/nonempty semantics, anonymous/forbidden and cross-object lookup.
-- [ ] Step 2 — Write unit/DB/HTTP/contract/browser tests; observe expected failures independently. Include conflicting concurrent reparent requests and parent delete vs child create, no orphan/cycle; reject unauthorized nested parent disclosure.
-- [ ] Step 3 — Implement application use cases, EF self-FK/indexes and transaction/locking guard; add nullable CategoryId to existing Part with correct mapping, preserve P1 data. Generate migration; test clean twice and P1 upgrade with data/grants. Define authorized derived path/counts from real rows. Do not implement default stock location mutation.
-- [ ] Step 4 — Add adapter, exact selected filters/pagination/order/OPTIONS and field errors. Implement D-P2-02 collection/create grants as approved; read-only OPTIONS no state change. Restore real category view/tree with only category actions supported; Part write stays disabled until Task 12. Use actual browser path with real DB.
-- [ ] Step 5 — Green Debug/Release, compare live contracts and final state, record dispositions/CI, review and merge.
+- [x] Step 1 — Capture category root/child list and tree, create/edit/move/delete and OPTIONS; actual filter/ordering/path/count, structural, default_keywords, unknown parent, self/descendant cycle, structural transition with direct Parts, duplicate name behavior, deletion flags/nonempty semantics, anonymous/forbidden and cross-object lookup.
+- [x] Step 2 — Write unit/DB/HTTP/contract/browser tests; observe expected failures independently. Include conflicting concurrent reparent requests and parent delete vs child create, no orphan/cycle; reject unauthorized nested parent disclosure.
+- [x] Step 3 — Implement application use cases, EF self-FK/indexes and transaction/locking guard; add nullable CategoryId to existing Part with correct mapping, preserve P1 data. Generate migration; test clean twice and P1 upgrade with data/grants. Define authorized derived path/counts from real rows. Do not implement default stock location mutation.
+- [x] Step 4 — Add adapter, exact selected filters/pagination/order/OPTIONS and field errors. Implement D-P2-02 collection/create grants as approved; read-only OPTIONS no state change. Restore real category view/tree with only category actions supported; Part write stays disabled until Task 12. Use actual browser path with real DB.
+- [x] Step 5 — Green Debug/Release, compare live contracts and final state, record dispositions/CI, review and merge.
 
 **Exit:** category create/edit/search/tree persists, cycle/structural/ACL/delete negative cases safe, migration upgrade clean; no fake Part list or stock. Dependent features not exposed until ready.
+
+**Closeout disposition (2026-12-15 UTC+07):** [Task 11 closeout](../../compatibility/task11-closeout.md). Step 1: 103 owning-task oracle candidates (prior independent archive/file verification). Step 2: independent pre-implementation RED 7/7 for initial target cases, later regression/Chromium additions verified GREEN; no claim every final test has separate RED. Step 3: migration/snapshot authored manually without local SDK, real EF/PostgreSQL migration and populated upgrade tests PASS. Step 4: selected scoped adapter and Category-only pinned React with documented differences; no standalone proposed CategoryContractTests file required by actual organization. Step 5: executable `000e48b` all five PR workflows PASS; closure effective only on successful [PR #11 merge](https://github.com/chung6a8m/MyInvenTree/pull/11). No full WF-03 parity or authorization to start Task 12.
 
 ### Task 12 — Part vertical slice: actual create/read/update/search and lifecycle (3–4 ED)
 
@@ -267,7 +269,7 @@ The original estimate above is retained as historical planning context. The owne
 | **Remaining total** | **18–27** |
 | **With contingency** | **23–34** |
 
-No scope or test reduction is authorized to meet the estimate. [Owner approval](../../compatibility/p2-decisions.md#owner-approval-record--2026-12-15-utc07). Task 10 actual ED not measured; do not add its original 2–3 estimate as actual effort.
+No scope or test reduction is authorized to meet the estimate. [Owner approval](../../compatibility/p2-decisions.md#owner-approval-record--2026-12-15-utc07). Task 10 actual ED not measured; do not add its original 2–3 estimate as actual effort. After Task 11 closure, the arithmetic remaining allocation for Tasks 12–17 is 15–23 ED (19–29 ED with rounded 25% contingency); Task 11 actual ED also not measured, no new sizing or calendar commitment. Reassess at next owning-task discovery.
 
 | Risk | Control / trigger |
 | --- | --- |
@@ -292,7 +294,7 @@ No scope or test reduction is authorized to meet the estimate. [Owner approval](
 ## Completion checklist
 
 - [x] Task 10 decisions/closeout recorded; merge checkbox effective only when [PR #10](https://github.com/chung6a8m/MyInvenTree/pull/10) reports merged into main.
-- [ ] Task 11 merged with category acceptance.
+- [x] Task 11 Category acceptance/closeout recorded; merge checkbox effective only when [PR #11](https://github.com/chung6a8m/MyInvenTree/pull/11) reports merged into main.
 - [ ] Task 12 merged with Part CRUD acceptance.
 - [ ] Task 13 merged with parameter acceptance.
 - [ ] Task 14 merged with Company acceptance.

@@ -173,7 +173,8 @@ public static class AuthEndpoints
             g => g.Key, g => g.Select(x => x.Action).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray());
         var roles = Roles.ToDictionary(role => role, role =>
         {
-            var actions = Actions.Where(action => collections.Any(g => g.Resource == role && g.Action == action)).ToArray();
+            var resource = role == "part_category" ? "partcategory" : role;
+            var actions = Actions.Where(action => collections.Any(g => g.Resource == resource && g.Action == action)).ToArray();
             return actions.Length == 0 ? null : actions;
         });
         return (roles, permissions);

@@ -106,6 +106,23 @@ public sealed class OpaqueSessionStore(MyInvenTreeDbContext db, TimeProvider clo
             .SingleOrDefaultAsync(ct);
     }
 
+    // Called only after the owning transaction has locked the account.
+    // A locked session cannot be revoked or have its CSRF digest repaired
+    // between this check and the category mutation's commit.
+    public async Task<SessionState?> LockAuthenticatedAsync(string? sessionKey, long accountId, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Session lock requires an owning transaction.");
+        var keyHash = Digest(sessionKey);
+        if (keyHash is null || accountId <= 0) return null;
+        var locked = await db.Database.SqlQuery<string>(
+            $"SELECT session_key_hash AS \"Value\" FROM auth_sessions WHERE session_key_hash = {keyHash} AND account_id = {accountId} FOR UPDATE")
+            .ToListAsync(ct);
+        if (locked.Count != 1) return null;
+        var state = await ResolveAsync(sessionKey, ct);
+        return state?.AccountId == accountId ? state : null;
+    }
+
     public async Task<bool> ValidateCsrfAsync(string? sessionKey, string? csrfCookie, string? csrfHeader,
         CancellationToken ct)
     {
@@ -163,6 +180,7 @@ public sealed class OpaqueSessionStore(MyInvenTreeDbContext db, TimeProvider clo
         var now = clock.GetUtcNow().ToUniversalTime();
         var expires = Expiry(now, lifetime);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await CatalogWriteLocks.LockAccountsAsync(db, [verifiedAccountId], ct);
         if (!await db.AuthUsers.AnyAsync(x => x.Id == verifiedAccountId && x.IsActive, ct))
             return null;
 
@@ -186,10 +204,15 @@ public sealed class OpaqueSessionStore(MyInvenTreeDbContext db, TimeProvider clo
         var csrfHash = MatchedCsrfDigest(csrfCookie, csrfHeader);
         if (keyHash is null || csrfHash is null)
             return false;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var account = await db.AuthSessions.AsNoTracking().Where(x => x.SessionKeyHash == keyHash)
+            .Select(x => x.AccountId).SingleOrDefaultAsync(ct);
+        if (account is long id) await CatalogWriteLocks.LockAccountsAsync(db, [id], ct);
         var now = clock.GetUtcNow().ToUniversalTime();
         var changed = await ActiveSessions(now)
             .Where(x => x.SessionKeyHash == keyHash && x.CsrfTokenHash == csrfHash)
             .ExecuteUpdateAsync(update => update.SetProperty(x => x.RevokedAtUtc, (DateTimeOffset?)now), ct);
+        await transaction.CommitAsync(ct);
         return changed == 1;
     }
 }
