@@ -97,6 +97,8 @@ Existing `src/MyInvenTree.Infrastructure/Persistence/CatalogPart.cs` is a `long 
 
 **Current evidence:** [source-audited inventory](../../compatibility/p2-contract-inventory.md), [proposed design](../../compatibility/p2-review.md), [round-2 evidence](../../compatibility/p2-round2-evidence.md). On executable head `2a90805`, 6/6 workflows PASS, 61/61 first-slice live observations reviewed and both archive digests verified. P1 Debug/Release regressions and 11 original canonical fixtures PASS. Step checkboxes remain open: exact required scope/denominator and detailed decisions await owner; no independent historical RED, P2 browser route evidence or true expiry proof; later resource-specific cases still needed. Revised D-P2-04 proposes four supported parents (not PartCategory); provisional remaining estimate 18–27 ED retained pending owner review. No canonical promotion, merge, Task 11 or P2 Verified.
 
+**Supplemental evidence / owner package:** [D-P2-01–05](../../compatibility/p2-decisions.md) and [gap register](../../compatibility/p2-discovery-gaps.md) separate Task 10 discovery (proposed 157 observations, 61 original + 96 supplemental) from mandatory owning-task pre-implementation cases. 78 supplemental observations passed on intermediate executable head and archive independently verified; media, expiry and browser verification and owner approval still pending. No false checkbox completion or frozen P2 denominator.
+
 **Exit:** P2 entry/design gate approved; mandatory route/case register and first slice captures reviewed, baseline/regression and sanitizer checks pass. Missing capture blocks owning implementation, not a reason to add a stub.
 
 ### Task 11 — PartCategory hierarchy, persistence and real Category UI (2–3 ED)

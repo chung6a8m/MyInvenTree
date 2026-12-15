@@ -24,3 +24,7 @@ Category concurrent reparent/cycle, structural transitions, nonempty delete flag
 ## Round 2 — reviewed first-slice observations
 
 [Detailed evidence and case outcomes](p2-round2-evidence.md) records 61/61 live cases, both verified archives, actor/status/metadata/state findings and remaining capture gaps. This supersedes the source-only status for the first slice; manifest remains proposed-discovery, not frozen. No full P2 workflow or canonical fixture promotion. Attachment candidate parent scope now excludes PartCategory (pinned model has no attachment mixin); capture each selected parent before Task 16.
+
+## Supplemental inventory
+
+[Task 10 gap register](p2-discovery-gaps.md) enumerates the original 61 plus 96 separate proposed supplemental observations (157 Task 10 discovery entries, not frozen P2 denominator), actual intermediate evidence and all owning-task blockers. The original 61 manifest is unchanged.

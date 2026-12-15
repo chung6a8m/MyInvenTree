@@ -127,3 +127,7 @@ P0 spike, original fixtures, P1 foundation and P1 React/.NET Debug/Release PASS;
 ## Task 10 — CI round 2 and first-slice evidence review
 
 On executable head `2a90805`, all six workflows PASS (two live captures; P0 strict fixtures; P0 spike; P1 foundation and React/.NET Debug/Release). 36/36 .NET + 8/8 browser + 4/4 sanitizer each profile; fast P2 validation 11/11 tests and 11/11 original fixtures. [Evidence](p2-round2-evidence.md): both archive SHA-256 verified, 122/122 candidate file hashes verified, 61/61 identical apart from run metadata; reviewed first-slice sanitized observations, not canonical or target parity. 58 unchanged snapshots and three intended category mutations; limited state projection. Owner approval, frozen manifest, remaining capture gaps and detailed decisions open; WF-03/04/11 remain Not assessed. No merge or Task 11.
+
+## Task 10 — supplemental gap closure in progress
+
+[Decision package](p2-decisions.md) prepared for owner; [gap register](p2-discovery-gaps.md) records 78/78 supplemental read/metadata/Category observations passed and independently verified on executable 2717340. Important metadata divergence: restricted Template/Parameter/Attachment OPTIONS may advertise DELETE/PUT despite missing relevant read/parent permissions. Target deny-by-default remains mandatory. Media, actual expiry and Chromium runners committed; final review pending. No canonical promotion, P2 Verified, merge or Task 11.

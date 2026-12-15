@@ -45,3 +45,7 @@ Source inspection and executable discovery harness committed. The workflow has a
 ## CI review — round 2 (head 2a90805, 2026-12-15)
 
 [Detailed round-2 evidence and findings](p2-round2-evidence.md): six workflows PASS, both archive SHA-256 digests verified locally, 122/122 candidate hashes match their indexes, 61/61 observations identical apart from run provenance/time and all reviewed within scrubbed scope. The first-slice capture and P1 regression are now complete on reviewed executable head. D-P2-04 parent proposal narrowed based on pinned source and actual metadata; no other approval implied. Remaining limitations and owner review are listed in the detailed evidence. PR stays Draft, no canonical promotion, no P2 Verified, no merge or Task 11.
+
+## Supplemental discovery and owner review package
+
+See [explicit D-P2-01–05 decisions](p2-decisions.md) and [gap register / supplemental evidence](p2-discovery-gaps.md). 78/78 additional read/metadata/Category observations passed on intermediate head and artifact hash review complete; additional media, expiry and browser proof pending final exact-head review. Proposed design includes explicit exact grant concurrency protocol, bounded creator grants, four parent types, and 10 MiB/file + 1 GiB configurable quota. Owner approval not recorded.
