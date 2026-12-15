@@ -97,6 +97,18 @@ def verify_copy(before, after, part, expected, model_type):
         check(values == expected, "copy-values")
 
 
+def verify_observed_inventory(lock, statuses, error_fields):
+    """Lock only reviewed upstream observations; never reuse as target ACL policy."""
+    check(lock["schema_version"] == 1 and lock["upstream_sha"] == p2.PIN, "inventory-source")
+    expected = lock["statuses"]
+    digest = sha256(json.dumps(expected, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    check(digest == lock["status_map_sha256"], "inventory-digest")
+    check(len(expected) == lock["case_count"] and set(statuses) == set(expected), "inventory-case-set")
+    check(statuses == expected, "inventory-status-drift")
+    check(set(lock["error_fields"]) == {k for k,v in expected.items() if v == 400}, "inventory-error-set")
+    check(error_fields == lock["error_fields"], "inventory-error-fields")
+
+
 def run():
     task8 = p2.sanitizer()
     t12.t11.source_literals(task8)
@@ -126,6 +138,7 @@ def run():
     replay, _ = core.exchange(actors["revoked"], "GET", core.SESSION)
     check(replay.status_code == 401 and core.auth_state(replay, False), "revoked")
     hashes, failures = {}, []
+    statuses, error_fields = {}, {}
 
     def observe(cid, method, route, body=None, *, actor="superuser", expected=(200,),
                 allowed=(), table=None, pk=None, csrf=True, copy=None):
@@ -153,6 +166,9 @@ def run():
             t12.t11.add_paging_links(task8, raw, route, core.BASE)
             payload = task8.scrub(raw)
         status = response.status_code
+        statuses[cid] = status
+        if status == 400:
+            error_fields[cid] = sorted(raw) if isinstance(raw, dict) else None
         if method == "POST" and status == 201:
             pk = raw.get("pk") if isinstance(raw, dict) else None
         code = "pass"
@@ -322,11 +338,16 @@ def run():
     check(hashes and {p.name for p in output.iterdir()} == {cid+".json" for cid in hashes},"candidate-set")
     for cid,expected_hash in hashes.items():
         check(sha256((output/(cid+".json")).read_bytes()).hexdigest()==expected_hash,"candidate-digest")
+    lock = p2.read_json(ROOT / "docs/compatibility/task13-upstream-observations.json")
+    try:
+        verify_observed_inventory(lock, statuses, error_fields)
+    except p2.CaptureError as exc:
+        failures.append("reviewed-inventory:" + p2.failure_code(exc))
     (output.parent/"task13-parameters-digest.json").write_text(json.dumps({
         "upstream_sha":p2.PIN,"head_sha":os.environ["GITHUB_SHA"],"count":len(hashes),
         "review_status":"Pending review","sha256":hashes,"failures":failures},sort_keys=True,indent=2)+"\n")
     check(not failures,"hypothesis-or-state-mismatch")
-    print("Task 13: "+str(len(hashes))+" candidates; review required.",flush=True)
+    print("Task 13: "+str(len(hashes))+" candidates match reviewed upstream status/error inventory; new payloads still require review.",flush=True)
 
 if __name__ == "__main__":
     try:
