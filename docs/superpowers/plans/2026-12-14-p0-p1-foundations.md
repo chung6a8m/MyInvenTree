@@ -234,6 +234,8 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 
 **Task 9 initial candidate:** Test-first source commit `395ed002fcd05be9fdab8aecbc67ca1ce5ebc4cd` defines eight actual-browser candidates; no independent executed RED evidence claimed. Reproducible pinned Git-subtree materialization under ignored Web staging (proposed instead of vendoring), frozen-lock frontend build, same-origin Kestrel HTTPS static hosting, isolated PostgreSQL migration/seed, PowerShell Linux x64 runner, Debug/Release CI and [runbook](../../development.md) added. Existing backend and fixtures are not replaced with mocks. Browser-dependent wire case is not yet a rendered control; unknown startup captures, supplemental exact-value comparisons, read-only UI controls and unsupported-action behavior remain mandatory. Steps 1–6 and P1 completion gate remain unchecked until CI/evidence and review; do not promote parity or start P2.
 
+**Task 9 round 1:** [integration 49416629084](https://github.com/chung6a8m/MyInvenTree/actions/runs/49416629084) built and ran real pinned React + PostgreSQL/Kestrel HTTPS; 36/36 .NET per profile, 5/8 browser each, three failures (duplicate login navigation, CategoryDetail permission outside scope, enabled Submit after persisted edit). Round 2 addresses these, adds actual dependent UI and settings controls, capture workflow for discovered routes; see [evidence and remaining gates](../../development.md#task-9--round-1-results-and-round-2-changes-2026-12-15-utc07). No PASS claimed for round 2. No fixture/status promotion, no P1 exit.
+
 ## P0–P1 completion checklist
 
 - [x] Upstream SHA và nguồn fixture có thể verify lại (P0 CI evidence).

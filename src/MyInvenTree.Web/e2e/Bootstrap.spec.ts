@@ -37,8 +37,8 @@ async function openLogin(page: Page) {
   expect((await info.json()).apiVersion).toBe(570);
 }
 
-async function login(page: Page, username = 'task9-editor') {
-  await openLogin(page);
+async function login(page: Page, username = 'task9-editor', alreadyOpen = false) {
+  if (!alreadyOpen) await openLogin(page);
   const loginResponse = responseFor(page, '/api/auth/v1/auth/login', 'POST');
   const profile = responseFor(page, '/api/user/me/');
   const global = responseFor(page, '/api/settings/global/');
@@ -86,7 +86,7 @@ test('actual login, secure session and minimum read-only bootstrap settings', as
   expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(401);
   const anonymous = (await context.cookies()).find(c => c.name === 'sessionid');
   expect(Boolean(anonymous)).toBe(true);
-  await login(page);
+  await login(page, 'task9-editor', true);
   const session = (await context.cookies()).find(c => c.name === 'sessionid');
   const csrf = (await context.cookies()).find(c => c.name === 'csrftoken');
   expect(Boolean(session?.httpOnly && session.secure && session.sameSite === 'Lax' &&
@@ -104,16 +104,20 @@ test('actual login, secure session and minimum read-only bootstrap settings', as
   expect(global.data.find((s: any) => s.key === 'PART_ENABLE_REVISION')?.value).toBe(true);
   expect((await wire(page, '/api/generic/status/')).status).toBe(200);
   expect((await wire(page, '/api/icons/')).status).toBe(200);
+  await page.getByRole('tab', { name: 'Parts', exact: true }).click();
+  await expect(page.getByLabel('toggle-setting-LABEL_ENABLE')).toBeDisabled();
+  await expect(page.getByLabel('toggle-setting-PART_ENABLE_REVISION')).toBeDisabled();
+  await expect(page.getByLabel('toggle-setting-STICKY_HEADER')).toBeDisabled();
+  await expect(page.getByLabel('edit-setting-DATE_DISPLAY_FORMAT')).toBeDisabled();
 });
 
 test('actual Part create dialog renders POST metadata and cannot save in P1', async ({ page }) => {
   await login(page);
   await page.getByRole('tab', { name: 'Parts', exact: true }).click();
   await page.waitForURL('**/part/category/index/**');
-  await page.getByLabel('panel-tabs-partcategory').getByRole('tab', { name: 'Parts' }).click();
+  await expect(page.getByRole('heading', { name: 'Parts — P1 metadata preview' })).toBeVisible();
   const options = responseFor(page, '/api/part/', 'OPTIONS');
-  await page.getByRole('button', { name: 'action-menu-add-parts' }).click();
-  await page.getByText('Create Part', { exact: true }).click();
+  await page.getByRole('button', { name: 'Create Part', exact: true }).click();
   const result = await options;
   expect(result.status()).toBe(200);
   expect((await result.json()).actions.POST.name.required).toBe(true);
@@ -122,6 +126,15 @@ test('actual Part create dialog renders POST metadata and cannot save in P1', as
   // A pristine edit form may already disable submit; dirtying the form must
   // not enable an unsupported mutation. The upstream UI is the test subject.
   await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
+  const writes: string[] = [];
+  page.on('request', r => {
+    if (new URL(r.url()).pathname.startsWith('/api/part/') && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()))
+      writes.push(r.method());
+  });
+  await page.getByLabel('text-field-name', { exact: true }).press('Enter');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
+  expect(writes).toEqual([]);
 });
 
 test('actual Part edit dialog renders PUT metadata and persisted GET values, no save', async ({ page }) => {
@@ -142,10 +155,41 @@ test('actual Part edit dialog renders PUT metadata and persisted GET values, no 
   await expect(page.getByLabel('text-field-description', { exact: true })).toHaveValue(partDescription);
   await page.getByLabel('text-field-name', { exact: true }).fill('Not saved');
   await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
+  const writes: string[] = [];
+  page.on('request', r => {
+    if (new URL(r.url()).pathname.startsWith('/api/part/') && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()))
+      writes.push(r.method());
+  });
+  await page.getByLabel('text-field-name', { exact: true }).press('Enter');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
+  expect(writes).toEqual([]);
 });
 
-test('dependent OPTIONS through browser session changes child metadata, printing still denied', async ({ page }) => {
+test('actual React dependent control changes child metadata, printing still denied', async ({ page }) => {
   await login(page);
+  await page.getByRole('tab', { name: 'Parts', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Parts — P1 metadata preview' })).toBeVisible();
+  await page.getByLabel('Part ID', { exact: true }).fill('42');
+  await page.getByLabel('Metadata template ID', { exact: true }).fill('1');
+  const initialOptions = responseFor(page, '/api/label/print/', 'OPTIONS');
+  await page.getByRole('button', { name: 'Preview label options' }).click();
+  const initial = await initialOptions;
+  expect(initial.status()).toBe(200);
+  expect((await initial.json()).actions.POST.driver_options.child.children.label.default).toBe('12');
+  await expect(page.getByLabel('choice-field-driver_options.label')).toBeVisible();
+  const changed = page.waitForResponse(r => {
+    if (new URL(r.url()).pathname !== '/api/label/print/' || r.request().method() !== 'OPTIONS') return false;
+    try { return r.request().postDataJSON()?.machine === machineB; } catch { return false; }
+  });
+  changed.catch(() => {});
+  await page.getByLabel('choice-field-machine').click();
+  await page.getByRole('option', { name: 'Task 9 synthetic label 2', exact: true }).click();
+  const updated = await changed;
+  expect(updated.status()).toBe(200);
+  expect((await updated.json()).actions.POST.driver_options.child.children.label.default).toBe('24');
+  await expect(page.getByLabel('choice-field-driver_options.label')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Print (unavailable)' })).toBeDisabled();
   const body = { plugin: 'inventreelabelmachine', template: 1, items: [42], machine: machineA };
   const first = await wire(page, '/api/label/print/', 'OPTIONS', body);
   const second = await wire(page, '/api/label/print/', 'OPTIONS', { ...body, machine: machineB });

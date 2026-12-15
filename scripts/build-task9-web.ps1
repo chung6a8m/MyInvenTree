@@ -19,6 +19,7 @@ try {
     $work = & bash scripts/import-task9-react.sh
     if ($LASTEXITCODE -ne 0 -or -not $work -or -not (Test-Path $work)) { throw 'React import failed' }
     $frontend = Join-Path $work 'src/frontend'
+    Invoke-Native python3 @((Join-Path $repo 'scripts/apply-task9-overlays.py'), $frontend)
     Copy-Item (Join-Path $repo 'src/MyInvenTree.Web/task9.vite.config.ts') $frontend
     Push-Location $frontend
     try {

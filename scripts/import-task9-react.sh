@@ -24,7 +24,7 @@ trap 'rm -rf -- "$WORK"' ERR
 mkdir -p "$WORK/src/frontend" "$WORK/images"
 git -C "$CHECKOUT" archive "$PIN:src/frontend" | tar -x -C "$WORK/src/frontend"
 git -C "$CHECKOUT" cat-file blob "$PIN:LICENSE" > "$WORK/LICENSE.upstream"
-for image in inventree.png inventree_splash.jpg; do
+for image in inventree.png inventree_splash.jpg blank_image.png; do
   blob="$(git -C "$CHECKOUT" rev-parse "$PIN:src/backend/InvenTree/InvenTree/static/img/$image")"
   git -C "$CHECKOUT" cat-file blob "$blob" > "$WORK/images/$image"
   [[ "$(git -C "$CHECKOUT" hash-object "$WORK/images/$image")" == "$blob" ]]

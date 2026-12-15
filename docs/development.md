@@ -4,7 +4,7 @@
 
 ## Prerequisites and full reproducible command
 
-Linux x64; PowerShell 7; .NET 10 SDK (global.json); Git; Docker with Compose v2; Node 24 and Yarn classic 1.22.22. From repository root:
+Linux x64; PowerShell 7; .NET 10 SDK (global.json); Python 3; Git; Docker with Compose v2; Node 24 and Yarn classic 1.22.22. From repository root:
 
 ```powershell
 npm install --global yarn@1.22.22
@@ -40,3 +40,11 @@ Open `https://localhost:5843/web/login`. The production API does not seed users 
 - Required follow-up exact-value/HTTP/media/redirect comparisons and unknown startup routes remain open. A sanitized route/status log is discovery evidence, not a captured upstream contract. Existing capture workflows and canonical fixtures remain unchanged.
 
 The eight browser candidates are only a partial denominator: anonymous/CSRF, real login and secure bootstrap, create metadata, persisted edit metadata, dependent wire, restricted actor, logout/replay, expiry. Add missing required browser/contract cases before P1 acceptance; no skip or prototype counts. See [implementation plan](superpowers/plans/2026-12-14-p0-p1-foundations.md), [scope](mvp-scope.md), [matrix](compatibility/matrix.md) and [upstream notices](../THIRD_PARTY_NOTICES.md).
+
+## Task 9 — round 1 results and round 2 changes (2026-12-15 UTC+07)
+
+Initial code `c53c97e`: [push integration 49416629084](https://github.com/chung6a8m/MyInvenTree/actions/runs/49416629084), [PR integration 49416659374](https://github.com/chung6a8m/MyInvenTree/actions/runs/49416659374), [foundation 49416659301](https://github.com/chung6a8m/MyInvenTree/actions/runs/49416659301) and [upstream 49416659424](https://github.com/chung6a8m/MyInvenTree/actions/runs/49416659424). Real pinned React build, HTTPS Kestrel, migration/seed, and 36/36 .NET tests (18 unit, 14 integration, 4 compatibility; zero skipped) succeeded on each profile. Chromium 5/8 PASS in each profile; 3 FAIL. Login test navigated to /web/login twice in the same context, then waited for a second root request; fix to reuse the opened page. Create test used CategoryDetail which is guarded by part_category view and assumes category/list features outside P1. Do not widen permission or invent rows. Edit test received real OPTIONS 200 + GET 200 and displayed persisted name/description, but dirty Submit was enabled.
+
+Round 2: exact-anchor overlay on a fresh pinned archive; scoped metadata-only page at Parts route replaces unsupported category navigation, uses upstream usePartFields/useCreateApiFormModal/OptionsApiForm and SettingList; real PartDetail edit retained, unrelated action list hidden. Form submit guard covers button, Enter and Ctrl+Enter, with preview warning. Dependent label OPTIONS initial context is passed explicitly, subsequent selection uses upstream DependentField; browser test requires returned child default 12 → 24, rendered child and disabled Print, plus existing wire negative cases. Read-only settings controls now asserted in UI. Import the pinned blank image asset rather than generating a placeholder. No business API or new grants.
+
+Observed browser 404 routes: GET /api/notifications/, /api/part/42/bom-validate/, /api/part/42/requirements/, /api/instance-info/, /api/part/42/serial-numbers/, /api/parameter/, /api/tag/, /static/img/blank_image.png. Capture job requests seven API routes on synthetic pinned upstream for three actors, without logging arbitrary responses; discovery only, not exact query/media/redirect parity. Unauthenticated tracing POST 403 is also observed; do not weaken CSRF. Further review of optional navigation, details, unsupported requests and supplemental contracts remains required; no P1 exit or status promotion. Round 2 CI not yet verified.
