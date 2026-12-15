@@ -12,6 +12,8 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
     public DbSet<AuthPermissionGrant> AuthPermissionGrants => Set<AuthPermissionGrant>();
 
     public DbSet<CatalogPart> CatalogParts => Set<CatalogPart>();
+    public DbSet<CatalogCategory> CatalogCategories => Set<CatalogCategory>();
+    public DbSet<CatalogAuditEvent> CatalogAuditEvents => Set<CatalogAuditEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,11 +57,53 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
         session.HasIndex(x => x.AccountId).HasDatabaseName("ix_auth_sessions_account_id");
         session.HasIndex(x => x.ExpiresAtUtc).HasDatabaseName("ix_auth_sessions_expires_at_utc");
 
+        var category = modelBuilder.Entity<CatalogCategory>();
+        category.ToTable("catalog_categories", t =>
+        {
+            t.HasCheckConstraint("ck_catalog_categories_id", "id BETWEEN 1 AND 9007199254740991");
+            t.HasCheckConstraint("ck_catalog_categories_name", "length(btrim(name)) > 0");
+            t.HasCheckConstraint("ck_catalog_categories_not_self", "parent_id IS NULL OR parent_id <> id");
+        });
+        category.HasKey(x => x.Id).HasName("pk_catalog_categories");
+        category.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
+        category.Property(x => x.Name).HasColumnName("name").HasMaxLength(100).UseCollation("C").IsRequired();
+        category.Property(x => x.Description).HasColumnName("description").HasMaxLength(250).IsRequired();
+        category.Property(x => x.ParentId).HasColumnName("parent_id");
+        category.Property(x => x.Structural).HasColumnName("structural");
+        category.Property(x => x.DefaultKeywords).HasColumnName("default_keywords").HasMaxLength(250);
+        category.Property(x => x.Icon).HasColumnName("icon").HasMaxLength(100);
+        category.HasOne<CatalogCategory>().WithMany().HasForeignKey(x => x.ParentId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_categories_parent");
+        // Two partial indexes deliberately enforce duplicate roots as well as siblings.
+        category.HasIndex(x => x.Name).IsUnique().HasFilter("parent_id IS NULL")
+            .HasDatabaseName("ux_catalog_categories_root_name");
+        category.HasIndex(x => new { x.ParentId, x.Name }).IsUnique().HasFilter("parent_id IS NOT NULL")
+            .HasDatabaseName("ux_catalog_categories_parent_name");
+        category.HasIndex(x => x.ParentId).HasDatabaseName("ix_catalog_categories_parent");
+
+        var audit = modelBuilder.Entity<CatalogAuditEvent>();
+        audit.ToTable("catalog_audit_events");
+        audit.HasKey(x => x.Id).HasName("pk_catalog_audit_events");
+        audit.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
+        audit.Property(x => x.ActorId).HasColumnName("actor_id");
+        audit.Property(x => x.RecipientId).HasColumnName("recipient_id");
+        audit.Property(x => x.Resource).HasColumnName("resource").HasMaxLength(128).IsRequired();
+        audit.Property(x => x.ResourceId).HasColumnName("resource_id").HasMaxLength(128).IsRequired();
+        audit.Property(x => x.Operation).HasColumnName("operation").HasMaxLength(32).IsRequired();
+        audit.Property(x => x.Detail).HasColumnName("detail").HasColumnType("jsonb").IsRequired();
+        audit.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+        audit.HasIndex(x => new { x.Resource, x.ResourceId, x.CreatedAtUtc })
+            .HasDatabaseName("ix_catalog_audit_resource");
+
         var part = modelBuilder.Entity<CatalogPart>();
-        part.ToTable("catalog_parts");
+        part.ToTable("catalog_parts", t => t.HasCheckConstraint("ck_catalog_parts_id", "id BETWEEN 1 AND 9007199254740991"));
         part.HasKey(x => x.Id).HasName("pk_catalog_parts");
         part.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
         part.Property(x => x.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
+        part.Property(x => x.CategoryId).HasColumnName("category_id");
+        part.HasOne<CatalogCategory>().WithMany().HasForeignKey(x => x.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_parts_category");
+        part.HasIndex(x => x.CategoryId).HasDatabaseName("ix_catalog_parts_category");
         part.Property(x => x.Description).HasColumnName("description").HasMaxLength(250).IsRequired();
         part.Property(x => x.InternalPartNumber).HasColumnName("internal_part_number").HasMaxLength(100);
         part.Property(x => x.Revision).HasColumnName("revision").HasMaxLength(100);
