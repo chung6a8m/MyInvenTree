@@ -2,7 +2,7 @@
 
 **Port backend InvenTree sang ASP.NET Core 10**, giữ frontend React ở giai đoạn đầu.
 
-> **Trạng thái (15/12/2026):** P0 exit PASS (7/7). **P1 exit PASS — Task 9 completed**, owner chấp thuận T9-D01–D08 và [PR #9](https://github.com/chung6a8m/MyInvenTree/pull/9) đã merge vào main tại [`d2e1503`](https://github.com/chung6a8m/MyInvenTree/commit/d2e1503f08387a274010429764b7098232740036). ASP.NET Core 10, EF/PostgreSQL, auth/permission, metadata-only React và CI Debug/Release đã được kiểm chứng; WF-01/WF-02 Verified trong phạm vi P1 có accepted divergences. Chưa có Catalog CRUD, Inventory, label printing hoặc production readiness. Tiếp theo: lập kế hoạch P2 Catalog & Companies.
+> **Trạng thái (15/12/2026):** P0 exit PASS (7/7). **P1 exit PASS — Task 9 completed**, owner chấp thuận T9-D01–D08 và [PR #9](https://github.com/chung6a8m/MyInvenTree/pull/9) đã merge vào main tại [`d2e1503`](https://github.com/chung6a8m/MyInvenTree/commit/d2e1503f08387a274010429764b7098232740036). ASP.NET Core 10, EF/PostgreSQL, auth/permission, metadata-only React và CI Debug/Release đã được kiểm chứng; WF-01/WF-02 Verified trong phạm vi P1 có accepted divergences. Chưa có Catalog CRUD, Inventory, label printing hoặc production readiness. P2 Task 10: 157/157 scoped discovery observations, D-P2-01–05 và effort còn lại đã được owner duyệt; [closeout](docs/compatibility/task10-closeout.md) có hiệu lực khi [PR #10](https://github.com/chung6a8m/MyInvenTree/pull/10) merge. Task 11 — PartCategory là bước kế tiếp, chưa bắt đầu; P2 exit còn mở.
 
 - **Upstream:** [inventree/InvenTree](https://github.com/inventree/InvenTree)
 - **Baseline cố định:** release `1.7.6`, commit `0a803ef22a736a479439a73d4776ed26abb59924` ([quy tắc theo dõi upstream](UPSTREAM.md)).
@@ -100,3 +100,8 @@ Xem [development runbook](docs/development.md) để build source React pinned v
 ## Giấy phép
 
 Xem [LICENSE](LICENSE) và [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Upstream InvenTree dùng giấy phép MIT. Khi sao chép phần đáng kể của upstream (ví dụ frontend), phải giữ thông báo copyright và permission đi kèm. Việc có tài liệu trong repository này **không có nghĩa** mã nguồn upstream đã được import.
+
+
+## Task 10 — P2 discovery & scope closeout
+
+[Kế hoạch P2](docs/superpowers/plans/2026-12-15-p2-catalog-companies.md), [D-P2-01–05 đã duyệt](docs/compatibility/p2-decisions.md), [closeout & handoff](docs/compatibility/task10-closeout.md). 157 scoped discovery observations, 11 P0 fixtures nguyên trạng; toàn bộ 6 CI workflows trên executable `69d879f` PASS. Không phải P2 parity hoặc Catalog CRUD. Task 11–17: 18–27 ED còn lại, 23–34 ED có dự phòng 25%; chưa bắt đầu Task 11.

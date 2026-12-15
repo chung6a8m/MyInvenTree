@@ -1,6 +1,6 @@
 # Task 10 — discovery gap closure register and supplemental evidence
 
-Status: scoped technical discovery complete and owner-approved; 157-observation Task 10 freeze approved; PR integration pending. First-slice 61 cases remain the unchanged manifest and reviewed round-2 evidence. The supplemental runners add a separate discovery inventory, not a silent change to those 61 cases or the P0 canonical fixtures. The final P2 acceptance denominator remains unfrozen until owning-task captures and Task 17 acceptance. Refer to [D-P2-01–05](p2-decisions.md).
+Status: scoped technical discovery complete and owner-approved; 157-observation Task 10 freeze approved; separate closeout/merge authorization recorded in [Task 10 closeout](task10-closeout.md), effective upon merge. First-slice 61 cases remain the unchanged manifest and reviewed round-2 evidence. The supplemental runners add a separate discovery inventory, not a silent change to those 61 cases or the P0 canonical fixtures. The final P2 acceptance denominator remains unfrozen until owning-task captures and Task 17 acceptance. Refer to [D-P2-01–05](p2-decisions.md).
 
 ## Task 10 required entry evidence (reviewed and frozen by owner)
 
@@ -139,3 +139,8 @@ Exact query values, additional metadata/error text and the 15 unclassified query
 ## Owner disposition — 2026-12-15 UTC+07
 
 All eight requested items approved; see [verbatim approval record](p2-decisions.md#owner-approval-record--2026-12-15-utc07). The 157 discovery observations listed above are the approved scoped Task 10 freeze. Historical intermediate states are retained as evidence snapshots. No remaining resource-specific capture or mandatory target RED/GREEN/security/persistence/browser test is waived; resolve all recorded gaps in their owning tasks. The final P2 denominator remains open. PR #10 stays Draft, unmerged, Task 11 not started; explicit authorization for integration/closure remains pending.
+
+
+## Task 10 integration and closeout — 2026-12-15 (UTC+07)
+
+Owner separately authorized review, finding remediation, Task 10 closeout and PR #10 merge in ChatGPT: “Review PR #10, xử lý findings nếu có, closeout Task 10, merge”. This supersedes the historical instruction to keep Draft; Task 11 start is not authorized. See [Task 10 closeout](task10-closeout.md) and [PR #10](https://github.com/chung6a8m/MyInvenTree/pull/10) for the integration record. Scoped Task 10 closure is effective upon successful PR merge into main, not when this document is merely on the PR branch. Prior evidence snapshots are retained. P2 exit remains OPEN; no canonical fixture promotion or target implementation/Verified claim.

@@ -143,3 +143,8 @@ Executable `69d879f`: [push capture 49450046806](https://github.com/chung6a8m/My
 ## Task 10 — owner-approved scope and design (integration pending)
 
 2026-12-15 UTC+07: [owner approval record](p2-decisions.md#owner-approval-record--2026-12-15-utc07) approves D-P2-01–05 and frozen 157-observation Task 10 discovery scope, intentional divergences/evidence limitations, mandatory owning-task tests, and 18–27 ED remaining (23–34 ED with contingency). Technical evidence on `69d879f` remains unchanged. WF-03/04/11 remain Not assessed, final P2 denominator open, 11 P0 canonical fixtures unchanged. Owner explicitly instructed no automatic merge or Task 11 start; PR #10 Draft and Task 10 integration/closure pending. No new runtime or CI evidence claimed by this documentation update.
+
+
+## Task 10 — review and closeout (effective on merge)
+
+[Task 10 closeout](task10-closeout.md) records separate owner authorization to merge/close, scoped checklist dispositions and remaining mandatory owning-task tests. Six executable-head workflows PASS on `69d879f`; 157 discovery observations and 11 unchanged canonical P0 fixtures. [PR #10](https://github.com/chung6a8m/MyInvenTree/pull/10) is the authoritative integration record; closure effective on successful merge only. WF-03/04/11 remain Not assessed; Task 11 has not started; P2 exit OPEN.

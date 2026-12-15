@@ -36,3 +36,8 @@ Category concurrent reparent/cycle, structural transitions, nonempty delete flag
 ## Approved Task 10 discovery freeze — 2026-12-15 UTC+07
 
 [Owner approval](p2-decisions.md#owner-approval-record--2026-12-15-utc07) freezes the 157 scoped observations in [the reviewed gap register](p2-discovery-gaps.md) and approves D-P2-01–05 and remaining owning-task capture/test allocation. Earlier source-only and proposed labels are historical. The original 61-case manifest and 11 P0 canonical fixtures are unchanged; no final P2 denominator or target parity is claimed. No merge or Task 11 start authorized.
+
+
+## Task 10 integration and closeout — 2026-12-15 (UTC+07)
+
+Owner separately authorized review, finding remediation, Task 10 closeout and PR #10 merge in ChatGPT: “Review PR #10, xử lý findings nếu có, closeout Task 10, merge”. This supersedes the historical instruction to keep Draft; Task 11 start is not authorized. See [Task 10 closeout](task10-closeout.md) and [PR #10](https://github.com/chung6a8m/MyInvenTree/pull/10) for the integration record. Scoped Task 10 closure is effective upon successful PR merge into main, not when this document is merely on the PR branch. Prior evidence snapshots are retained. P2 exit remains OPEN; no canonical fixture promotion or target implementation/Verified claim.
