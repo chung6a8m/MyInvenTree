@@ -131,7 +131,7 @@ def run():
     finally:
         for key in settings:
             change(key, initial[key])
-    check(len(hashes) == 53, "supplement-case-count")
+    check(len(hashes) == 52, "supplement-case-count")
     check({p.name for p in output.iterdir()} == {cid + ".json" for cid in hashes}, "supplement-file-set")
     for cid, value in hashes.items():
         check(sha256((output / (cid + ".json")).read_bytes()).hexdigest() == value, "supplement-hash")

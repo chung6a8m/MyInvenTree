@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -394,7 +395,8 @@ public sealed class PartApiTests
                 request.Headers.TryAddWithoutValidation("Cookie", "sessionid=" + cookies.SessionKey + "; csrftoken=" + cookies.CsrfToken);
                 if (csrf) request.Headers.TryAddWithoutValidation("X-CSRFToken", cookies.CsrfToken);
             }
-            if (payload is not null) request.Content = JsonContent.Create(payload);
+            // Preserve the uppercase IPN wire spelling; Web defaults would send ipn.
+            if (payload is not null) request.Content = JsonContent.Create(payload, options: new JsonSerializerOptions());
             return await client.SendAsync(request, ct);
         }
 
