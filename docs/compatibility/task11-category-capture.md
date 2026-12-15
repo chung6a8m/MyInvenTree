@@ -1,6 +1,6 @@
 # Task 11 — PartCategory: owning-task capture gate
 
-Status: **In progress — capture implementation; live review and target implementation pending.**
+Status: **In progress — live capture and initial backend GREEN; Category React and extended acceptance under verification.**
 Base: `4e3fe1edaf27554677dda410fc142d3a264722ee` (merged PR #10). Owner instruction: “Triển khai Task 11 — PartCategory”. This starts Task 11, not permission to merge or extend the approved P2 scope.
 
 ## Gate before production implementation
@@ -18,10 +18,10 @@ Pinned source: [Category API](https://github.com/inventree/InvenTree/blob/0a803e
 Observations retain actual HTTP status and allowlisted response structure, scrubbed row deltas, independent before/after state digests and exact selected hierarchy/Part state checks. Unknown text remains redacted; inspect/resolve such gaps before relying on metadata. Destructive cases run on synthetic data only, never on target or production. Upstream accepts reparenting/deletion side effects; target will reject nonempty deletion and non-default destructive flags per D-P2-03. Upstream model-wide access is not target exact-grant acceptance.
 
 ## Remaining exit work (not passed)
-- [ ] Review completed live artifacts and hashes; resolve remaining selected metadata/query/error contract gaps, including valid icon and exact related-selection behavior. Do not promote candidates to canonical fixtures automatically.
-- [ ] Write target RED tests independently and observe failure.
-- [ ] Implement framework-independent category rules, persistence migration (including nullable CategoryId on existing Part), ID bounds and DB constraints, grant provisioning/audit and account/session/grant/tree lock protocol.
-- [ ] Implement authorized list/detail/tree/HEAD/OPTIONS and mutations with CSRF, visible ancestor filtering, safe counts, atomic creator grants, restricted deletion; real PostgreSQL concurrency and migration-upgrade tests.
+- [x] Review completed live artifacts and hashes; resolve remaining selected metadata/query/error contract gaps, including valid icon and exact related-selection behavior. Do not promote candidates to canonical fixtures automatically.
+- [x] Write target RED tests independently and observe failure.
+- [x] Implement framework-independent category rules, persistence migration (including nullable CategoryId on existing Part), ID bounds and DB constraints, grant provisioning/audit and account/session/grant/tree lock protocol.
+- [x] Implement authorized list/detail/tree/HEAD/OPTIONS and mutations with CSRF, visible ancestor filtering, safe counts, atomic creator grants, restricted deletion; real PostgreSQL concurrency and migration-upgrade tests.
 - [ ] Restore only actual pinned Category React capability; preserve P1 Part mutation restrictions and no stock/location/bulk/starred behavior. Browser save/reload/move/delete and denial.
 - [ ] Debug/Release full regression, parity/intentional divergences and state checks, review and owner-authorized closeout.
 
@@ -40,3 +40,9 @@ Push [49455034258](https://github.com/chung6a8m/MyInvenTree/actions/runs/4945503
 - Push [49456815713](https://github.com/chung6a8m/MyInvenTree/actions/runs/49456815713) on capture head `5e5eda9a9db0948b3bbb95471242518750dfb67d` passed. [Artifact 16841371013](https://github.com/chung6a8m/MyInvenTree/actions/runs/49456815713/artifacts/16841371013) independently verified ZIP SHA-256 `aaacf6e81188887139ee40beaa068808f93f20ab8935db828b8de0a3109fdfd3`, all 103 unique case JSON SHA-256 against manifest, exact source/head, all check=pass. Status distribution 40x200, 18x401, 16x400, 12x403, 6x201, 5x204, 4x404, two recorded HEAD 500 divergences. Icon set 200 persisted `ti:folder:outline`; null clears to empty wire icon; bad format/name/variant 400 at `_icon`; PUT 200. No claim of target parity or promotion. Selected domain/API capture gate passes; redacted nonessential/unsupported projections remain documented; target metadata must not advertise unsupported fields.
 - Independent RED on [dee642b](https://github.com/chung6a8m/MyInvenTree/actions/runs/49456989610): Debug and Release build success, 4/4 expected HTTP tests RED (201 expected, 403 because capability absent). Extended [7016c23](https://github.com/chung6a8m/MyInvenTree/actions/runs/49457111064): Debug and Release build success, 7/7 RED (five initial Category-create 403, missing `category_id` SQLSTATE 42703 and missing `catalog_categories` SQLSTATE 42P01). No unrelated compilation/runner failure claimed as RED.
 - First implementation checkpoint adds framework-independent graph/rules and PostgreSQL adjacency schema, nullable Part FK, root/sibling uniqueness, ID constraints, append-only audit event model and reusable transaction lock primitives. Chosen physical table names and two partial unique indexes enforce exact case-sensitive name equality under a deterministic C collation. Sequence high-water marks are preserved on populated upgrade. Migration/snapshot authored in repository style rather than generated locally (SDK unavailable); real CI model comparison and migration tests required. API writes remain gated pending grant service/authorization and endpoint implementation.
+
+## Initial backend GREEN and scoped UI checkpoint
+
+- [5f327f6](https://github.com/chung6a8m/MyInvenTree/commit/5f327f6a6b6765899c7e0db3de63c9ca6adbce09): migration/EF model and rules. [CI 49457588706](https://github.com/chung6a8m/MyInvenTree/actions/runs/49457588706) passed 3 unit + 2 PostgreSQL tests per profile; 5 HTTP tests remained RED before implementation.
+- [aaec0d3](https://github.com/chung6a8m/MyInvenTree/commit/aaec0d338ad564f0612f7c58da6dcf7433395c61): [CI 49457975506](https://github.com/chung6a8m/MyInvenTree/actions/runs/49457975506) GREEN in Debug and Release: build, 3 unit, 7 integration (2 persistence + 5 HTTP). Offline grant command requires trusted local process/DB access and operator password; no HTTP grant administration.
+- Scoped React restores only single Category CRUD, pinned components and OPTIONS object actions. Root fallback retains P1 preview for Part-only actors, and Part/Stock/bulk mutations remain disabled. Added two isolated browser scenarios and an offline grant-manager revocation race test. Implementation/test changes, not a claim of browser or extended test PASS. Full regression and final parity review remain open. P2 and Task 11 exit remain OPEN.

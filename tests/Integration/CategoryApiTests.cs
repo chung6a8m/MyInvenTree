@@ -246,6 +246,32 @@ public sealed class CategoryApiTests
         finally { foreach (var response in responses) response.Dispose(); }
     }
 
+    [Fact]
+    public async Task OfflineGrantManager_RevocationLinearizesWithMutationAndAudits()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var root = await f.Create(editor, new { name = "Grant race" }, ct);
+        Assert.Equal(new[] { "change", "view" }, await f.ExactActions("editor", root, ct));
+        Assert.True(await f.ManageGrant("second", "editor", "delete", root, true, ct));
+        Assert.False(await f.ManageGrant("second", "editor", "delete", root, true, ct));
+        var revoke = f.ManageGrant("second", "editor", "change", root, false, ct);
+        var mutation = f.Send(HttpMethod.Patch, Detail(root), editor, ct, new { name = "Concurrent name" });
+        await Task.WhenAll(revoke, mutation);
+        Assert.True(await revoke);
+        using var response = await mutation;
+        Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Forbidden });
+        using var after = await f.Send(HttpMethod.Get, Detail(root), editor, ct);
+        Status(HttpStatusCode.OK, after);
+        Assert.Equal(response.StatusCode == HttpStatusCode.OK ? "Concurrent name" : "Grant race",
+            (await Body(after, ct))["name"]!.GetValue<string>());
+        using var denied = await f.Send(HttpMethod.Patch, Detail(root), editor, ct, new { name = "After revoke" });
+        Status(HttpStatusCode.Forbidden, denied);
+        Assert.Equal(new[] { "grant", "revoke" }, await f.GrantAudit(root, ct));
+        Assert.Equal(new[] { "delete", "view" }, await f.ExactActions("editor", root, ct));
+    }
+
     private sealed record Cookies(string SessionKey, string CsrfToken);
     private sealed class Scenario : IAsyncDisposable
     {
@@ -343,6 +369,24 @@ public sealed class CategoryApiTests
             db.AuthPermissionGrants.Add(new AuthPermissionGrant
             { AccountId = account.Id, Resource = Resource, Action = action, ResourceId = Id(pk) });
             await db.SaveChangesAsync(ct);
+        }
+        public async Task<bool> ManageGrant(string op, string recipient, string action, long pk, bool enabled, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var opId = await db.AuthUsers.Where(u => u.Username == op).Select(u => u.Id).SingleAsync(ct);
+            var recipientId = await db.AuthUsers.Where(u => u.Username == recipient).Select(u => u.Id).SingleAsync(ct);
+            return await new MyInvenTree.Infrastructure.Security.CategoryGrantManager(db, TimeProvider.System)
+                .SetAsync(opId, recipientId, action, pk, enabled, ct);
+        }
+        public async Task<string[]> GrantAudit(long pk, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var id = Id(pk);
+            return await db.CatalogAuditEvents.Where(a => a.Resource == Resource && a.ResourceId == id &&
+                (a.Operation == "grant" || a.Operation == "revoke")).OrderBy(a => a.Id)
+                .Select(a => a.Operation).ToArrayAsync(ct);
         }
         public async Task<string[]> ExactActions(string username, long pk, CancellationToken ct)
         {
