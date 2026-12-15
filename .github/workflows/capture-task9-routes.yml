@@ -5,11 +5,17 @@ on:
     paths:
       - 'scripts/capture-task9-routes.py'
       - 'scripts/capture_task8_loader.py'
+      - 'scripts/task9-contract-projection.py'
+      - 'scripts/task9-public-contract.json'
+      - 'tests/scripts/test_task9_contract_projection.py'
       - '.github/workflows/capture-task9-routes.yml'
   pull_request:
     paths:
       - 'scripts/capture-task9-routes.py'
       - 'scripts/capture_task8_loader.py'
+      - 'scripts/task9-contract-projection.py'
+      - 'scripts/task9-public-contract.json'
+      - 'tests/scripts/test_task9_contract_projection.py'
       - '.github/workflows/capture-task9-routes.yml'
   workflow_dispatch:
 
@@ -59,7 +65,9 @@ jobs:
           invoke install --dev
           invoke update --skip-backup --skip-static --no-frontend
       - name: Test capture sanitization
-        run: python -m unittest discover -s tests/scripts -p 'test_capture_task8_compatibility.py'
+        run: |
+          python -m unittest discover -s tests/scripts -p 'test_capture_task8_compatibility.py'
+          python -m unittest discover -s tests/scripts -p 'test_task9_contract_projection.py'
       - name: Initialize upstream MFA setting before creating sessions
         working-directory: .upstream/inventree/src/backend/InvenTree
         run: |
@@ -123,3 +131,12 @@ jobs:
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 3
+      - name: Upload bounded public contract projection
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task9-public-contract-upstream
+          path: .upstream/task9-public-projections/upstream.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

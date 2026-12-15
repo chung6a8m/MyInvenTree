@@ -227,7 +227,7 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 
 - [ ] **Step 1: Viết failing browser test** trên actual pinned React app: load/login/bootstrap → create/edit form với metadata và edit value thực → dependent OPTIONS → logout/revoked replay; anonymous/forbidden/expired/invalid CSRF negative paths. Không mock network/API; capture các startup routes chưa biết trước endpoint implementation và xác nhận case fail khi backend chưa kết nối.
 - [ ] **Step 2: Import source frontend tại pinned commit**, không cập nhật dependencies hoặc redesign UI trong cùng PR; giữ MIT/notice theo yêu cầu.
-- [ ] **Step 3: Đấu API base, bootstrap/auth/metadata adapter**, thêm dev configuration, chỉ sửa frontend khi có bằng chứng thật sự cần.
+- [x] **Step 3: Đấu API base, bootstrap/auth/metadata adapter**, thêm dev configuration, chỉ sửa frontend khi có bằng chứng thật sự cần.
 - [ ] **Step 4: Chạy** clean .NET 10 build/test solution, Playwright theo command upstream frontend và `docker compose config`; dùng PowerShell, selectable Debug/Release, Linux x64 theo yêu cầu build đã ghi ở Task 3. Release tối thiểu trong CI, có Debug verification trước P1 gate. 11 fixtures hiện có + toàn bộ capture bổ sung required, real PostgreSQL và negative/security/browser tests PASS; không tính fixture validation/spike hoặc skip là .NET parity.
 - [ ] **Step 5: Thêm CI** lặp lại build/tests và hướng dẫn local setup; cập nhật parity matrix, required denominator/test locations và evidence. Mandatory tests chưa PASS là P1 blocker, không tự waive; nếu phát hiện protocol incompatible, reopen ADR/gate hoặc review explicit divergence.
 - [ ] **Step 6: Commit** React + license provenance + E2E + CI + docs.
@@ -239,15 +239,17 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 
 **Scope hardening:** Source audit of the pinned PartDetailsPanel showed fallback numeric zeros for missing stock/requirements. Those are not real quantities; round 2 follow-up disables unsupported BOM/requirement/instance-info/serial/parameter queries, excludes all non-scalar detail fields and other panels, hides image editing, limits edit form to the persisted scalar vocabulary, disables notification polling and notification button, and tests the unavailable-stock notice. No fake zero or category/list/notifications response. Capture route queries now use the source-audited notification, instance-info, parameter and tag query parameters. This is an explicit P1 UI divergence, not full upstream parity or an owner-approved permanent design.
 
+**Task 9 round 2 GREEN / review:** head `a0ac02c`, [integration 49437174169](https://github.com/chung6a8m/MyInvenTree/actions/runs/49437174169) Debug/Release 36/36 .NET + 8/8 actual Chromium each, no skips/flakes; foundation and upstream PASS. Independently checked [capture artifact 16831687353](https://github.com/chung6a8m/MyInvenTree/actions/runs/49437174161/artifacts/16831687353), 23 observations, SHA-256 matches. Seven discovered APIs now absent from successful browser request logs, not implemented or counted as parity. Step 3 and two P1 implementation checklist items have GREEN evidence. Step 1 has actual round-1 RED after integration, not an independently executed pre-connection RED; Step 2/6 generated source import choice needs review. Step 4/5 remain open for supplemental value/media comparisons and full acceptance. Round 3 adds stronger browser assertions and a shared safe live projection for 51 settings, 87 status codes, 22 HTTP probes; CI pending. [Technical review and gate](../../compatibility/task9-review.md). No canonical fixture/status promotion or P1 exit.
+
 ## P0–P1 completion checklist
 
 - [x] Upstream SHA và nguồn fixture có thể verify lại (P0 CI evidence).
 - [x] Scope và danh sách must-have clients/plugins/data được sign off (2026-12-14; [record](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609)).
 - [x] Auth/CSRF/bootstrap/`OPTIONS` compatibility decision có evidence (P0 protocol direction, không phải production acceptance).
-- [ ] Clean .NET 10 build, PostgreSQL migrations + restore smoke, CI chạy.
-- [ ] React baseline có E2E login/bootstrap/form/dependent/logout với .NET backend thật, không mock network.
+- [x] Clean .NET 10 build, PostgreSQL migrations + restore smoke, CI chạy.
+- [x] React baseline có E2E login/bootstrap/form/dependent/logout với .NET backend thật, không mock network.
 - [ ] Mandatory P1 acceptance tại MVP scope §2/§4: 11 captured fixtures + required follow-up captures/contract tests, secure cookie/TLS/rotation/TTL/revocation/durability/CSRF/permission, metadata context/no mutation, Release CI và Debug verification đều PASS; không tính skips hoặc spike vào production acceptance.
-- [ ] Không có claim Catalog/Inventory hoàn tất trước P2/P3.
+- [x] Không có claim Catalog/Inventory hoàn tất trước P2/P3.
 - [x] Risk register, parity matrix và next-phase estimate cập nhật (Task 4 sizing provisional đã được owner duyệt; actual capacity/QA/UAT cần lập kế hoạch).
 
 Sau P1, lập plan/PR cụ thể cho **P2 Catalog vertical slice** và **P3 Inventory**. Không triển khai P2–P7 chỉ vì file roadmap đã được commit.

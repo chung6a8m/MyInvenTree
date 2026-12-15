@@ -46,6 +46,13 @@ New-Item -ItemType Directory -Force -Path $work | Out-Null
 Push-Location $repo
 try {
     Invoke-Native node @('scripts/verify-contract-fixtures.mjs')
+    Invoke-Native python3 @('-m','unittest','discover','-s','tests/scripts','-p','test_task9_contract_projection.py')
+    $projectionDir = Join-Path $repo '.upstream/task9-public-projections'
+    New-Item -ItemType Directory -Force -Path $projectionDir | Out-Null
+    $projectionOutput = Join-Path $projectionDir "dotnet-$BuildProfile.json"
+    Remove-Item -LiteralPath $projectionOutput -ErrorAction SilentlyContinue
+    Set-RunnerEnv TASK9_PROJECTOR (Join-Path $repo 'scripts/task9-contract-projection.py')
+    Set-RunnerEnv TASK9_PROJECTION_OUTPUT $projectionOutput
     $web = & (Join-Path $PSScriptRoot 'build-task9-web.ps1')
     Invoke-Native bash @('scripts/import-task8-icons.sh')
     Invoke-Native dotnet @('build','MyInvenTree.slnx','--configuration',$BuildProfile)
@@ -127,6 +134,7 @@ try {
         if ($report.stats.expected -ne 8 -or $report.stats.unexpected -ne 0 -or $report.stats.flaky -ne 0 -or $report.stats.skipped -ne 0) {
             throw 'Browser inventory did not pass exactly 8/8 without skips/retries'
         }
+        if (-not (Test-Path $projectionOutput)) { throw 'Missing bounded public contract projection' }
         Write-Host 'TASK9 browser inventory: 8/8 passed, zero skipped/flaky'
     } finally { Pop-Location }
 } finally {

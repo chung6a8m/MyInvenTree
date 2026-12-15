@@ -1,0 +1,321 @@
+{
+  "schema_version": 1,
+  "upstream_sha": "0a803ef22a736a479439a73d4776ed26abb59924",
+  "settings": {
+    "global": [
+      "PART_COMPONENT",
+      "PART_ASSEMBLY",
+      "PART_PURCHASEABLE",
+      "PART_SALABLE",
+      "PART_TRACKABLE",
+      "PART_TEMPLATE",
+      "PART_VIRTUAL",
+      "PART_ENABLE_REVISION",
+      "PART_REVISION_ASSEMBLY_ONLY",
+      "PART_ENABLE_LOCKING",
+      "PART_CREATE_INITIAL",
+      "PART_CREATE_SUPPLIER",
+      "PART_COPY_BOM",
+      "PART_COPY_PARAMETERS",
+      "STOCK_ENABLE_EXPIRY",
+      "LABEL_ENABLE",
+      "REPORT_ENABLE",
+      "BARCODE_ENABLE",
+      "BUILDORDER_ENABLED",
+      "PURCHASEORDER_ENABLED",
+      "SALESORDER_ENABLED",
+      "RETURNORDER_ENABLED",
+      "TRANSFERORDER_ENABLED",
+      "STOCKTAKE_ENABLE",
+      "ENABLE_PLUGINS_INTERFACE",
+      "ENABLE_PLUGINS_NAVIGATION",
+      "LOGIN_ENABLE_SSO",
+      "LOGIN_ENABLE_REG",
+      "LOGIN_ENABLE_PWD_FORGOT",
+      "LOGIN_ENFORCE_MFA",
+      "AUDIT_LOG_ENABLED",
+      "INVENTREE_INSTANCE",
+      "PART_NAME_FORMAT",
+      "INVENTREE_DEFAULT_CURRENCY"
+    ],
+    "user": [
+      "FORMS_CLOSE_USING_ESCAPE",
+      "STICKY_HEADER",
+      "STICKY_TABLE_HEADER",
+      "ROTATE_TABLE_HEADERS",
+      "ICONS_IN_NAVBAR",
+      "SHOW_SPOTLIGHT",
+      "ENABLE_PREVIEW_PANEL",
+      "ENABLE_LAST_BREADCRUMB",
+      "NAVIGATION_TREE_PINNED",
+      "SHOW_EXTRA_MODEL_INFO",
+      "SHOW_FULL_LOCATION_IN_TABLES",
+      "SHOW_FULL_CATEGORY_IN_TABLES",
+      "DISPLAY_ITEMS_FINAL_LEVEL",
+      "DISPLAY_HISTORY_TAB",
+      "DISPLAY_STOCKTAKE_TAB",
+      "USE_TABLE_NAVIGATION",
+      "DATE_DISPLAY_FORMAT"
+    ]
+  },
+  "statuses": {
+    "PurchaseOrderStatus": [
+      "PENDING",
+      "PLACED",
+      "ON_HOLD",
+      "COMPLETE",
+      "CANCELLED",
+      "LOST",
+      "RETURNED"
+    ],
+    "SalesOrderStatus": [
+      "PENDING",
+      "IN_PROGRESS",
+      "SHIPPED",
+      "ON_HOLD",
+      "COMPLETE",
+      "CANCELLED",
+      "LOST",
+      "RETURNED"
+    ],
+    "ReturnOrderStatus": [
+      "PENDING",
+      "IN_PROGRESS",
+      "ON_HOLD",
+      "COMPLETE",
+      "CANCELLED"
+    ],
+    "ReturnOrderLineStatus": [
+      "PENDING",
+      "RETURN",
+      "REPAIR",
+      "REPLACE",
+      "REFUND",
+      "REJECT"
+    ],
+    "TransferOrderStatus": [
+      "PENDING",
+      "ISSUED",
+      "ON_HOLD",
+      "COMPLETE",
+      "CANCELLED"
+    ],
+    "BuildStatus": [
+      "PENDING",
+      "PRODUCTION",
+      "ON_HOLD",
+      "CANCELLED",
+      "COMPLETE"
+    ],
+    "StockStatus": [
+      "OK",
+      "ATTENTION",
+      "DAMAGED",
+      "DESTROYED",
+      "REJECTED",
+      "LOST",
+      "QUARANTINED",
+      "RETURNED"
+    ],
+    "StockHistoryCode": [
+      "LEGACY",
+      "CREATED",
+      "EDITED",
+      "ASSIGNED_SERIAL",
+      "STOCK_COUNT",
+      "STOCK_ADD",
+      "STOCK_REMOVE",
+      "STOCK_SERIALIZED",
+      "RETURNED_TO_STOCK",
+      "STOCK_MOVE",
+      "STOCK_UPDATE",
+      "INSTALLED_INTO_ASSEMBLY",
+      "REMOVED_FROM_ASSEMBLY",
+      "INSTALLED_CHILD_ITEM",
+      "REMOVED_CHILD_ITEM",
+      "SPLIT_FROM_PARENT",
+      "SPLIT_CHILD_ITEM",
+      "MERGED_STOCK_ITEMS",
+      "DISASSEMBLED",
+      "CREATED_FROM_DISASSEMBLY",
+      "CONVERTED_TO_VARIANT",
+      "BUILD_OUTPUT_CREATED",
+      "BUILD_OUTPUT_COMPLETED",
+      "BUILD_OUTPUT_REJECTED",
+      "BUILD_CONSUMED",
+      "SHIPPED_AGAINST_SALES_ORDER",
+      "RECEIVED_AGAINST_PURCHASE_ORDER",
+      "RETURNED_AGAINST_RETURN_ORDER",
+      "SENT_TO_CUSTOMER",
+      "RETURNED_FROM_CUSTOMER"
+    ],
+    "LabelPrinterStatus": [
+      "CONNECTED",
+      "UNKNOWN",
+      "PRINTING",
+      "WARNING",
+      "NO_MEDIA",
+      "PAPER_JAM",
+      "DISCONNECTED",
+      "ERROR"
+    ],
+    "DataImportStatusCode": [
+      "INITIAL",
+      "MAPPING",
+      "IMPORTING",
+      "PROCESSING",
+      "COMPLETE"
+    ],
+    "MachineStatus": []
+  },
+  "probes": [
+    {
+      "id": "root-browser-get",
+      "method": "GET",
+      "path": "/api/",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "root-browser-options",
+      "method": "OPTIONS",
+      "path": "/api/?context=true",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "auth-config-browser",
+      "method": "GET",
+      "path": "/api/auth/v1/config",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "auth-session-browser",
+      "method": "GET",
+      "path": "/api/auth/v1/auth/session",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "auth-check-browser",
+      "method": "GET",
+      "path": "/auth/",
+      "accept": "application/json, text/plain, */*",
+      "required": "success"
+    },
+    {
+      "id": "me-browser",
+      "method": "GET",
+      "path": "/api/user/me/?roles=true",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "global-browser",
+      "method": "GET",
+      "path": "/api/settings/global/",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "user-browser",
+      "method": "GET",
+      "path": "/api/settings/user/",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "status-browser",
+      "method": "GET",
+      "path": "/api/generic/status/",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "icons-browser",
+      "method": "GET",
+      "path": "/api/icons/",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "part-collection-options",
+      "method": "OPTIONS",
+      "path": "/api/part/",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "part-detail-get",
+      "method": "GET",
+      "path": "/api/part/{part}/",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "part-detail-options",
+      "method": "OPTIONS",
+      "path": "/api/part/{part}/",
+      "accept": "application/json, text/plain, */*",
+      "required": "json"
+    },
+    {
+      "id": "part-detail-head",
+      "method": "HEAD",
+      "path": "/api/part/{part}/",
+      "accept": "application/json",
+      "required": "empty"
+    },
+    {
+      "id": "root-no-slash",
+      "method": "GET",
+      "path": "/api",
+      "accept": "application/json"
+    },
+    {
+      "id": "part-no-slash",
+      "method": "GET",
+      "path": "/api/part/{part}",
+      "accept": "application/json"
+    },
+    {
+      "id": "global-no-slash",
+      "method": "GET",
+      "path": "/api/settings/global",
+      "accept": "application/json"
+    },
+    {
+      "id": "auth-no-slash",
+      "method": "GET",
+      "path": "/auth",
+      "accept": "application/json"
+    },
+    {
+      "id": "session-extra-slash",
+      "method": "GET",
+      "path": "/api/auth/v1/auth/session/",
+      "accept": "application/json"
+    },
+    {
+      "id": "root-html-accept",
+      "method": "GET",
+      "path": "/api/",
+      "accept": "text/html"
+    },
+    {
+      "id": "root-unsupported-accept",
+      "method": "GET",
+      "path": "/api/",
+      "accept": "application/xml"
+    },
+    {
+      "id": "detail-options-form",
+      "method": "OPTIONS",
+      "path": "/api/part/{part}/",
+      "accept": "application/json",
+      "content_type": "application/x-www-form-urlencoded",
+      "body": "context=true"
+    }
+  ]
+}

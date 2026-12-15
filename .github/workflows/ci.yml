@@ -52,3 +52,12 @@ jobs:
           name: task9-dotnet-${{ matrix.build_profile }}
           path: tests/**/TestResults/task9.trx
           if-no-files-found: warn
+      - name: Upload bounded public contract projection
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task9-public-contract-${{ matrix.build_profile }}
+          path: .upstream/task9-public-projections/dotnet-${{ matrix.build_profile }}.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

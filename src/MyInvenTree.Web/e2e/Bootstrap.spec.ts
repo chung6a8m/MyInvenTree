@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 
 const password = process.env.TASK9_TEST_PASSWORD;
 if (!password || password.length < 32) throw new Error('Random runner-only test password required');
@@ -47,7 +48,13 @@ async function login(page: Page, username = 'task9-editor', alreadyOpen = false)
   await page.getByLabel('login-password').fill(password!);
   await page.getByRole('button', { name: /^Log in$/i }).click();
   expect((await loginResponse).status()).toBe(200);
-  expect((await profile).status()).toBe(200);
+  const me = await profile;
+  expect(me.status()).toBe(200);
+  const actor = await me.json();
+  expect(actor.username).toBe(username);
+  expect(actor.is_superuser).toBe(false);
+  expect(actor.is_staff).toBe(false);
+  expect(Boolean(actor.roles?.part?.includes('view'))).toBe(username === 'task9-editor');
   expect((await global).status()).toBe(200);
   expect((await user).status()).toBe(200);
   await expect(page.getByRole('tab', { name: 'Dashboard' })).toBeVisible();
@@ -70,6 +77,40 @@ async function wire(page: Page, path: string, method = 'GET', body?: unknown,
       ? await response.json() : null;
     return { status: response.status, data };
   }, { path, method, body, csrf });
+}
+
+// Same public projection code and probe inventory as pinned upstream capture.
+// The raw data stays in memory/stdin; only bounded public values/digests and
+// HTTP metadata leave the test. BrowserContext requests share real cookies.
+async function capturePublicProjection(page: Page, settings: unknown, statuses: unknown) {
+  const projector = process.env.TASK9_PROJECTOR;
+  const output = process.env.TASK9_PROJECTION_OUTPUT;
+  if (!projector || !output) throw new Error('Task 9 projection paths required');
+  const cases = JSON.parse(execFileSync('python3', [projector, 'cases'], { encoding: 'utf8' }));
+  const http = [];
+  for (const probe of cases) {
+    const headers: Record<string, string> = { Accept: probe.accept };
+    if (probe.content_type) headers['Content-Type'] = probe.content_type;
+    const response = await page.context().request.fetch(
+      new URL(probe.path.replace('{part}', '42'), page.url()).toString(),
+      { method: probe.method, headers, data: probe.body, maxRedirects: 0 });
+    try {
+      const h = response.headers();
+      http.push({ id: probe.id, status: response.status(), content_type: h['content-type'] || '',
+        allow: h.allow || '', redirect: 'location' in h, empty: (await response.body()).length === 0 });
+    } finally { await response.dispose(); }
+  }
+  try {
+    const sanitized = execFileSync('python3', [projector, 'project'], {
+      input: JSON.stringify({ settings, statuses, http }), encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe']
+    });
+    const projected = JSON.parse(sanitized);
+    projected.host = 'dotnet';
+    projected.source = process.env.GITHUB_RUN_ID ? 'github-actions-' + process.env.GITHUB_RUN_ID : 'local-run';
+    writeFileSync(output, JSON.stringify(projected, null, 2) + '\n', { mode: 0o600 });
+  } catch {
+    throw new Error('Public contract projection failed; no raw response printed');
+  }
 }
 
 test('anonymous SPA, protected OPTIONS and missing/invalid CSRF', async ({ page }) => {
@@ -103,7 +144,9 @@ test('actual login, secure session and minimum read-only bootstrap settings', as
   expect(user.data.length > 0 && user.data.every((s: any) => s.read_only === true)).toBe(true);
   expect(global.data.find((s: any) => s.key === 'LABEL_ENABLE')?.value).toBe(false);
   expect(global.data.find((s: any) => s.key === 'PART_ENABLE_REVISION')?.value).toBe(true);
-  expect((await wire(page, '/api/generic/status/')).status).toBe(200);
+  const statuses = await wire(page, '/api/generic/status/');
+  expect(statuses.status).toBe(200);
+  await capturePublicProjection(page, { global: global.data, user: user.data }, statuses.data);
   expect((await wire(page, '/api/icons/')).status).toBe(200);
   await page.getByRole('tab', { name: 'Parts', exact: true }).click();
   await expect(page.getByLabel('toggle-setting-LABEL_ENABLE')).toBeDisabled();
@@ -181,6 +224,7 @@ test('actual React dependent control changes child metadata, printing still deni
   expect(initial.status()).toBe(200);
   expect((await initial.json()).actions.POST.driver_options.child.children.label.default).toBe('12');
   await expect(page.getByLabel('choice-field-driver_options.label')).toBeVisible();
+  await expect(page.getByLabel('choice-field-driver_options.label')).toHaveValue('12mm');
   const changed = page.waitForResponse(r => {
     if (new URL(r.url()).pathname !== '/api/label/print/' || r.request().method() !== 'OPTIONS') return false;
     try { return r.request().postDataJSON()?.machine === machineB; } catch { return false; }
@@ -192,6 +236,8 @@ test('actual React dependent control changes child metadata, printing still deni
   expect(updated.status()).toBe(200);
   expect((await updated.json()).actions.POST.driver_options.child.children.label.default).toBe('24');
   await expect(page.getByLabel('choice-field-driver_options.label')).toBeVisible();
+  await expect(page.getByLabel('choice-field-driver_options.label')).toHaveValue('24mm');
+  await expect(page.getByLabel('choice-field-machine')).toHaveValue('Task 9 synthetic label 2');
   await expect(page.getByRole('button', { name: 'Print (unavailable)' })).toBeDisabled();
   const body = { plugin: 'inventreelabelmachine', template: 1, items: [42], machine: machineA };
   const first = await wire(page, '/api/label/print/', 'OPTIONS', body);
@@ -213,6 +259,9 @@ test('restricted authenticated browser cannot view Part metadata or edit values'
   expect((await wire(page, '/api/part/42/')).status).toBe(403);
   expect((await wire(page, '/api/label/print/', 'OPTIONS')).status).toBe(403);
   await expect(page.getByRole('tab', { name: 'Parts', exact: true })).not.toBeVisible();
+  await page.goto('/web/part/category/index/parts');
+  await expect(page.getByText('Part metadata is not available to this account.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create Part', exact: true })).toHaveCount(0);
 });
 
 test('actual logout revokes the old browser cookie; missing CSRF cannot revoke', async ({ page, context }) => {
