@@ -112,3 +112,39 @@ On code `e42afab41a661c8ee13324a51bb48514bc51a3bb`: [integration 49438515640](ht
 **P1 exit = PASS (scoped foundation; 2026-12-15 UTC+07).** Owner accepted T9-D01–D08 and explicitly authorized merge/closure ([approval record](https://github.com/chung6a8m/MyInvenTree/pull/9#issuecomment-7720202436)); [PR #9](https://github.com/chung6a8m/MyInvenTree/pull/9) merged into main at [`d2e1503`](https://github.com/chung6a8m/MyInvenTree/commit/d2e1503f08387a274010429764b7098232740036). Reviewed executable code `e42afab41a661c8ee13324a51bb48514bc51a3bb` had all round-3 workflows PASS: 36/36 .NET, 8/8 real Chromium, 4/4 sanitizer per Debug/Release, 11/11 strict fixture validation, 14/14 required HTTP outcomes, 87/87 status entries, reviewed settings and diagnostic differences. WF-01 and WF-02 are Verified for their approved P1 scope with documented Accepted divergences, not whole-upstream wire parity. No historical RED evidence is fabricated (T9-D08 accepted). No Catalog writes, Inventory, label printing or production-readiness claim; P2 planning is next, P2 implementation has not started.
 
 All 11 canonical endpoint rows are classified **Accepted divergence** because the scoped implementation tests their required behavior while not asserting equality of all upstream headers/methods/capabilities. The status does not imply 11 failed tests: all 11 IDs are covered by successful production contract tests on the accepted scope. Authenticated login/session normalized body and restricted 403/body, for example, are tested; differences in cookie lifecycle, supported capabilities and exact HTTP headers are explicitly accepted. Both P1 workflows Verified (2/2); no further workflow status changed. Original canonical fixtures remain captured source artifacts (11/11 validator PASS) and are not edited. Historical matrix notes are retained as snapshots, not the current state.
+
+
+## Task 10 — P2 discovery started
+
+[Candidate inventory](p2-contract-inventory.md) and [proposed design review](p2-review.md) record source-audited routes and actor cases. No new captured/verified status; original 11 canonical fixtures unchanged; owner design approval and live evidence pending. WF-03/04/11 remain Not assessed.
+
+
+## Task 10 — CI round 1 review
+
+P0 spike, original fixtures, P1 foundation and P1 React/.NET Debug/Release PASS; P2 live capture failed before first candidate. [Diagnosis and corrective changes](p2-review.md#ci-review--round-1-head-6ce04c8-2026-12-15): three legacy upstream database table names misidentified by snapshot reader; local SQLite reproduction and pinned model evidence, full rerun pending. No captured/verified promotion.
+
+
+## Task 10 — CI round 2 and first-slice evidence review
+
+On executable head `2a90805`, all six workflows PASS (two live captures; P0 strict fixtures; P0 spike; P1 foundation and React/.NET Debug/Release). 36/36 .NET + 8/8 browser + 4/4 sanitizer each profile; fast P2 validation 11/11 tests and 11/11 original fixtures. [Evidence](p2-round2-evidence.md): both archive SHA-256 verified, 122/122 candidate file hashes verified, 61/61 identical apart from run metadata; reviewed first-slice sanitized observations, not canonical or target parity. 58 unchanged snapshots and three intended category mutations; limited state projection. Owner approval, frozen manifest, remaining capture gaps and detailed decisions open; WF-03/04/11 remain Not assessed. No merge or Task 11.
+
+## Task 10 — supplemental gap closure in progress
+
+[Decision package](p2-decisions.md) prepared for owner; [gap register](p2-discovery-gaps.md) records 78/78 supplemental read/metadata/Category observations passed and independently verified on executable 2717340. Important metadata divergence: restricted Template/Parameter/Attachment OPTIONS may advertise DELETE/PUT despite missing relevant read/parent permissions. Target deny-by-default remains mandatory. Media, actual expiry and Chromium runners committed; final review pending. No canonical promotion, P2 Verified, merge or Task 11.
+
+## Task 10 — same-head supplemental HTTP/media/expiry review
+
+Executable 69d879f: 144/157 proposed discovery observations independently reviewed and all four ZIP/144 file hashes verified; P0 fixtures/spike, P1 foundation and React/.NET Debug/Release PASS. Four actual multipart/download/delete lifecycles, natural accelerated expiry, metadata/actor and Category evidence. Restricted DEBUG direct media 200 while metadata 403 is an observed divergence to reject in target, not a production-wide upstream claim. Browser discovery still pending; [gap register](p2-discovery-gaps.md) and [D-P2-01–05 proposal](p2-decisions.md), no canonical promotion or P2 Verified, no merge or Task 11.
+
+## Task 10 — final scoped discovery review (owner gate open)
+
+Executable `69d879f`: [push capture 49450046806](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450046806), [PR capture 49450052785](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450052785) and all four other PR workflows PASS. 157/157 discovery observations independently reviewed, five push archive SHA-256 checks; 61 original + 78 read/metadata/category + 4 file + 1 actual accelerated expiry + 13 real upstream Chromium read/form stages. Original P0 11/11 unchanged; P1 regressions PASS in both profiles. [Gap register / final evidence](p2-discovery-gaps.md#final-scoped-technical-review--2026-12-15-utc07); [D-P2-01–05 owner proposal](p2-decisions.md). Scoped freeze proposed, not total P2 denominator; mandatory per-resource captures/target RED and writes remain. WF-03/04/11 remain Not assessed; no canonical promotion, owner approval, merge or Task 11.
+
+## Task 10 — owner-approved scope and design (integration pending)
+
+2026-12-15 UTC+07: [owner approval record](p2-decisions.md#owner-approval-record--2026-12-15-utc07) approves D-P2-01–05 and frozen 157-observation Task 10 discovery scope, intentional divergences/evidence limitations, mandatory owning-task tests, and 18–27 ED remaining (23–34 ED with contingency). Technical evidence on `69d879f` remains unchanged. WF-03/04/11 remain Not assessed, final P2 denominator open, 11 P0 canonical fixtures unchanged. Owner explicitly instructed no automatic merge or Task 11 start; PR #10 Draft and Task 10 integration/closure pending. No new runtime or CI evidence claimed by this documentation update.
+
+
+## Task 10 — review and closeout (effective on merge)
+
+[Task 10 closeout](task10-closeout.md) records separate owner authorization to merge/close, scoped checklist dispositions and remaining mandatory owning-task tests. Six executable-head workflows PASS on `69d879f`; 157 discovery observations and 11 unchanged canonical P0 fixtures. [PR #10](https://github.com/chung6a8m/MyInvenTree/pull/10) is the authoritative integration record; closure effective on successful merge only. WF-03/04/11 remain Not assessed; Task 11 has not started; P2 exit OPEN.

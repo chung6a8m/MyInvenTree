@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Use `superpowers:subagent-driven-development` or `superpowers:executing-plans` if available. Execute task-by-task; stop at review gates. Checkboxes record actual evidence, not intent. Do not claim RED/GREEN, parity or owner approval without evidence.
 
-**Status:** Approved — 2026-12-15 (UTC+07). Owner approved this Implementation Plan P2 and authorized committing the document to the repository. Task 10–17 have not started; P2 exit remains open.
+**Status:** Approved — 2026-12-15 (UTC+07). Owner approved this Implementation Plan P2 and authorized committing the document to the repository. Task 10 technical discovery and detailed owner approval complete; separate review/closeout/merge authorization recorded in [Task 10 closeout](../../compatibility/task10-closeout.md). Task 10 closure is effective upon successful PR #10 merge. Tasks 11–17 have not started; P2 exit remains open.
 
 **Owner approval record — 2026-12-15 (UTC+07):** The project owner stated in ChatGPT: “Tôi phê duyệt Implementation Plan P2, commit tài liệu vào repository”. This is a transcription of the owner's approval of the plan, its proposed directions and planning basis, not an independent GitHub review or signature. The detailed design/scope dispositions, captured case inventory, deviations and task/phase acceptance remain subject to the review gates below; this approval does not certify implementation, tests, or P2 parity.
 
@@ -89,13 +89,19 @@ Existing `src/MyInvenTree.Infrastructure/Persistence/CatalogPart.cs` is a `long 
 
 **Depends on:** merged P1 exit. **Files:** Create proposed `docs/compatibility/p2-contract-inventory.md`, `docs/compatibility/p2-review.md`, `scripts/capture-p2-catalog.py`, `.github/workflows/capture-p2-catalog.yml`, `tests/scripts/test_capture_p2_catalog.py`, `tests/Compatibility/Fixtures/p2/README.md` and reviewed manifest; Modify P2 plan/matrix. Reuse capture loaders and scrubbers from Tasks 7–9, baseline verifier, not P0 spike runtime. No Catalog implementation.
 
-- [ ] Step 1 — Reconfirm clean main SHA, existing P1 tests and source provenance; audit actual pinned React route/menu/forms/tables/related selects; inventory all required requests and conditional dependencies (including disabled T9 routes). Record selected workflow and actor matrix.
-- [ ] Step 2 — Define test manifest by workflow, with stable case IDs, source path, role, preconditions, method, route/query, expected response/status/headers, state assertions, owner task. Include admin-like explicitly granted actor, read-only/restricted, cross-object denial, anonymous, expired/revoked, invalid CSRF; unsafe methods and collection filters. Write validator/sanitizer negative tests (wrong SHA, duplicate ID, credentials, unsupported normalization, missing state for mutations); run RED then GREEN.
-- [ ] Step 3 — Run live upstream capture against isolated clean baseline, initialize required MFA setting before real sessions as P0 learned; use real browser/session, separate synthetic fixtures per case and state snapshot. Capture representative list/detail/write/OPTIONS, invalid and denied paths. Record optional dependencies discovered; no raw session/credentials in artifacts. Each later task adds its full capture before implementation.
-- [ ] Step 4 — Review artifact SHA-256, IDs, metadata/state, scrub rules and source; freeze required cases and scope/decision D-P2-01–05. Record specific approved policy for new-object grants, delete, capability, units, media. Set `Captured` only for reviewed real cases; no Verified. Keep original 11/11 gate.
-- [ ] Step 5 — Review and merge after owner approves detailed scope and design; proposed list of P2 cases is not a denominator until manifest frozen. Re-estimate Tasks 11–17 with captured complexity.
+- [x] Step 1 — Reconfirm clean main SHA, existing P1 tests and source provenance; audit actual pinned React route/menu/forms/tables/related selects; inventory all required requests and conditional dependencies (including disabled T9 routes). Record selected workflow and actor matrix.
+- [x] Step 2 — Define test manifest by workflow, with stable case IDs, source path, role, preconditions, method, route/query, expected response/status/headers, state assertions, owner task. Include admin-like explicitly granted actor, read-only/restricted, cross-object denial, anonymous, expired/revoked, invalid CSRF; unsafe methods and collection filters. Write validator/sanitizer negative tests (wrong SHA, duplicate ID, credentials, unsupported normalization, missing state for mutations); run RED then GREEN.
+- [x] Step 3 — Run live upstream capture against isolated clean baseline, initialize required MFA setting before real sessions as P0 learned; use real browser/session, separate synthetic fixtures per case and state snapshot. Capture representative list/detail/write/OPTIONS, invalid and denied paths. Record optional dependencies discovered; no raw session/credentials in artifacts. Each later task adds its full capture before implementation.
+- [x] Step 4 — Review artifact SHA-256, IDs, metadata/state, scrub rules and source; freeze required cases and scope/decision D-P2-01–05. Record specific approved policy for new-object grants, delete, capability, units, media. Set `Captured` only for reviewed real cases; no Verified. Keep original 11/11 gate.
+- [x] Step 5 — Scoped review/closeout and separate owner merge authorization recorded; **completion effective only on successful [PR #10 merge](https://github.com/chung6a8m/MyInvenTree/pull/10)**. The 157 observations are frozen for Task 10, not the P2 acceptance denominator. Re-estimate Tasks 11–17: 18–27 ED (23–34 ED with contingency).
 
-**Exit:** P2 entry/design gate approved; mandatory route/case register and first slice captures reviewed, baseline/regression and sanitizer checks pass. Missing capture blocks owning implementation, not a reason to add a stub.
+**Current evidence:** [source-audited inventory](../../compatibility/p2-contract-inventory.md), [proposed design](../../compatibility/p2-review.md), [round-2 evidence](../../compatibility/p2-round2-evidence.md). On executable head `2a90805`, 6/6 workflows PASS, 61/61 first-slice live observations reviewed and both archive digests verified. P1 Debug/Release regressions and 11 original canonical fixtures PASS. Historical round-2 record: exact scope/denominator and decisions awaited owner; independent historical RED absent and browser/expiry evidence then outstanding. See final scoped review below. Revised D-P2-04 proposes four supported parents (not PartCategory); provisional remaining estimate 18–27 ED retained pending owner review. No canonical promotion, merge, Task 11 or P2 Verified.
+
+**Supplemental evidence / owner package:** [D-P2-01–05](../../compatibility/p2-decisions.md) and [gap register](../../compatibility/p2-discovery-gaps.md) separate Task 10 discovery (proposed 157 observations, 61 original + 96 supplemental) from mandatory owning-task pre-implementation cases. On executable `69d879f`, 157/157 scoped discovery observations and five artifact digests independently reviewed; push/PR capture and all regression workflows PASS. Actual natural short-TTL expiry and unmodified upstream Chromium read/form-open discovery 13/13 complete. See [final evidence](../../compatibility/p2-discovery-gaps.md#final-scoped-technical-review--2026-12-15-utc07). Proposed freeze applies to Task 10 only; owner must approve D-P2-01–05, divergences, remaining capture/test allocation, historical RED limitation and revised 18–27 ED remaining (+25% rounded 23–34 ED). Step checkboxes remain open pending owner gate and remaining explicit limitations; no false completion or frozen final P2 denominator.
+
+**Owner disposition (2026-12-15 UTC+07):** [verbatim approval](../../compatibility/p2-decisions.md#owner-approval-record--2026-12-15-utc07) approves all eight requested items including D-P2-01–05, the 157-observation scoped discovery freeze, documented differences/limitations and owning-task test requirements. Steps 1 and 4 scope/technical review satisfied; Steps 2–3 evidence is accepted only within documented limits (no invented historical RED or isolated-per-case/target-write proof); final integration Step 5 remains open. No test waiver for Tasks 11–17. Original checkbox wording retained for traceability, with no claim that all historical subrequirements were literally met. Owner explicitly directed no automatic merge or Task 11 start.
+
+**Exit / closeout disposition (2026-12-15 UTC+07):** P2 entry/design scope approved; mandatory route/case register and first-slice captures reviewed; baseline/regression and sanitizer checks passed on reviewed executable. Checkboxes 1–4 record the owner-accepted scoped deliverables, NOT literal completion of all original subrequirements: Step 2 lacks independently observed historical RED; Step 3 used a shared disposable seeded oracle and browser read/form-open, not isolated-per-case or target write proof. These limitations are accepted only for Task 10; missing capture blocks owning implementation. Step 5 is effective on successful PR merge. See [closeout](../../compatibility/task10-closeout.md). Task 11 start remains separately authorized.
 
 ### Task 11 — PartCategory hierarchy, persistence and real Category UI (2–3 ED)
 
@@ -245,6 +251,24 @@ Do not confuse P2 gate with pilot P3, release P7 or whole-upstream parity. No au
 
 +25% rounded contingency = 19–32 ED (~3.8–6.4 five-day engineering weeks). No staffing assignment, CI/review wait or independent QA/UAT calendar commitment. Reallocation preserves previously approved phase sizing; Task 13 and 16 are aggressive if broad units/choices/media scope is required. Re-estimate after 10; revise scope with owner, not test reductions. Independent parallel work only if actual capacity exists and migration/authorization conflicts coordinated.
 
+### Approved post-Task-10 remaining-effort basis (2026-12-15 UTC+07)
+
+The original estimate above is retained as historical planning context. The owner-approved aggregate remaining estimate for Tasks 11–17 is **18–27 ED**, or **23–34 ED** with 25% contingency rounded upward. The allocation below reproduces the Task 10 review's planning breakdown; it is not a separate staffing/calendar commitment or a measured actual for Task 10. Use this revised remaining-effort basis instead of the historical task-heading estimates.
+
+| Task | Revised planning ED |
+| --- | ---: |
+| 11 Category | 3–4 |
+| 12 Part | 3–5 |
+| 13 Parameters | 2–3 |
+| 14 Company | 2–3 |
+| 15 Sourcing | 3–4 |
+| 16 Attachments | 3–5 |
+| 17 Exit | 2–3 |
+| **Remaining total** | **18–27** |
+| **With contingency** | **23–34** |
+
+No scope or test reduction is authorized to meet the estimate. [Owner approval](../../compatibility/p2-decisions.md#owner-approval-record--2026-12-15-utc07). Task 10 actual ED not measured; do not add its original 2–3 estimate as actual effort.
+
 | Risk | Control / trigger |
 | --- | --- |
 | Exact grants block usable create/list or leak objects | D-P2-02 before Category; multi-actor tests including counts, selects, created grants and rollback. |
@@ -267,7 +291,7 @@ Do not confuse P2 gate with pilot P3, release P7 or whole-upstream parity. No au
 
 ## Completion checklist
 
-- [ ] Task 10 merged and decisions recorded.
+- [x] Task 10 decisions/closeout recorded; merge checkbox effective only when [PR #10](https://github.com/chung6a8m/MyInvenTree/pull/10) reports merged into main.
 - [ ] Task 11 merged with category acceptance.
 - [ ] Task 12 merged with Part CRUD acceptance.
 - [ ] Task 13 merged with parameter acceptance.

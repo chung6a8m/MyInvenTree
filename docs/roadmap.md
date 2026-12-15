@@ -48,6 +48,8 @@ Bảng P1–P3 dùng sizing cập nhật Task 4: engineering days (ED) cho một
 
 ## P2–P3 — Pilot quản lý kho
 
+**Task 10 closeout (15/12/2026):** [PR #10](https://github.com/chung6a8m/MyInvenTree/pull/10), [review/closeout](compatibility/task10-closeout.md) và [kế hoạch P2 đã duyệt](superpowers/plans/2026-12-15-p2-catalog-companies.md). Scope 157 discovery observations và D-P2-01–05 đã được owner chấp thuận; closure có hiệu lực khi PR merge. **Effort còn lại Task 11–17: 18–27 ED cơ sở, 23–34 ED có dự phòng 25%**, thay thế estimate P2 lịch sử trong bảng ở trên cho phần việc còn lại, không cộng estimate Task 10 như actual. Task 11 chưa bắt đầu; P2 exit vẫn OPEN; P3 chưa re-estimate mới.
+
 P2 phải chứng minh một **vertical slice** hoàn chỉnh trên Part, không chỉ tạo bảng. P3 ưu tiên invariant stock trước mở rộng UI: nhận, chuyển, điều chỉnh; kiểm chứng permission, concurrent requests, serial/batch trace và lỗi rollback. Những tính năng chưa port phải bị vô hiệu hóa/ghi rõ khi pilot.
 
 **Gate pilot sau P3:** dữ liệu và quyền đúng, concurrency/retry đã kiểm thử, lịch sử có thể đối soát, backup/restore rehearsal, người dùng kho có thể dùng các luồng đã duyệt.
