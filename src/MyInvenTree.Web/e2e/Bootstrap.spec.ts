@@ -331,14 +331,47 @@ test('Task 11 actual Category create, edit, move, reload and empty delete', asyn
   await expect(edit.getByLabel('tree-field-default_location')).toHaveCount(0);
   await expect(edit.getByLabel('boolean-field-starred')).toHaveCount(0);
   await edit.getByLabel('text-field-name', { exact: true }).fill('Task11 browser renamed');
-  await edit.getByLabel('tree-field-parent').click();
-  // Mantine TreeSelect renders its options in a portal outside the dialog.
-  const destinationOption = page.getByRole('option', { name: 'Task11 destination', exact: true });
-  await expect(destinationOption).toBeVisible();
-  await destinationOption.click();
+  const parentField = edit.getByLabel('tree-field-parent');
+  const treeResponse = responseFor(page, categoryRoute + 'tree/');
+  await parentField.click();
+  // Validate the actual TreeField request, not a separate test-only API call.
+  const tree = await treeResponse;
+  expect(tree.status()).toBe(200);
+  const candidates = await tree.json();
+  expect(Array.isArray(candidates)).toBe(true);
+  expect(candidates.some((node: any) => node.pk === destination && node.name === 'Task11 destination')).toBe(true);
+
+  // Pinned Mantine 9.7.3 renders TreeSelectOption as a Combobox.Option
+  // within a portalled listbox; the custom node renderer has a labelled
+  // chevron, so its computed accessible name need not equal the bare name.
+  // Scope to the visible dropdown and click the exact rendered label, not
+  // a same-name breadcrumb or table row. No forced clicks or API fallback.
+  const destinationLabel = page.locator('[role="listbox"]:visible')
+    .locator('[role="option"]').getByText('Task11 destination', { exact: true });
+  try {
+    await expect(destinationLabel).toBeVisible();
+    await destinationLabel.click();
+    await expect(parentField).toHaveValue('Task11 destination');
+  } catch (error) {
+    // Bounded diagnostics for synthetic tree UI only; no DOM snapshots,
+    // raw request/response payloads, cookies, credentials or storage state.
+    const dropdowns = await page.locator('[role="listbox"]').evaluateAll(boxes =>
+      boxes.slice(0, 8).map(box => ({
+        visible: box.getClientRects().length > 0 && getComputedStyle(box).visibility !== 'hidden',
+        options: box.querySelectorAll('[role="option"]').length,
+        hiddenFromAccessibility: !!box.closest('[aria-hidden="true"],[inert]'),
+        destinationPresent: Array.from(box.querySelectorAll('[role="option"]'))
+          .some(option => option.textContent?.includes('Task11 destination'))
+      }))
+    );
+    console.log('TASK11 TREE DIAGNOSTIC', JSON.stringify({ dropdowns }));
+    throw error;
+  }
   const editedResponse = responseFor(page, categoryRoute + pk + '/', 'PATCH');
   await edit.getByRole('button', { name: 'Submit', exact: true }).click();
-  expect((await editedResponse).status()).toBe(200);
+  const edited = await editedResponse;
+  expect(edited.status()).toBe(200);
+  expect(edited.request().postDataJSON()?.parent).toBe(destination);
   await page.reload();
   await expect(page.getByText('Task11 browser renamed', { exact: true }).first()).toBeVisible();
   const persisted = await wire(page, categoryRoute + pk + '/');
