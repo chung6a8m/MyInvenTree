@@ -23,14 +23,24 @@ class CaptureStateTests(unittest.TestCase):
             with self.assertRaises(t13.p2.CaptureError):
                 t13.verify_state(before,after,201,"POST",("templates",),"templates",2)
     def test_copy_does_not_overwrite_or_duplicate(self):
-        row = {"fields":{"template_id":1,"model_id":2,"data":"old"}}
-        new = {"fields":{"template_id":1,"model_id":3,"data":"new"}}
+        row = {"fields":{"template_id":1,"model_id":2,"model_type_id":7,"data":"old"}}
+        new = {"fields":{"template_id":1,"model_id":3,"model_type_id":7,"data":"new"}}
         before = {"parameters":{1:row}}
-        t13.verify_copy(before,{"parameters":{1:row,2:new}},3,{1:"new"})
+        t13.verify_copy(before,{"parameters":{1:row,2:new}},3,{1:"new"},7)
+        t13.verify_copy(before,{"parameters":{1:row,2:new}},3,None,7)
+        for after in ({"parameters":{1:row,2:new,3:new}}, {"parameters":{2:new}},
+                      {"parameters":{1:row,2:{"fields":{**new["fields"],"model_type_id":8}}}},
+                      {"parameters":{1:row,2:{"fields":{**new["fields"],"model_id":4}}}}):
+            with self.subTest(after=after), self.assertRaises(t13.p2.CaptureError):
+                t13.verify_copy(before,after,3,None,7)
+        # A different typed parent sharing the numeric PK is not the new Part.
+        collision = {"fields":{**new["fields"],"model_type_id":8}}
+        t13.verify_copy({"parameters":{1:collision}},
+                        {"parameters":{1:collision,2:new}},3,{1:"new"},7)
         with self.assertRaises(t13.p2.CaptureError):
-            t13.verify_copy(before,{"parameters":{1:row,2:new,3:new}},3,{1:"new"})
+            t13.verify_copy({"parameters":{1:new}},{"parameters":{1:new}},3,None,7)
         with self.assertRaises(t13.p2.CaptureError):
-            t13.verify_copy(before,{"parameters":{2:new}},3,{1:"new"})
+            t13.verify_copy(before,{"parameters":{1:row,2:new}},3,{},7)
     def test_query_bounds(self):
         with self.assertRaises(t13.p2.CaptureError):
             t13.query(t13.P,token="secret")
