@@ -55,7 +55,7 @@ jobs:
           total = int(counts.attrib["total"])
           executed = int(counts.attrib["executed"])
           passed = int(counts.attrib["passed"])
-          if total < 6 or total != executed or total != passed:
+          if total < 10 or total != executed or total != passed:
               raise SystemExit(f"Part acceptance not GREEN: {total=}, {executed=}, {passed=}")
           print(f"{passed}/{total} passed; no skips")
           PY
@@ -64,5 +64,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: task12-part-test-results-${{ matrix.build_profile }}
-          path: tests/Integration/TestResults/part.trx
+          path: |
+            tests/Integration/TestResults/part.trx
+            tests/Integration/TestResults/part-schema.trx
           if-no-files-found: error

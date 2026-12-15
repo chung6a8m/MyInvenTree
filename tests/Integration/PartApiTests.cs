@@ -218,6 +218,94 @@ public sealed class PartApiTests
         Assert.Equal(before, await f.Counts(ct));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task IpnPolicy_RespectsDistinctTupleAndCaseInsensitiveUniqueSetting(bool unique)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct, unique);
+        var editor = await f.SignIn("editor", ct);
+        var second = await f.SignIn("second", ct);
+        var first = await f.Create(editor, new { name = "First", IPN = "T12-IPN", revision = "A" }, ct);
+        using (var duplicate = await f.Send(HttpMethod.Post, Route, editor, ct, new { name = "First", IPN = "T12-IPN", revision = "A" }))
+            Status(HttpStatusCode.BadRequest, duplicate);
+        using (var caseVariant = await f.Send(HttpMethod.Post, Route, second, ct,
+            new { name = "Second", IPN = " t12-ipn " }))
+            Status(unique ? HttpStatusCode.BadRequest : HttpStatusCode.Created, caseVariant);
+        Assert.Equal("T12-IPN", (await f.Persisted(first, ct))!.InternalPartNumber);
+        _ = await f.Create(editor, new { name = "Blank", IPN = "", revision = (string?)null }, ct);
+        _ = await f.Create(editor, new { name = "Blank", IPN = "", revision = (string?)null }, ct);
+        var p = new { name = "Race one", IPN = "RACE-T12" };
+        var q = new { name = "Race two", IPN = "race-t12" };
+        var responses = await Task.WhenAll(f.Send(HttpMethod.Post, Route, editor, ct, p),
+            f.Send(HttpMethod.Post, Route, second, ct, q));
+        try
+        {
+            Assert.Equal(unique ? 1 : 2, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
+            if (unique) Assert.Single(responses.Where(r => r.StatusCode == HttpStatusCode.BadRequest));
+        }
+        finally { foreach (var response in responses) response.Dispose(); }
+    }
+
+    [Fact]
+    public async Task Lifecycle_Metadata_NullAndLockStateAreEnforced()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var pk = await f.Create(editor, new { name = "Lockable", IPN = "LOCK", revision = "A", units = "pcs" }, ct);
+        await f.Grant("editor", "delete", pk, ct);
+        using (var options = await f.Send(Options, Detail(pk), editor, ct))
+        {
+            Status(HttpStatusCode.OK, options);
+            var actions = (await Body(options, ct))["actions"]!.AsObject();
+            Assert.Contains("PUT", actions.Select(a => a.Key));
+            Assert.DoesNotContain("DELETE", actions.Select(a => a.Key));
+        }
+        using (var patch = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct,
+            new { active = false, locked = true, revision = (string?)null, units = (string?)null }))
+            Status(HttpStatusCode.OK, patch);
+        using (var lockedEdit = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, new { description = "Edited while locked" }))
+            Status(HttpStatusCode.OK, lockedEdit);
+        using (var delete = await f.Send(HttpMethod.Delete, Detail(pk), editor, ct)) Status(HttpStatusCode.BadRequest, delete);
+        var saved = await f.Persisted(pk, ct);
+        Assert.NotNull(saved);
+        Assert.Null(saved.Revision);
+        Assert.Null(saved.Units);
+        Assert.Equal("LOCK", saved.InternalPartNumber);
+        Assert.True(saved.Locked);
+        using (var unlock = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, new { locked = false }))
+            Status(HttpStatusCode.OK, unlock);
+        using (var options = await f.Send(Options, Detail(pk), editor, ct))
+        {
+            Status(HttpStatusCode.OK, options);
+            Assert.NotNull((await Body(options, ct))["actions"]!["DELETE"]);
+        }
+        using var removed = await f.Send(HttpMethod.Delete, Detail(pk), editor, ct);
+        Status(HttpStatusCode.NoContent, removed);
+    }
+
+    [Fact]
+    public async Task TrustedGrantRevocation_LinearizesWithPartMutation()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var pk = await f.Create(editor, new { name = "Original Part" }, ct);
+        var revoke = f.ManageGrant("second", "editor", "change", pk, false, ct);
+        var write = f.Send(HttpMethod.Patch, Detail(pk), editor, ct, new { name = "Concurrent change" });
+        await Task.WhenAll(revoke, write);
+        Assert.True(await revoke);
+        using var response = await write;
+        Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Forbidden });
+        Assert.Equal(response.StatusCode == HttpStatusCode.OK ? "Concurrent change" : "Original Part",
+            (await f.Persisted(pk, ct))!.Name);
+        using var denied = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, new { name = "After revoke" });
+        Status(HttpStatusCode.Forbidden, denied);
+        Assert.Equal(new[] { "view" }, await f.ExactActions("editor", pk, ct));
+    }
+
     private sealed record Cookies(string SessionKey, string CsrfToken);
     private sealed record Counts(int Parts, int Grants, int Audit);
 
@@ -229,7 +317,7 @@ public sealed class PartApiTests
         private readonly HttpClient client;
         private readonly string password = Guid.NewGuid().ToString("N");
 
-        private Scenario(PostgreSqlContainer postgres)
+        private Scenario(PostgreSqlContainer postgres, bool uniqueIpn)
         {
             this.postgres = postgres;
             factory = new WebApplicationFactory<Program>();
@@ -237,7 +325,8 @@ public sealed class PartApiTests
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:MyInvenTree"] = postgres.GetConnectionString(),
-                    ["Authentication:PublicOrigin"] = "https://localhost"
+                    ["Authentication:PublicOrigin"] = "https://localhost",
+                    ["Compatibility:Part:AllowDuplicateIpn"] = uniqueIpn ? "false" : "true"
                 })));
             client = host.CreateClient(new WebApplicationFactoryClientOptions
             {
@@ -245,12 +334,12 @@ public sealed class PartApiTests
             });
         }
 
-        public static async Task<Scenario> Start(CancellationToken ct)
+        public static async Task<Scenario> Start(CancellationToken ct, bool uniqueIpn = false)
         {
             var postgres = new PostgreSqlBuilder("postgres:17-bookworm").WithDatabase("myinventree")
                 .WithUsername("myinventree").WithPassword(Guid.NewGuid().ToString("N")).Build();
             await postgres.StartAsync(ct);
-            var scenario = new Scenario(postgres);
+            var scenario = new Scenario(postgres, uniqueIpn);
             try
             {
                 await using var scope = scenario.host.Services.CreateAsyncScope();
@@ -355,6 +444,16 @@ public sealed class PartApiTests
             db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = account.Id, Resource = Resource,
                 Action = action, ResourceId = Id(pk) });
             await db.SaveChangesAsync(ct);
+        }
+
+        public async Task<bool> ManageGrant(string op, string recipient, string action, long pk, bool enabled, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var opId = await db.AuthUsers.Where(u => u.Username == op).Select(u => u.Id).SingleAsync(ct);
+            var recipientId = await db.AuthUsers.Where(u => u.Username == recipient).Select(u => u.Id).SingleAsync(ct);
+            return await new MyInvenTree.Infrastructure.Security.PartGrantManager(db, TimeProvider.System)
+                .SetAsync(opId, recipientId, action, pk, enabled, ct);
         }
 
         public async Task<string[]> ExactActions(string username, long pk, CancellationToken ct)

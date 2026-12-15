@@ -5,8 +5,8 @@ using MyInvenTree.Api.Security;
 using MyInvenTree.Api.Compatibility;
 using MyInvenTree.Core.Contracts;
 
-var categoryGrantCommand = args.Length > 0 && args[0] == "category-grant";
-var builder = WebApplication.CreateBuilder(categoryGrantCommand ? Array.Empty<string>() : args);
+var grantCommand = args.Length > 0 && args[0] is "category-grant" or "part-grant";
+var builder = WebApplication.CreateBuilder(grantCommand ? Array.Empty<string>() : args);
 builder.Services.AddHealthChecks();
 // Resolve configuration only when a scope needs persistence. Liveness is DB-independent.
 builder.Services.AddDbContext<MyInvenTreeDbContext>((services, options) =>
@@ -20,6 +20,7 @@ builder.Services.AddDbContext<MyInvenTreeDbContext>((services, options) =>
 
 builder.Services.AddMyInvenTreeAuthentication();
 builder.Services.AddScoped<MyInvenTree.Infrastructure.Security.CategoryGrantManager>();
+builder.Services.AddScoped<MyInvenTree.Infrastructure.Security.PartGrantManager>();
 builder.Services.AddScoped<IOptionsMetadataProvider, PartCollectionMetadataProvider>();
 builder.Services.AddScoped<LabelMetadataProvider>();
 builder.Services.AddOptions<LabelMetadataSettings>()
@@ -29,9 +30,9 @@ builder.Services.AddOptions<LabelMetadataSettings>()
 builder.Services.AddOptions<PartSettings>().BindConfiguration("Compatibility:Part")
     .Validate(settings => settings.IsValid(), "Invalid Part policy.").ValidateOnStart();
 var app = builder.Build();
-if (categoryGrantCommand)
+if (grantCommand)
 {
-    Environment.ExitCode = await CategoryGrantCommand.RunAsync(app.Services, args[1..]);
+    Environment.ExitCode = await CategoryGrantCommand.RunAsync(app.Services, args[1..], part: args[0] == "part-grant");
     await app.DisposeAsync();
     return;
 }

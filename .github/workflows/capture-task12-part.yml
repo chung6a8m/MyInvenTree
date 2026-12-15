@@ -134,6 +134,9 @@ jobs:
           done
           test "$ready" = 1
           python scripts/capture-task12-part.py
+          if [ "$TASK12_IPN_POLICY" = default ]; then
+            python scripts/capture-task12-part-supplement.py
+          fi
       - name: Upload only bounded candidates and digest
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -142,6 +145,8 @@ jobs:
           path: |
             .upstream/task12-part-candidates/
             .upstream/task12-part-digest.json
+            .upstream/task12-part-supplement/
+            .upstream/task12-part-supplement-digest.json
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
