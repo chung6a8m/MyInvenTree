@@ -1,5 +1,5 @@
 # Task 10 — P2 scope and authorization design (proposed for owner review)
-Status: in progress; P2 entry gate OPEN. Plan approval is recorded on main [153903e](https://github.com/chung6a8m/MyInvenTree/commit/153903ec6edcf75584526d4815dbfd1900c4873e); the dispositions below are proposed detailed decisions, not owner approval. No production code/migration/fixture changes. [Inventory](p2-contract-inventory.md).
+Status: scoped technical discovery PASS; owner design/scope approval recorded; Task 10 integration/closure and P2 exit remain OPEN. Plan approval is recorded on main [153903e](https://github.com/chung6a8m/MyInvenTree/commit/153903ec6edcf75584526d4815dbfd1900c4873e); the original proposals below are historical; the detailed decisions and their owner approval are recorded in [p2-decisions.md](p2-decisions.md). No production code/migration/fixture changes. [Inventory](p2-contract-inventory.md).
 
 ## D-P2-01 — IDs, persistence
 Use existing long Part ID and existing DbContext; generated positive IDs within JS safe integer range (1..9007199254740991), invariant decimal string grant keys, no reuse. EF migration preserves existing rows and grants and advances sequence above max existing ID; prove clean twice and populated P1 upgrade. FK restrict and typed parent references, transactional uniqueness and serialized tree reparenting. No Django schema copy.
@@ -57,3 +57,7 @@ See [explicit D-P2-01–05 decisions](p2-decisions.md) and [gap register / suppl
 ## Final scoped discovery and owner gate
 
 On executable `69d879f`, both capture workflows and all PR regression workflows PASS. [Final reviewed evidence and gap dispositions](p2-discovery-gaps.md#final-scoped-technical-review--2026-12-15-utc07): five independent ZIP SHA-256 checks and 157/157 JSON digest checks, actual browser 13/13 stages, 220 responses/31 source-mapped routes, natural short-TTL expiry, four file lifecycles. This supersedes earlier pending live/browser statements; historical evidence remains intact. [D-P2-01–05 approval package](p2-decisions.md) ready for owner review, including 157 scoped discovery freeze proposal, remaining owning-task captures, divergences and effort. No owner approval, canonical promotion, P2 Verified, merge or Task 11.
+
+## Owner approval — 2026-12-15 UTC+07
+
+[Owner approval record](p2-decisions.md#owner-approval-record--2026-12-15-utc07) approves D-P2-01–05, 157-observation scoped discovery freeze, documented divergences and limitations, mandatory remaining Tasks 11–17 requirements, and remaining effort 18–27 ED (23–34 with contingency). No canonical promotion or P2 Verified. No permission to merge or start Task 11; preserve Draft and await separate integration authorization.

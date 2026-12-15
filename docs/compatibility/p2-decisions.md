@@ -1,6 +1,6 @@
 # Task 10 — P2 decisions for owner approval
 
-Status: **Ready for owner review (proposed) — scoped discovery 157/157 reviewed; awaiting owner approval**. This document makes the previously approved planning directions concrete. It supersedes the proposal wording in [p2-review.md](p2-review.md) where more specific; historical records remain intact. Evidence basis: [supplemental gap register](p2-discovery-gaps.md) and [round 2](p2-round2-evidence.md), executable head `2a908056f66d7c5c7fac925da917147b1dbbae3a`, upstream InvenTree 1.7.6 @ `0a803ef22a736a479439a73d4776ed26abb59924`. Do not infer an approval, Captured denominator, target parity or merge authorization from this document.
+Status: **Owner-approved design and scoped discovery (157/157); integration authorization pending — 2026-12-15 UTC+07**. This document makes the previously approved planning directions concrete. It supersedes the proposal wording in [p2-review.md](p2-review.md) where more specific; historical records remain intact. Evidence basis: [supplemental gap register](p2-discovery-gaps.md) and [round 2](p2-round2-evidence.md), executable head `2a908056f66d7c5c7fac925da917147b1dbbae3a`, upstream InvenTree 1.7.6 @ `0a803ef22a736a479439a73d4776ed26abb59924`. See the dated owner approval record below. No final P2 denominator, target parity, or merge authorization is implied. The historical proposal and evidence below are preserved.
 
 ## D-P2-01 — Persistence and IDs
 - Extend existing CatalogPart and DbContext, one PostgreSQL database; Core remains framework-independent. No parallel Part table, no shared Django database, no production data import (approved greenfield). Use positive generated long PKs, at most 9007199254740991, enforced at allocation and API boundary, grant ID formatted invariantly, never recycle deleted IDs. Preserve P1 IDs and existing grants; advance identity sequence on populated upgrade.
@@ -60,3 +60,26 @@ Approve or request changes to D-P2-01 through D-P2-05 individually, including st
 [Final scoped technical review](p2-discovery-gaps.md#final-scoped-technical-review--2026-12-15-utc07) records all five independently verified archives and 157 observations on executable `69d879fe5db39b0f7596584c8917ee6c3e4f0307`; push and PR capture PASS and all PR regression workflows PASS. D-P2-05 incorporates the observed browser startup requests: preserve P1 bootstrap; gate news/plugins/notifications and future BOM/requirements/serial routes; instance-info may expose only real authorized implemented counts or an explicit UI omission. The browser is an upstream read/form-open oracle, not target write acceptance. Fifteen unclassified query-key occurrences and remaining exact resource-specific contracts are mandatory owning-task prerequisites.
 
 Owner review requested: approve or revise all five decisions, scoped 157-observation Task 10 freeze (not the final P2 denominator), stronger authorization/media and staged UI divergences, remaining capture/test allocation including the historical independent RED limitation, and 18–27 ED remaining (+25% rounded 23–34 ED). The proposed 10 MiB/file and 1 GiB quota are configurable and require explicit approval. Do not infer authorization to merge or start Task 11 from technical PASS.
+
+## Owner approval record — 2026-12-15 (UTC+07)
+
+The project owner approved the following eight items in ChatGPT, transcribed verbatim:
+
+> Tôi phê duyệt các nội dung Task 10 sau:
+> - D-P2-01 — Persistence và định danh
+> - D-P2-02 — Exact object grants và authorization
+> - D-P2-03 — Phạm vi chức năng và lifecycle
+> - D-P2-04 — Private attachment storage, giới hạn mặc định 10 MiB/file và quota 1 GiB
+> - D-P2-05 — React capability gating theo từng Task
+> - Chốt 157 observations cho phạm vi discovery Task 10; không phải toàn bộ P2 parity
+> - Chấp nhận các khác biệt có chủ đích, giới hạn bằng chứng hiện tại và điều kiện kiểm thử bắt buộc của Task 11–17
+> - Ước lượng Task 11–17: 18–27 ED; có dự phòng 25% là 23–34 ED
+> Các nội dung chưa chọn vẫn chờ phê duyệt. Chưa tự động merge PR #10 hoặc bắt đầu Task 11.
+
+**Disposition:** all eight requested items approved; D-P2-01–05 are the owner-approved design basis as documented at [review package 224e703](https://github.com/chung6a8m/MyInvenTree/blob/224e703da916ab8865dc74e523a06e7b253f78a0/docs/compatibility/p2-decisions.md). The 157 reviewed observations in [the gap register](p2-discovery-gaps.md) are frozen for the scoped Task 10 discovery inventory only (61 original + 96 supplemental). The separate original 61-case manifest and all 11 P0 canonical JSON fixtures remain unchanged. Owner approved the documented intentional divergences, historical evidence limitations (including missing historical independent RED evidence, not a blanket future waiver), and mandatory owning-task captures and tests. No P2 implementation parity, final P2 acceptance denominator, canonical fixture promotion, independent GitHub review/signature, or authorization to merge/start Task 11 is implied.
+
+Remaining Task 11–17 planning basis: 18–27 ED; with 25% contingency rounded upward, 23–34 ED. This is an engineering-effort estimate, not staffing or calendar commitment. The private-storage limits approved are configurable defaults, not newly implemented capabilities.
+
+**Technical evidence:** executable head `69d879fe5db39b0f7596584c8917ee6c3e4f0307`; five PR workflows and push capture PASS, five ZIP and 157 JSON digests independently verified. See [final scoped technical review](p2-discovery-gaps.md#final-scoped-technical-review--2026-12-15-utc07). This approval record changes documentation only; no fresh CI or target write proof claimed.
+
+**Integration gate:** owner scope/design approval recorded. PR #10 must remain Draft and unmerged; Task 10 integration/closure and Task 11 start remain pending separate owner authorization. P2 exit remains open. WF-03/04/11 remain Not assessed.

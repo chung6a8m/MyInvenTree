@@ -32,3 +32,7 @@ Category concurrent reparent/cycle, structural transitions, nonempty delete flag
 ## Final scoped discovery inventory — proposed owner freeze
 
 [Final gap register and technical review](p2-discovery-gaps.md#final-scoped-technical-review--2026-12-15-utc07) completes the 157-observation Task 10 discovery inventory on executable `69d879f`, including actual file/expiry/browser evidence. The original 61 manifest and 11 canonical P0 fixtures remain unchanged. This supersedes earlier pending discovery statements for the observed cases only: the owner must approve the scoped freeze and the explicit allocation of remaining resource-specific captures before each implementation task. No final P2 acceptance denominator or target parity is claimed. [D-P2-01–05](p2-decisions.md) ready for owner review.
+
+## Approved Task 10 discovery freeze — 2026-12-15 UTC+07
+
+[Owner approval](p2-decisions.md#owner-approval-record--2026-12-15-utc07) freezes the 157 scoped observations in [the reviewed gap register](p2-discovery-gaps.md) and approves D-P2-01–05 and remaining owning-task capture/test allocation. Earlier source-only and proposed labels are historical. The original 61-case manifest and 11 P0 canonical fixtures are unchanged; no final P2 denominator or target parity is claimed. No merge or Task 11 start authorized.

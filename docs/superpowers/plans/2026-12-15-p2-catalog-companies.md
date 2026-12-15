@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Use `superpowers:subagent-driven-development` or `superpowers:executing-plans` if available. Execute task-by-task; stop at review gates. Checkboxes record actual evidence, not intent. Do not claim RED/GREEN, parity or owner approval without evidence.
 
-**Status:** Approved — 2026-12-15 (UTC+07). Owner approved this Implementation Plan P2 and authorized committing the document to the repository. Task 10 source discovery in progress; Tasks 11–17 have not started; P2 exit remains open.
+**Status:** Approved — 2026-12-15 (UTC+07). Owner approved this Implementation Plan P2 and authorized committing the document to the repository. Task 10 technical discovery and detailed owner approval complete; PR #10 integration pending. Tasks 11–17 have not started; P2 exit remains open.
 
 **Owner approval record — 2026-12-15 (UTC+07):** The project owner stated in ChatGPT: “Tôi phê duyệt Implementation Plan P2, commit tài liệu vào repository”. This is a transcription of the owner's approval of the plan, its proposed directions and planning basis, not an independent GitHub review or signature. The detailed design/scope dispositions, captured case inventory, deviations and task/phase acceptance remain subject to the review gates below; this approval does not certify implementation, tests, or P2 parity.
 
@@ -99,7 +99,9 @@ Existing `src/MyInvenTree.Infrastructure/Persistence/CatalogPart.cs` is a `long 
 
 **Supplemental evidence / owner package:** [D-P2-01–05](../../compatibility/p2-decisions.md) and [gap register](../../compatibility/p2-discovery-gaps.md) separate Task 10 discovery (proposed 157 observations, 61 original + 96 supplemental) from mandatory owning-task pre-implementation cases. On executable `69d879f`, 157/157 scoped discovery observations and five artifact digests independently reviewed; push/PR capture and all regression workflows PASS. Actual natural short-TTL expiry and unmodified upstream Chromium read/form-open discovery 13/13 complete. See [final evidence](../../compatibility/p2-discovery-gaps.md#final-scoped-technical-review--2026-12-15-utc07). Proposed freeze applies to Task 10 only; owner must approve D-P2-01–05, divergences, remaining capture/test allocation, historical RED limitation and revised 18–27 ED remaining (+25% rounded 23–34 ED). Step checkboxes remain open pending owner gate and remaining explicit limitations; no false completion or frozen final P2 denominator.
 
-**Exit:** P2 entry/design gate approved; mandatory route/case register and first slice captures reviewed, baseline/regression and sanitizer checks pass. Missing capture blocks owning implementation, not a reason to add a stub.
+**Owner disposition (2026-12-15 UTC+07):** [verbatim approval](../../compatibility/p2-decisions.md#owner-approval-record--2026-12-15-utc07) approves all eight requested items including D-P2-01–05, the 157-observation scoped discovery freeze, documented differences/limitations and owning-task test requirements. Steps 1 and 4 scope/technical review satisfied; Steps 2–3 evidence is accepted only within documented limits (no invented historical RED or isolated-per-case/target-write proof); final integration Step 5 remains open. No test waiver for Tasks 11–17. Original checkbox wording retained for traceability, with no claim that all historical subrequirements were literally met. Owner explicitly directed no automatic merge or Task 11 start.
+
+**Exit:** P2 entry/design scope approved; mandatory route/case register and first slice captures reviewed, baseline/regression and sanitizer checks pass. Missing capture blocks owning implementation, not a reason to add a stub. Task 10 integration and closure remain pending explicit owner authorization.
 
 ### Task 11 — PartCategory hierarchy, persistence and real Category UI (2–3 ED)
 
@@ -248,6 +250,24 @@ Do not confuse P2 gate with pilot P3, release P7 or whole-upstream parity. No au
 | **Total** | **15–25** | One-engineer planning basis, provisional |
 
 +25% rounded contingency = 19–32 ED (~3.8–6.4 five-day engineering weeks). No staffing assignment, CI/review wait or independent QA/UAT calendar commitment. Reallocation preserves previously approved phase sizing; Task 13 and 16 are aggressive if broad units/choices/media scope is required. Re-estimate after 10; revise scope with owner, not test reductions. Independent parallel work only if actual capacity exists and migration/authorization conflicts coordinated.
+
+### Approved post-Task-10 remaining-effort basis (2026-12-15 UTC+07)
+
+The original estimate above is retained as historical planning context. The owner-approved aggregate remaining estimate for Tasks 11–17 is **18–27 ED**, or **23–34 ED** with 25% contingency rounded upward. The allocation below reproduces the Task 10 review's planning breakdown; it is not a separate staffing/calendar commitment or a measured actual for Task 10. Use this revised remaining-effort basis instead of the historical task-heading estimates.
+
+| Task | Revised planning ED |
+| --- | ---: |
+| 11 Category | 3–4 |
+| 12 Part | 3–5 |
+| 13 Parameters | 2–3 |
+| 14 Company | 2–3 |
+| 15 Sourcing | 3–4 |
+| 16 Attachments | 3–5 |
+| 17 Exit | 2–3 |
+| **Remaining total** | **18–27** |
+| **With contingency** | **23–34** |
+
+No scope or test reduction is authorized to meet the estimate. [Owner approval](../../compatibility/p2-decisions.md#owner-approval-record--2026-12-15-utc07). Task 10 actual ED not measured; do not add its original 2–3 estimate as actual effort.
 
 | Risk | Control / trigger |
 | --- | --- |

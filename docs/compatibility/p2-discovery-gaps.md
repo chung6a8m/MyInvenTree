@@ -1,8 +1,8 @@
 # Task 10 — discovery gap closure register and supplemental evidence
 
-Status: scoped technical discovery complete; owner review package ready, not approved. First-slice 61 cases remain the unchanged manifest and reviewed round-2 evidence. The supplemental runners add a separate discovery inventory, not a silent change to those 61 cases or the P0 canonical fixtures. P2 acceptance denominator remains unfrozen pending technical review and owner approval. Refer to [D-P2-01–05](p2-decisions.md).
+Status: scoped technical discovery complete and owner-approved; 157-observation Task 10 freeze approved; PR integration pending. First-slice 61 cases remain the unchanged manifest and reviewed round-2 evidence. The supplemental runners add a separate discovery inventory, not a silent change to those 61 cases or the P0 canonical fixtures. The final P2 acceptance denominator remains unfrozen until owning-task captures and Task 17 acceptance. Refer to [D-P2-01–05](p2-decisions.md).
 
-## Task 10 required entry evidence (reviewed; proposed freeze pending owner approval)
+## Task 10 required entry evidence (reviewed and frozen by owner)
 
 | Group / stable IDs | Count | Evidence / status |
 |---|---:|---|
@@ -13,7 +13,7 @@ Status: scoped technical discovery complete; owner review package ready, not app
 | p2s-media-{part,company,manufacturerpart,supplierpart} | 4 | actual multipart, direct file bytes, metadata/ACL and delete; 4/4 PASS and independently reviewed on 69d879f (below) |
 | p2s-session-expired | 1 | isolated five-second TTL with real login, wall-clock wait and expired server row observed; 1/1 PASS and independently reviewed on 69d879f (below) |
 | p2b-login + eleven named selected read panels + p2b-category-create-form | 13 | actual pinned unmodified React/Chromium, no mocks or form submit; 13/13 PASS and independently reviewed on 69d879f |
-| **Total proposed Task 10 discovery observations** | **157** | 61 original + 96 supplemental; not total P2 acceptance case count |
+| **Total frozen Task 10 discovery observations** | **157** | 61 original + 96 supplemental; not total P2 acceptance case count |
 
 Browser panel IDs: category-list, category-parts, category-templates, part-details, part-parameters, part-attachments, company-details, company-supplied, company-manufactured, manufacturer-details, supplier-details. Collect same-origin source-declared routes/method/status and allowlisted query names only, no raw URLs with query values, credentials, cookies, body, HAR, screenshot or browser storage. Unknown paths/keys are marked/countable, not treated as support. Actual full upstream UI may request deferred capabilities; those calls are inventory, not scope authorization. A finite observation window is not every possible route. Browser stage is read/form-open discovery, not P2 workflow acceptance or write parity.
 
@@ -135,3 +135,7 @@ Natural expiry: actual authenticated request 200, separate test-only TTL 5s, at 
 Exact query values, additional metadata/error text and the 15 unclassified query-key occurrences must be resolved in owning-task capture before enabling affected routes. The projection remains scrubbed; redacted values are not exact wire fixtures. Live nonempty category deletion with child/Part references, all resource-specific mutation/permission variants, grant provisioning and concurrency/rollback, real target write/save/reload, private-media recovery, and final P2 denominator/acceptance remain mandatory in Tasks 11–17 as recorded above. Historical independent RED evidence remains unavailable; no future RED or acceptance-test waiver.
 
 **Disposition:** scoped Task 10 technical discovery PASS and proposed freeze of these 157 observations for Task 10 only. Owner must approve D-P2-01–05, the allocation of remaining captures, explicit divergences, and the 18–27 ED (+25% rounded 23–34 ED) estimate before the entry gate can close. This is not the final P2 parity denominator, canonical fixture promotion, Verified workflow status, owner sign-off, or merge authorization. Keep Draft PR #10; no Task 11.
+
+## Owner disposition — 2026-12-15 UTC+07
+
+All eight requested items approved; see [verbatim approval record](p2-decisions.md#owner-approval-record--2026-12-15-utc07). The 157 discovery observations listed above are the approved scoped Task 10 freeze. Historical intermediate states are retained as evidence snapshots. No remaining resource-specific capture or mandatory target RED/GREEN/security/persistence/browser test is waived; resolve all recorded gaps in their owning tasks. The final P2 denominator remains open. PR #10 stays Draft, unmerged, Task 11 not started; explicit authorization for integration/closure remains pending.
