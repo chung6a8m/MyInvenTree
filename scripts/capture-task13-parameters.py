@@ -92,8 +92,7 @@ def verify_copy(before, after, part, expected, model_type):
         template = row["template_id"]
         check(template not in values, "copy-duplicate-template")
         values[template] = row["data"]
-    # Omitted/true copy are discovery hypotheses, but typed ownership and
-    # unchanged existing rows are mandatory even before exact values freeze.
+    # Unknown expectations are permitted for new probes; reviewed cases pass an exact map.
     if expected is not None:
         check(values == expected, "copy-values")
 
@@ -292,9 +291,15 @@ def run():
               (400,401,403,404),actor=actor)
     observe("parameter-invalid-csrf","PATCH",detail(P,sample_param),{"data":"T13 denied"},
             expected=(403,),csrf=False)
+    # Independently reviewed upstream artifact 16857705054: omitted and
+    # explicit true both copy four rows, including blank and disabled defaults.
+    # This asserts upstream observations, not a decision to expose disabled
+    # templates in target UI.
+    inherited = {templates["ancestor"]:"root only", templates["override"]:"child value",
+                 templates["disabled"]:"disabled value", templates["blank"]:""}
     for cid,fields,copy in (
-        ("inherit-omitted",{},None),
-        ("inherit-explicit",{"copy_category_parameters":True},None),
+        ("inherit-omitted",{},inherited),
+        ("inherit-explicit",{"copy_category_parameters":True},inherited),
         ("inherit-false",{"copy_category_parameters":False},{}),
     ):
         observe(cid,"POST",PART,{"name":"T13 "+cid,"category":ids["grand"],**fields},expected=(201,),
