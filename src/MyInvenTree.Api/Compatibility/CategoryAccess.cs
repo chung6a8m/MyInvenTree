@@ -74,7 +74,7 @@ internal sealed class CategorySnapshot
     {
         // Exact-grant SQL filtering occurs before constructing the ancestor-closed
         // graph; the resulting visible graph is the only input to queries/counts.
-        var ids = access.Ids("view");
+        var ids = access.Collection("view") ? access.Ids("view") : [];
         var rows = await db.CatalogCategories.AsNoTracking().Where(c => ids.Contains(c.Id)).ToArrayAsync(ct);
         var graph = new CategoryHierarchy(rows.Select(Node));
         var visibleIds = graph.VisibleNodes.Select(n => n.Id).ToArray();

@@ -13,59 +13,12 @@ internal static class OptionsEndpoints
 
     public static void MapMyInvenTreeOptions(this WebApplication app)
     {
-        app.MapMethods("/api/part/", new[] { "OPTIONS" }, CollectionAsync)
-            .RequirePermission("part", "view");
-        app.MapMethods("/api/part/{id:long:min(1)}/", new[] { "OPTIONS" }, DetailOptionsAsync)
-            .RequirePermission("part", "view", "id", positiveLongObjectId: true);
-        app.MapMethods("/api/part/{id:long:min(1)}/", new[] { "GET", "HEAD" }, DetailAsync)
-            .RequirePermission("part", "view", "id", positiveLongObjectId: true);
         app.MapMethods("/api/label/print/", new[] { "OPTIONS" }, LabelOptionsAsync)
             .RequirePermission("label_metadata", "view");
     }
 
-    private static Task<IResult> CollectionAsync(HttpContext context, IOptionsMetadataProvider provider,
-        CancellationToken ct) => OptionsAsync(context, provider, OptionsEndpoint.PartCollection, null, ct);
-
-    private static Task<IResult> DetailOptionsAsync(long id, HttpContext context, IOptionsMetadataProvider provider,
-        CancellationToken ct) => OptionsAsync(context, provider, OptionsEndpoint.PartDetail, id, ct);
-
     private static Task<IResult> LabelOptionsAsync(HttpContext context, IOptionsMetadataProvider provider,
         CancellationToken ct) => OptionsAsync(context, provider, OptionsEndpoint.LabelPrintMetadata, null, ct);
-
-    private static async Task<IResult> DetailAsync(long id, HttpContext context, MyInvenTreeDbContext db,
-        CancellationToken ct)
-    {
-        AuthTransport.NoStore(context);
-        context.Response.Headers.Vary = "Accept, origin, Accept-Language, Cookie";
-        if (!AuthTransport.IsAllowed(context)) return Results.StatusCode(403);
-        if (!context.Request.Path.Value!.EndsWith('/'))
-            return Results.Json(new { detail = "Not found." }, statusCode: 404);
-        var part = await db.CatalogParts.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct);
-        if (part is null) return Results.Json(new { detail = "Not found." }, statusCode: 404);
-        context.Response.Headers.Allow = "GET, HEAD, OPTIONS";
-        if (HttpMethods.IsHead(context.Request.Method))
-        {
-            context.Response.ContentType = "application/json";
-            return Results.Ok();
-        }
-        // Only persisted scalar edit values and the baseline default name format.
-        // Related entities and aggregates are absent in P1; never fabricate stock.
-        return Results.Json(new
-        {
-            pk = part.Id, name = part.Name, description = part.Description,
-            IPN = part.InternalPartNumber, revision = part.Revision, units = part.Units,
-            keywords = part.Keywords, link = part.Link, active = part.Active, assembly = part.Assembly,
-            component = part.Component, purchaseable = part.Purchaseable, salable = part.Salable,
-            testable = part.Testable, trackable = part.Trackable, @virtual = part.Virtual,
-            consumable = part.Consumable, is_template = part.IsTemplate, locked = part.Locked,
-            default_expiry = part.DefaultExpiry, minimum_stock = part.MinimumStock,
-            maximum_stock = part.MaximumStock, creation_date = part.CreationDate,
-            full_name = string.Join(" | ", new[] { part.InternalPartNumber, part.Name, part.Revision }
-                .Where(value => !string.IsNullOrEmpty(value))),
-            category = (long?)null, default_location = (long?)null, responsible = (long?)null,
-            revision_of = (long?)null, variant_of = (long?)null
-        }, new JsonSerializerOptions());
-    }
 
     private static async Task<IResult> OptionsAsync(HttpContext context,
         IOptionsMetadataProvider provider, OptionsEndpoint endpoint, long? id, CancellationToken ct)

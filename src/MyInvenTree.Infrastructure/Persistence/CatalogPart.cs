@@ -1,7 +1,7 @@
 namespace MyInvenTree.Infrastructure.Persistence;
 
-// P1 selected Part edit-read foundation. P2 extends this entity with real
-// relations, constraints and write use cases; no synthetic rows are seeded in production.
+// Canonical Part persistence row, shared by P1 and P2. Stock and future related
+// resources are separate; all catalog mutations use the shared lock protocol.
 public sealed class CatalogPart
 {
     public long Id { get; set; }

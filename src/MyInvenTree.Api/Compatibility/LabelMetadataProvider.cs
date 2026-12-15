@@ -52,7 +52,16 @@ internal sealed class LabelMetadataProvider(ICurrentActor actor, IPermissionEval
             if (!await permissions.IsGrantedAsync("part", "view", id.ToString(CultureInfo.InvariantCulture), ct))
                 throw new UnauthorizedAccessException();
         }
-        var itemCount = await db.CatalogParts.AsNoTracking().CountAsync(p => ids.Contains(p.Id), ct);
+        if (!long.TryParse(actor.SubjectId, NumberStyles.None, CultureInfo.InvariantCulture, out var actorId))
+            throw new UnauthorizedAccessException();
+        var access = await CategoryAccess.LoadAsync(db, actorId, ct);
+        if (!access.Collection("view", PartAccess.Resource)) throw new UnauthorizedAccessException();
+        var categories = await CategorySnapshot.LoadAsync(db, access, ct);
+        // A known exact grant is not enough when a linked category is hidden.
+        var parts = await db.CatalogParts.AsNoTracking().Where(p => ids.Contains(p.Id)).ToArrayAsync(ct);
+        if (parts.Any(p => !PartAccess.LinkedCategoryVisible(p, access, categories)))
+            throw new UnauthorizedAccessException();
+        var itemCount = parts.Length;
         if (itemCount != ids.Count)
             throw new MetadataContextException("items", "Unknown Part identifier.");
 

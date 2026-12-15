@@ -26,6 +26,8 @@ builder.Services.AddOptions<LabelMetadataSettings>()
     .BindConfiguration("Compatibility:LabelMetadata")
     .Validate(settings => settings.IsValid(), "Invalid label metadata configuration.")
     .ValidateOnStart();
+builder.Services.AddOptions<PartSettings>().BindConfiguration("Compatibility:Part")
+    .Validate(settings => settings.IsValid(), "Invalid Part policy.").ValidateOnStart();
 var app = builder.Build();
 if (categoryGrantCommand)
 {
@@ -39,6 +41,7 @@ app.MapMyInvenTreeAuthentication();
 app.MapMyInvenTreeBootstrap();
 app.MapMyInvenTreeOptions();
 app.MapMyInvenTreeCategories();
+app.MapMyInvenTreeParts();
 
 // Liveness checks the HTTP process only; future dependency checks belong to readiness.
 app.MapHealthChecks("/health/live", new HealthCheckOptions
