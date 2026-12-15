@@ -47,13 +47,31 @@ jobs:
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           path = "tests/Integration/TestResults/parameter.trx"
-          counts = ET.parse(path).find(".//{*}ResultSummary/{*}Counters")
+          root = ET.parse(path)
+          counts = root.find(".//{*}ResultSummary/{*}Counters")
           if counts is None:
               raise SystemExit("Missing TRX counters")
           total = int(counts.attrib["total"])
           executed = int(counts.attrib["executed"])
           passed = int(counts.attrib["passed"])
-          if total < 9 or total != executed or total != passed:
+          expected = {
+              "TemplateLifecycle_ExactCreatorGrantsAndReload",
+              "CategoryAssignment_RejectsDuplicateAndInvalidDefaultAtomically",
+              "PartValue_RequiresTypedParentAndChoiceValidation",
+              "InheritedDefaults_ClosestCategoryWinsAndNoDuplicateOnPartEdit",
+              "ConcurrentTemplateName_OneCaseInsensitiveWinner",
+              "ReferencedTemplate_CannotCascadeDelete",
+              "NativeAndCompatibleUnits_KeepRawValueAndRealNumericProjection",
+              "ParameterVisibility_RequiresExactChildParentAndTemplateGrants",
+              "UniqueValues_RejectCaseAndNormalizedUnitDuplicatesIncludingConcurrentWrites",
+              "ParentGrantRevocation_LinearizesWithParameterMutation",
+              "StaffWithoutGrants_DeniedAndReadOnlyCannotWrite",
+          }
+          results = root.findall(".//{*}UnitTestResult")
+          actual = {r.attrib["testName"].rsplit(".", 1)[-1] for r in results}
+          if not expected <= actual or len(results) != total:
+              raise SystemExit(f"Missing mandatory tests: {sorted(expected - actual)}")
+          if total < len(expected) or total != executed or total != passed:
               raise SystemExit(f"Parameter acceptance not GREEN: {total=}, {executed=}, {passed=}")
           print(f"{passed}/{total} passed; no skips")
           PY
