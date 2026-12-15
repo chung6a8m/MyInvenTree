@@ -208,6 +208,90 @@ public sealed class ParameterApiTests
     }
 
     [Fact]
+    public async Task NativeAndCompatibleUnits_KeepRawValueAndRealNumericProjection()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var actor = await Editor(f, "editor", ct);
+        var first = await f.SeedPart("T13 native", null, "editor", ct);
+        var second = await f.SeedPart("T13 compatible", null, "editor", ct);
+        await f.Grant("editor", "change", first, ct);
+        await f.Grant("editor", "change", second, ct);
+        var length = await Post(f, actor, Templates,
+            new { name = "T13 length", model_type = "part.part", units = "mm" }, ct);
+        var checkbox = await Post(f, actor, Templates,
+            new { name = "T13 checkbox", model_type = "part.part", checkbox = true }, ct);
+        var native = await Value(f, actor, first, length, "10 mm", ct);
+        var compatible = await Value(f, actor, second, length, "1 cm", ct);
+        var boolean = await Value(f, actor, first, checkbox, "true", ct);
+        async Task CheckValue(long pk, string raw, decimal numeric)
+        {
+            using var read = await f.Send(HttpMethod.Get, Detail(Parameters, pk), actor, ct);
+            Status(HttpStatusCode.OK, read);
+            var value = await Body(read, ct);
+            Assert.Equal(raw, value["data"]!.GetValue<string>());
+            Assert.Equal(numeric, value["data_numeric"]!.GetValue<decimal>());
+        }
+        await f.RestartAsync();
+        await CheckValue(native, "10 mm", 10m);
+        await CheckValue(compatible, "1 cm", 10m);
+        await CheckValue(boolean, "True", 1m);
+        var before = await f.DomainSnapshot(ct);
+        using (var invalid = await f.Send(HttpMethod.Patch, Detail(Parameters, native), actor, ct,
+            new { data = "1 kg" }))
+            Status(HttpStatusCode.BadRequest, invalid);
+        Assert.Equal(before, await f.DomainSnapshot(ct));
+        await CheckValue(native, "10 mm", 10m);
+    }
+
+    [Fact]
+    public async Task ParameterVisibility_RequiresExactChildParentAndTemplateGrants()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var owner = await Editor(f, "editor", ct);
+        var observer = await Editor(f, "second", ct);
+        var part = await f.SeedPart("T13 protected parent", null, "editor", ct);
+        await f.Grant("editor", "change", part, ct);
+        var template = await Template(f, owner, "T13 protected template", ct);
+        var pk = await Value(f, owner, part, template, "visible only with all grants", ct);
+        var listPath = Parameters + "?model_type=part&model_id=" + Id(part);
+        async Task Hidden()
+        {
+            using var list = await f.Send(HttpMethod.Get, listPath, observer, ct);
+            Status(HttpStatusCode.OK, list);
+            Assert.Empty((await Body(list, ct)).AsArray());
+            using var detail = await f.Send(HttpMethod.Get, Detail(Parameters, pk), observer, ct);
+            Status(HttpStatusCode.NotFound, detail);
+            using var options = await f.Send(new HttpMethod("OPTIONS"), Detail(Parameters, pk), observer, ct);
+            Status(HttpStatusCode.NotFound, options);
+        }
+        await Hidden(); // collection grant is not a wildcard
+        await f.GrantResource("second", ParameterResource, "view", pk, ct);
+        await Hidden(); // child only
+        await f.GrantResource("second", "part", "view", part, ct);
+        await Hidden(); // child + parent, but not template
+        await f.GrantResource("second", TemplateResource, "view", template, ct);
+        using (var list = await f.Send(HttpMethod.Get, listPath, observer, ct))
+        {
+            Status(HttpStatusCode.OK, list);
+            Assert.Equal(pk, Assert.Single((await Body(list, ct)).AsArray())!["pk"]!.GetValue<long>());
+        }
+        using (var detail = await f.Send(HttpMethod.Get, Detail(Parameters, pk), observer, ct))
+            Status(HttpStatusCode.OK, detail);
+        await f.GrantResource("second", ParameterResource, "change", pk, ct);
+        var before = await f.DomainSnapshot(ct);
+        using (var denied = await f.Send(HttpMethod.Patch, Detail(Parameters, pk), observer, ct,
+            new { data = "unauthorized parent change" }))
+            Assert.Contains(denied.StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound });
+        Assert.Equal(before, await f.DomainSnapshot(ct));
+        await f.GrantResource("second", "part", "change", part, ct);
+        using (var update = await f.Send(HttpMethod.Patch, Detail(Parameters, pk), observer, ct,
+            new { data = "authorized change" }))
+            Status(HttpStatusCode.OK, update);
+    }
+
+    [Fact]
     public async Task StaffWithoutGrants_DeniedAndReadOnlyCannotWrite()
     {
         var ct = TestContext.Current.CancellationToken;
