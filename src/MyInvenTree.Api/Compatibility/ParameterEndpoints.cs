@@ -114,22 +114,22 @@ internal static class ParameterEndpoints
             if (input.TryGetValue(parentField, out var parentValue))
                 canCreate = TryId(parentValue, out var parent) && access.ParentAllows(resource, parent, "change");
             else if (http.Request.Query[parentField].LastOrDefault() is { Length: > 0 } parentText)
-                canCreate = PartInput.TryId(parentText, out var parent) && access.ParentAllows(resource, parent, "change");
+                canCreate = PartInput.TryId(parentText, out var queryParent) && access.ParentAllows(resource, queryParent, "change");
             if (input.TryGetValue("template", out var templateValue))
                 canCreate &= TryId(templateValue, out var templateId) &&
                     access.Templates.TryGetValue(templateId, out var template) && template.Enabled;
             if (resource == Value && input.TryGetValue("model_type", out var model))
                 canCreate &= model.ValueKind == JsonValueKind.String && ParameterRules.IsPartModel(model.GetString());
         }
+        var referenced = row is not null && resource == Template && await ReferencedAsync(db, row.Id, ct);
         var change = row is not null && CanChange(access, resource, row, "change", settings);
         var delete = row is not null && CanChange(access, resource, row, "delete", settings);
-        if (delete && resource == Template)
-            delete = !await ReferencedAsync(db, row!.Id, ct);
+        if (referenced) delete = false;
         http.Response.Headers.Allow = "GET, HEAD, OPTIONS" + (canCreate ? ", POST" : "") +
             (change ? ", PUT, PATCH" : "") + (delete ? ", DELETE" : "");
         IResult result;
         if (HttpMethods.IsOptions(http.Request.Method))
-            result = ParameterMetadata.Build(resource, row is not null, canCreate, change, delete, http.Request);
+            result = ParameterMetadata.Build(resource, row is not null, canCreate, change, delete, http.Request, referenced);
         else
         {
             var user = await db.AuthUsers.AsNoTracking().SingleAsync(u => u.Id == actor, ct);
@@ -299,7 +299,7 @@ internal static class ParameterEndpoints
     {
         if (!input.TryGetValue(field, out var raw))
         {
-            if (required || !existing.HasValue) throw new ParameterValidation(field, "This field is required.");
+            if (!existing.HasValue) throw new ParameterValidation(field, "This field is required.");
             return existing.Value;
         }
         if (!TryId(raw, out var id) || (existing.HasValue && existing.Value != id))
@@ -395,7 +395,7 @@ internal static class ParameterEndpoints
         PartSettings settings, TimeProvider clock, CancellationToken ct)
     {
         Only(input, "model_type", "model_id", "template", "data", "note");
-        Model(input, full);
+        Model(input, existing is null);
         var partId = IdField(input, "model_id", existing?.ParentId, full);
         var templateId = IdField(input, "template", existing?.TemplateId, full);
         if (!access.ParentAllows(Value, partId, "change")) throw new ParameterValidation("model_id", "Invalid choice");

@@ -88,12 +88,19 @@ internal static class ParameterMetadata
         return fields;
     }
 
-    public static IResult Build(string resource, bool detail, bool create, bool change, bool delete, HttpRequest request)
+    public static IResult Build(string resource, bool detail, bool create, bool change, bool delete, HttpRequest request, bool referenced = false)
     {
         var name = resource switch { Template => "Parameter Template", Assignment => "Part Category Parameter Template", _ => "Parameter" };
         var actions = new JsonObject { ["GET"] = Fields(resource, true, detail) };
         if (create) actions["POST"] = Fields(resource, false, false);
-        if (change) actions["PUT"] = Fields(resource, false, true);
+        if (change)
+        {
+            var fields = Fields(resource, false, true);
+            if (resource == Template && referenced)
+                foreach (var key in new[] { "units", "choices", "checkbox", "unique" })
+                    fields[key]!["read_only"] = true;
+            actions["PUT"] = fields;
+        }
         if (delete) actions["DELETE"] = new JsonObject();
         var body = new JsonObject { ["name"] = name + (detail ? " Detail" : " List"), ["description"] = name,
             ["renders"] = new JsonArray("application/json"), ["parses"] = new JsonArray("application/json"),

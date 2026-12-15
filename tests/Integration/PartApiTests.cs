@@ -659,6 +659,17 @@ public sealed class PartApiTests
                 .SetAsync(opId, recipientId, action, pk, enabled, ct);
         }
 
+        public async Task<bool> ManageParameterGrant(string op, string recipient, string resource, string action,
+            long pk, bool enabled, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var opId = await db.AuthUsers.Where(u => u.Username == op).Select(u => u.Id).SingleAsync(ct);
+            var recipientId = await db.AuthUsers.Where(u => u.Username == recipient).Select(u => u.Id).SingleAsync(ct);
+            return await new MyInvenTree.Infrastructure.Security.ParameterGrantManager(db, TimeProvider.System)
+                .SetAsync(opId, recipientId, resource, action, pk, enabled, ct);
+        }
+
         public async Task<bool> ManageCategoryGrant(string op, string recipient, string action, long pk, bool enabled, CancellationToken ct)
         {
             await using var scope = host.Services.CreateAsyncScope();

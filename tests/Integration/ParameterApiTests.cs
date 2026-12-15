@@ -393,4 +393,187 @@ public sealed class ParameterApiTests
         using var anonymous = await f.Send(HttpMethod.Get, Templates, null, ct);
         Status(HttpStatusCode.Unauthorized, anonymous);
     }
+
+    [Fact]
+    public async Task ChildGrantRevocation_LinearizesAndRemovesWriteMetadata()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var actor = await Editor(f, "editor", ct);
+        var part = await f.Create(actor, new { name = "T13 child revoke" }, ct);
+        var template = await Template(f, actor, "T13 child revoke template", ct);
+        var pk = await Value(f, actor, part, template, "Original", ct);
+        var path = Detail(Parameters, pk);
+        var revoke = f.ManageParameterGrant("second", "editor", ParameterResource, "change", pk, false, ct);
+        var write = f.Send(HttpMethod.Patch, path, actor, ct, new { data = "Concurrent" });
+        await Task.WhenAll(revoke, write);
+        Assert.True(await revoke);
+        using var response = await write;
+        Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Forbidden });
+        using (var read = await f.Send(HttpMethod.Get, path, actor, ct))
+        {
+            Status(HttpStatusCode.OK, read);
+            Assert.Equal(response.StatusCode == HttpStatusCode.OK ? "Concurrent" : "Original",
+                (await Body(read, ct))["data"]!.GetValue<string>());
+        }
+        using (var options = await f.Send(new HttpMethod("OPTIONS"), path, actor, ct))
+        {
+            Status(HttpStatusCode.OK, options);
+            Assert.Null((await Body(options, ct))["actions"]!["PUT"]);
+        }
+        var before = await f.DomainSnapshot(ct);
+        using (var denied = await f.Send(HttpMethod.Patch, path, actor, ct, new { data = "Denied" }))
+            Status(HttpStatusCode.Forbidden, denied);
+        Assert.Equal(before, await f.DomainSnapshot(ct));
+    }
+
+    [Fact]
+    public async Task TemplateGrantRevocation_HidesLinkedRowsAndLinearizesWrites()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var actor = await Editor(f, "editor", ct);
+        var category = await f.SeedCategory("T13 template revoke category", "editor", ct);
+        var part = await f.Create(actor, new { name = "T13 template revoke part" }, ct);
+        var template = await Template(f, actor, "T13 template revoke", ct);
+        var assignment = await Assign(f, actor, category, template, "Default", ct);
+        var pk = await Value(f, actor, part, template, "Original", ct);
+        var path = Detail(Parameters, pk);
+        var revoke = f.ManageParameterGrant("second", "editor", TemplateResource, "view", template, false, ct);
+        var write = f.Send(HttpMethod.Patch, path, actor, ct, new { data = "Concurrent" });
+        await Task.WhenAll(revoke, write);
+        Assert.True(await revoke);
+        using var response = await write;
+        Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.NotFound });
+        foreach (var detail in new[] { path, Detail(Assignments, assignment), Detail(Templates, template) })
+            foreach (var method in new[] { HttpMethod.Get, new HttpMethod("OPTIONS"), HttpMethod.Head })
+            {
+                using var hidden = await f.Send(method, detail, actor, ct);
+                Status(HttpStatusCode.NotFound, hidden);
+            }
+        using (var list = await f.Send(HttpMethod.Get, Parameters + "?model_type=part&model_id=" + Id(part) + "&limit=5", actor, ct))
+        {
+            Status(HttpStatusCode.OK, list);
+            Assert.Equal(0, (await Body(list, ct))["count"]!.GetValue<int>());
+        }
+        var before = await f.DomainSnapshot(ct);
+        using (var denied = await f.Send(HttpMethod.Patch, path, actor, ct, new { data = "Denied" }))
+            Status(HttpStatusCode.NotFound, denied);
+        Assert.Equal(before, await f.DomainSnapshot(ct));
+        Assert.True(await f.ManageParameterGrant("second", "editor", TemplateResource, "view", template, true, ct));
+        using var restored = await f.Send(HttpMethod.Get, path, actor, ct);
+        Status(HttpStatusCode.OK, restored);
+        Assert.Equal(response.StatusCode == HttpStatusCode.OK ? "Concurrent" : "Original",
+            (await Body(restored, ct))["data"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task NumericBoundary_ExactToleranceAndRepresentableDecimalOverHttp()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var actor = await Editor(f, "editor", ct);
+        var first = await f.Create(actor, new { name = "T13 numeric first" }, ct);
+        var second = await f.Create(actor, new { name = "T13 numeric second" }, ct);
+        var template = await Post(f, actor, Templates,
+            new { name = "T13 numeric tolerance", model_type = "part.part", unique = 1, units = "mm" }, ct);
+        _ = await Value(f, actor, first, template, "10 mm", ct);
+        var before = await f.DomainSnapshot(ct);
+        using (var duplicate = await f.Send(HttpMethod.Post, Parameters, actor, ct,
+            new { model_type = "part.part", model_id = second, template, data = "10.000000009 mm" }))
+        {
+            Status(HttpStatusCode.BadRequest, duplicate);
+            Assert.NotNull((await Body(duplicate, ct))["data"]);
+        }
+        Assert.Equal(before, await f.DomainSnapshot(ct));
+        var pk = await Value(f, actor, second, template, "10.000000011 mm", ct);
+        before = await f.DomainSnapshot(ct);
+        foreach (var data in new[] { "79228162514264337593543950336 mm", "0.00000000000000000000000000001 mm", "NaN mm", "1 kg" })
+        {
+            using var invalid = await f.Send(HttpMethod.Patch, Detail(Parameters, pk), actor, ct, new { data });
+            Status(HttpStatusCode.BadRequest, invalid);
+            Assert.NotNull((await Body(invalid, ct))["data"]);
+        }
+        Assert.Equal(before, await f.DomainSnapshot(ct));
+        await f.RestartAsync();
+        using var read = await f.Send(HttpMethod.Get, Detail(Parameters, pk), actor, ct);
+        Status(HttpStatusCode.OK, read);
+        Assert.Equal(10.000000011m, (await Body(read, ct))["data_numeric"]!.GetValue<decimal>());
+    }
+
+    [Fact]
+    public async Task Metadata_ReadOnlyLinksContextAndExactActions()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var actor = await Editor(f, "editor", ct);
+        var part = await f.Create(actor, new { name = "T13 metadata parent" }, ct);
+        var template = await Template(f, actor, "T13 metadata template", ct);
+        var pk = await Value(f, actor, part, template, "Original", ct);
+        var method = new HttpMethod("OPTIONS");
+        using (var collection = await f.Send(method, Parameters + "?model_id=" + Id(part), actor, ct))
+        {
+            Status(HttpStatusCode.OK, collection);
+            var post = (await Body(collection, ct))["actions"]!["POST"]!;
+            Assert.Equal("/api/parameter/template/", post["template"]!["api_url"]!.GetValue<string>());
+            Assert.True(post["data_numeric"]!["read_only"]!.GetValue<bool>());
+            Assert.True(post["data"]!["required"]!.GetValue<bool>());
+        }
+        using (var detail = await f.Send(method, Detail(Parameters, pk), actor, ct))
+        {
+            Status(HttpStatusCode.OK, detail);
+            var actions = (await Body(detail, ct))["actions"]!;
+            Assert.Null(actions["DELETE"]);
+            var put = actions["PUT"]!;
+            Assert.True(put["model_id"]!["read_only"]!.GetValue<bool>());
+            Assert.True(put["template"]!["read_only"]!.GetValue<bool>());
+            Assert.False(put["data"]!["read_only"]!.GetValue<bool>());
+        }
+        using (var referenced = await f.Send(method, Detail(Templates, template), actor, ct))
+        {
+            Status(HttpStatusCode.OK, referenced);
+            var put = (await Body(referenced, ct))["actions"]!["PUT"]!;
+            foreach (var field in new[] { "units", "choices", "checkbox", "unique" })
+                Assert.True(put[field]!["read_only"]!.GetValue<bool>());
+        }
+        Assert.True(await f.ManageGrant("second", "editor", "change", part, false, ct));
+        using var denied = await f.Send(method, Parameters + "?model_id=" + Id(part), actor, ct);
+        Status(HttpStatusCode.OK, denied);
+        Assert.Null((await Body(denied, ct))["actions"]!["POST"]);
+    }
+
+    [Fact]
+    public async Task DefaultCopy_BlankDisabledAndRevokedAssignmentRollback()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var actor = await Editor(f, "editor", ct);
+        var root = await f.SeedCategory("T13 defaults root", "editor", ct);
+        var child = await f.SeedCategory("T13 defaults child", "editor", ct, root);
+        var blank = await Template(f, actor, "T13 blank", ct);
+        var disabled = await Template(f, actor, "T13 disabled", ct);
+        var a = await Assign(f, actor, root, blank, "", ct);
+        _ = await Assign(f, actor, child, disabled, "Retained", ct);
+        using (var disable = await f.Send(HttpMethod.Patch, Detail(Templates, disabled), actor, ct, new { enabled = false }))
+            Status(HttpStatusCode.OK, disable);
+        var part = await f.Create(actor, new { name = "T13 implicit copy", category = child }, ct);
+        using (var list = await f.Send(HttpMethod.Get, Parameters + "?model_type=part.part&model_id=" + Id(part), actor, ct))
+        {
+            Status(HttpStatusCode.OK, list);
+            var rows = (await Body(list, ct)).AsArray();
+            Assert.Equal(2, rows.Count);
+            Assert.Contains(rows, row => row!["template"]!.GetValue<long>() == blank && row["data"]!.GetValue<string>() == "");
+            Assert.Contains(rows, row => row!["template"]!.GetValue<long>() == disabled && row["data"]!.GetValue<string>() == "Retained");
+        }
+        Assert.True(await f.ManageParameterGrant("second", "editor", AssignmentResource, "view", a, false, ct));
+        var before = await f.DomainSnapshot(ct);
+        using (var failure = await f.Send(HttpMethod.Post, "/api/part/", actor, ct,
+            new { name = "T13 must roll back", category = child, copy_category_parameters = true }))
+        {
+            Status(HttpStatusCode.BadRequest, failure);
+            Assert.NotNull((await Body(failure, ct))["copy_category_parameters"]);
+        }
+        Assert.Equal(before, await f.DomainSnapshot(ct));
+        _ = await f.Create(actor, new { name = "T13 explicit no copy", category = child, copy_category_parameters = false }, ct);
+    }
 }
