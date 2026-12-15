@@ -52,6 +52,8 @@ Bảng P1–P3 dùng sizing cập nhật Task 4: engineering days (ED) cho một
 
 **Task 11 closeout (15/12/2026):** [PR #11](https://github.com/chung6a8m/MyInvenTree/pull/11), [evidence/handoff](compatibility/task11-closeout.md). Scoped Category slice technical PASS trên `000e48b`: 5/5 PR workflows, 50/50 .NET và 10/10 real Chromium mỗi profile, 14/14 dedicated Category tests mỗi profile (subset). Owner đã cho phép merge/closeout; hiệu lực khi PR merge vào main. WF-03 mới hoàn thành slice Category; Task 12 Part CRUD chưa bắt đầu. Không re-estimate dựa trên ngày CI: phần allocation còn lại Task 12–17 là 15–23 ED cơ sở, 19–29 ED với 25% contingency, chỉ là phép tính từ approved Task 10 breakdown. P2 exit OPEN.
 
+**Task 12 closeout (15/12/2026):** [PR #12](https://github.com/chung6a8m/MyInvenTree/pull/12), [evidence/handoff](compatibility/task12-closeout.md). Scoped Part slice technical PASS trên `fef0bcb`: 7/7 PR workflows, 66/66 .NET và 11/11 real Chromium mỗi profile, 16/16 dedicated Part tests (subset); owner authorized conditional closeout/merge, hiệu lực khi PR merge. WF-03 có Category và Part slices; Parameters còn mở. Task 13–17 còn 12–19 ED, 15–24 ED có dự phòng 25%, chỉ là phép tính từ approved allocation; không phải actual. P2 exit OPEN.
+
 P2 phải chứng minh một **vertical slice** hoàn chỉnh trên Part, không chỉ tạo bảng. P3 ưu tiên invariant stock trước mở rộng UI: nhận, chuyển, điều chỉnh; kiểm chứng permission, concurrent requests, serial/batch trace và lỗi rollback. Những tính năng chưa port phải bị vô hiệu hóa/ghi rõ khi pilot.
 
 **Gate pilot sau P3:** dữ liệu và quyền đúng, concurrency/retry đã kiểm thử, lịch sử có thể đối soát, backup/restore rehearsal, người dùng kho có thể dùng các luồng đã duyệt.

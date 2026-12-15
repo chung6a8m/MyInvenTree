@@ -58,3 +58,8 @@ Added a real PostgreSQL/HTTP scenario: assign and move only with exact source an
 ### P1 metadata regression correction
 
 [Foundation 49478569019](https://github.com/chung6a8m/MyInvenTree/actions/runs/49478569019) failed 1/4 compatibility tests on both profiles at GET.locked.help_text after the supplemental patch altered help text. Restore both baseline help_text strings (locked and units) instead of weakening the canonical schema comparison or changing fixture bytes. The actual captured lock lifecycle and finite supported units remain enforced and documented above. This is a metadata-only correction; all selected validators and new tests remain. Prior head 0533c0d target [49478569008](https://github.com/chung6a8m/MyInvenTree/actions/runs/49478569008) had 3/3 schema and 12/12 HTTP passed per Debug/Release, no skips. Verify new head across all workflows before closure.
+
+
+## Final round-2 disposition
+
+All seven PR workflows PASS on executable `fef0bcb`; 16/16 dedicated Part tests, 66/66 full .NET and 11/11 actual Chromium per Debug/Release. Latest two ZIP and 280 JSON hashes independently verified, with supplemental state/units checks. Round-1 findings and canonical help-text regression resolved; no new blocker. See [final closeout](task12-closeout.md) for exact evidence, known differences, scope and handoff. Earlier IN PROGRESS/open-work sections are historical checkpoints. Owner conditionally authorized closeout/merge; effective only upon successful PR #12 merge. No new canonical fixtures, Task 13 start or P2 exit.
