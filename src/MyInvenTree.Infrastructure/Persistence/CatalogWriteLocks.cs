@@ -27,6 +27,16 @@ public static class CatalogWriteLocks
             .ToListAsync(ct)).ToArray();
     }
 
+    public static async Task LockGrantsAsync(MyInvenTreeDbContext db, IEnumerable<long> accountIds, CancellationToken ct)
+    {
+        RequireTransaction(db);
+        var ids = accountIds.Distinct().OrderBy(x => x).ToArray();
+        if (ids.Length == 0) return;
+        _ = await db.Database.SqlQuery<long>(
+            $"SELECT account_id AS \"Value\" FROM auth_permission_grants WHERE account_id = ANY({ids}) ORDER BY account_id, resource, action, resource_id FOR UPDATE")
+            .ToListAsync(ct);
+    }
+
     public static async Task LockTreeAsync(MyInvenTreeDbContext db, CancellationToken ct)
     {
         RequireTransaction(db);
