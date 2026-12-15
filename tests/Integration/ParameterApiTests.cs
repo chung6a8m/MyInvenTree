@@ -576,4 +576,97 @@ public sealed class ParameterApiTests
         Assert.Equal(before, await f.DomainSnapshot(ct));
         _ = await f.Create(actor, new { name = "T13 explicit no copy", category = child, copy_category_parameters = false }, ct);
     }
+
+    [Fact]
+    public async Task Metadata_CreateRequiresEligibleParentsTemplatesAndConsistentContext()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var actor = await Editor(f, "editor", ct);
+        var part = await f.Create(actor, new { name = "T13 eligible" }, ct);
+        var locked = await f.Create(actor, new { name = "T13 locked", locked = true }, ct);
+        var category = await f.SeedCategory("T13 eligible category", "editor", ct);
+        var options = new HttpMethod("OPTIONS");
+        async Task Check(string path, bool expected, object? body = null)
+        {
+            using var result = await f.Send(options, path, actor, ct, body);
+            Status(HttpStatusCode.OK, result);
+            Assert.Equal(expected, (await Body(result, ct))["actions"]!["POST"] is not null);
+        }
+        await Check(Parameters, false);
+        await Check(Assignments, false);
+        var template = await Template(f, actor, "T13 eligible template", ct);
+        await Check(Parameters, true);
+        await Check(Assignments, true);
+        var valid = Parameters + "?model_type=part&model_id=" + Id(part) + "&template=" + Id(template);
+        await Check(valid, true, new { model_type = "part.part", model_id = part, template });
+        await Check(valid, false, new { model_id = locked, template });
+        await Check(Parameters + "?model_id=" + Id(locked), false);
+        await Check(Parameters + "?model_id=" + Id(locked), false, new { model_id = part, template });
+        await Check(Parameters + "?model_type=auth.user&model_id=" + Id(part), false);
+        await Check(Parameters + "?model_id=" + Id(part) + "&model_id=" + Id(locked), false);
+        await Check(Assignments + "?category=" + Id(category) + "&template=" + Id(template), true);
+        using (var disabled = await f.Send(HttpMethod.Patch, Detail(Templates, template), actor, ct, new { enabled = false }))
+            Status(HttpStatusCode.OK, disabled);
+        await Check(valid, false);
+        await Check(Parameters, false);
+        await Check(Assignments, false);
+        using (var reenabled = await f.Send(HttpMethod.Patch, Detail(Templates, template), actor, ct, new { enabled = true }))
+            Status(HttpStatusCode.OK, reenabled);
+        Assert.True(await f.ManageGrant("second", "editor", "change", part, false, ct));
+        await Check(Parameters, false);
+        await Check(valid, false);
+    }
+
+    [Fact]
+    public async Task ReferencedParents_MetadataAndDeletionRemainRestrictive()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var actor = await Editor(f, "editor", ct);
+        var category = await f.SeedCategory("T13 referenced parent", "editor", ct);
+        var part = await f.Create(actor, new { name = "T13 inactive referenced part", active = false }, ct);
+        var template = await Template(f, actor, "T13 reference", ct);
+        var assignment = await Assign(f, actor, category, template, "Default", ct);
+        var value = await Value(f, actor, part, template, "Original", ct);
+        await f.GrantResource("editor", "partcategory", "delete", category, ct);
+        await f.GrantResource("editor", "part", "delete", part, ct);
+        var categoryPath = Detail("/api/part/category/", category);
+        var partPath = Detail("/api/part/", part);
+        async Task CheckDelete(string path, bool allowed)
+        {
+            using var metadata = await f.Send(new HttpMethod("OPTIONS"), path, actor, ct);
+            Status(HttpStatusCode.OK, metadata);
+            Assert.Equal(allowed, (await Body(metadata, ct))["actions"]!["DELETE"] is not null);
+        }
+        var before = await f.DomainSnapshot(ct);
+        await CheckDelete(categoryPath, false);
+        await CheckDelete(partPath, false);
+        using (var denied = await f.Send(HttpMethod.Delete, categoryPath, actor, ct,
+            new { delete_parts = false, delete_child_categories = false }))
+            Status(HttpStatusCode.BadRequest, denied);
+        using (var denied = await f.Send(HttpMethod.Delete, partPath, actor, ct))
+            Status(HttpStatusCode.BadRequest, denied);
+        Assert.Equal(before, await f.DomainSnapshot(ct));
+
+        // Parent delete permission alone never authorizes deletion of a child.
+        using (var denied = await f.Send(HttpMethod.Delete, Detail(Parameters, value), actor, ct))
+            Status(HttpStatusCode.Forbidden, denied);
+        await f.GrantResource("editor", ParameterResource, "delete", value, ct);
+        await f.GrantResource("editor", AssignmentResource, "delete", assignment, ct);
+        before = await f.DomainSnapshot(ct);
+        using (var csrf = await f.Send(HttpMethod.Delete, Detail(Parameters, value), actor, ct, csrf: false))
+            Status(HttpStatusCode.Forbidden, csrf);
+        Assert.Equal(before, await f.DomainSnapshot(ct));
+        foreach (var item in new[] { (Parameters, ParameterResource, value), (Assignments, AssignmentResource, assignment) })
+        {
+            using var deleted = await f.Send(HttpMethod.Delete, Detail(item.Item1, item.Item3), actor, ct);
+            Status(HttpStatusCode.NoContent, deleted);
+            Assert.Empty(await f.ResourceActions("editor", item.Item2, item.Item3, ct));
+            using var hidden = await f.Send(HttpMethod.Get, Detail(item.Item1, item.Item3), actor, ct);
+            Status(HttpStatusCode.NotFound, hidden);
+        }
+        await CheckDelete(categoryPath, true);
+        await CheckDelete(partPath, true);
+    }
 }

@@ -109,7 +109,11 @@ internal static class PartEndpoints
         if (bodyError is not null) return bodyError;
         http.Response.Headers.Allow = id.HasValue ? "GET, PUT, PATCH, DELETE, HEAD, OPTIONS" : "GET, POST, HEAD, OPTIONS";
         IResult result;
-        if (options) result = Metadata(http, access, part, settings);
+        if (options)
+        {
+            var referenced = part is not null && await db.CatalogPartParameters.AnyAsync(p => p.PartId == part.Id, ct);
+            result = Metadata(http, access, part, settings, referenced);
+        }
         else if (part is not null)
             result = HttpMethods.IsHead(http.Request.Method) ? Head(http) : Results.Json(Row(part, categories,
                 Truth(http.Request.Query["category_detail"].LastOrDefault()), Truth(http.Request.Query["path_detail"].LastOrDefault())));
@@ -257,7 +261,7 @@ internal static class PartEndpoints
             results = all.Skip(offset).Take(limit).Select(Project).ToArray() });
     }
 
-    private static IResult Metadata(HttpContext http, CategoryAccess access, CatalogPart? part, PartSettings settings)
+    private static IResult Metadata(HttpContext http, CategoryAccess access, CatalogPart? part, PartSettings settings, bool referenced)
     {
         JsonObject Fields(OptionsAction action)
         {
@@ -289,7 +293,7 @@ internal static class PartEndpoints
         var actions = new JsonObject { ["GET"] = Fields(OptionsAction.Get) };
         if (part is null && access.Collection("add", Resource)) actions["POST"] = Fields(OptionsAction.Post);
         if (part is not null && access.Object("change", part.Id, Resource)) actions["PUT"] = Fields(OptionsAction.Put);
-        if (part is not null && access.Object("delete", part.Id, Resource) && PartRules.MayDelete(part.Active, part.Locked, settings.EnableLocking))
+        if (part is not null && !referenced && access.Object("delete", part.Id, Resource) && PartRules.MayDelete(part.Active, part.Locked, settings.EnableLocking))
             actions["DELETE"] = new JsonObject();
         var result = new JsonObject
         {

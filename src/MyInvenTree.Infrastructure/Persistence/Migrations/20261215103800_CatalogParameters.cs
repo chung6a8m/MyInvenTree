@@ -87,6 +87,29 @@ public partial class CatalogParameters : Migration
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        // Offline maintenance only. Never destroy live parameter data or recycle
+        // IDs while exact grants/audit still refer to the previous schema.
+        // The shared catalog lock also serializes this check with supported writers.
+        migrationBuilder.Sql("""
+            SELECT pg_advisory_xact_lock(1296651264, 11);
+            DO $guard$
+            BEGIN
+                IF EXISTS (SELECT 1 FROM catalog_part_parameters)
+                   OR EXISTS (SELECT 1 FROM catalog_category_parameter_templates)
+                   OR EXISTS (SELECT 1 FROM catalog_parameter_templates)
+                   OR EXISTS (SELECT 1 FROM auth_permission_grants
+                       WHERE resource IN ('parametertemplate','partcategoryparametertemplate','parameter')
+                         AND resource_id <> '')
+                   OR EXISTS (SELECT 1 FROM catalog_audit_events
+                       WHERE resource IN ('parametertemplate','partcategoryparametertemplate','parameter')
+                         AND resource_id <> '')
+                THEN
+                    RAISE EXCEPTION 'Parameter downgrade requires unused tables and no exact grant or audit history; restore a verified backup instead.'
+                        USING ERRCODE = '55000';
+                END IF;
+            END
+            $guard$;
+            """);
         migrationBuilder.DropTable("catalog_part_parameters");
         migrationBuilder.DropTable("catalog_category_parameter_templates");
         migrationBuilder.DropTable("catalog_parameter_templates");

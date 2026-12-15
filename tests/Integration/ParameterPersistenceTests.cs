@@ -131,4 +131,54 @@ public sealed class ParameterPersistenceTests
             Assert.Equal("701", (await db.AuthPermissionGrants.SingleAsync(ct)).ResourceId);
         }
     }
+
+    [Fact]
+    public async Task Downgrade_RejectsLiveRowsAndStaleGrantOrAuditHistory()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var pg = Container();
+        await pg.StartAsync(ct);
+        var connection = pg.GetConnectionString();
+        long templateId;
+        await using (var db = Context(connection))
+        {
+            await db.Database.MigrateAsync(ct);
+            var template = new CatalogParameterTemplate { Name = "Preserve on downgrade" };
+            db.Add(template);
+            db.AuthUsers.Add(new AuthUser { Id = 51, Username = "p2", NormalizedUsername = "P2",
+                DisplayName = "P2", Email = "p2@example.invalid", PasswordHash = "synthetic" });
+            await db.SaveChangesAsync(ct);
+            templateId = template.Id;
+        }
+        async Task Refuse()
+        {
+            await using var db = Context(connection);
+            var error = await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>().MigrateAsync(Prior, ct));
+            Assert.Equal("55000", error.SqlState);
+            await using var verify = Context(connection);
+            Assert.Equal(Current, (await verify.Database.GetAppliedMigrationsAsync(ct)).Last());
+        }
+        await Refuse();
+        var resourceId = templateId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await using (var db = Context(connection))
+        {
+            Assert.Equal(templateId, (await db.CatalogParameterTemplates.SingleAsync(ct)).Id);
+            db.CatalogParameterTemplates.Remove(await db.CatalogParameterTemplates.SingleAsync(ct));
+            db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = 51, Resource = "parametertemplate",
+                Action = "view", ResourceId = resourceId });
+            await db.SaveChangesAsync(ct);
+        }
+        await Refuse();
+        await using (var db = Context(connection))
+        {
+            Assert.Equal(resourceId, (await db.AuthPermissionGrants.SingleAsync(ct)).ResourceId);
+            db.AuthPermissionGrants.Remove(await db.AuthPermissionGrants.SingleAsync(ct));
+            db.CatalogAuditEvents.Add(new CatalogAuditEvent { ActorId = 51, Resource = "parametertemplate",
+                ResourceId = resourceId, Operation = "delete", CreatedAtUtc = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync(ct);
+        }
+        await Refuse();
+        await using var retained = Context(connection);
+        Assert.Equal(resourceId, (await retained.CatalogAuditEvents.SingleAsync(ct)).ResourceId);
+    }
 }

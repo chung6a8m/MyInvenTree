@@ -64,7 +64,14 @@ internal static class CategoryEndpoints
             id.HasValue ? "GET, PUT, PATCH, DELETE, HEAD, OPTIONS" : "GET, POST, HEAD, OPTIONS";
         IResult result;
         if (HttpMethods.IsOptions(http.Request.Method))
-            result = Metadata(http, snap, access, id, tree);
+        {
+            // Eligibility must consider all dependencies, not just visible counts.
+            var referenced = id.HasValue &&
+                (await db.CatalogCategories.AnyAsync(c => c.ParentId == id, ct) ||
+                 await db.CatalogParts.AnyAsync(p => p.CategoryId == id, ct) ||
+                 await db.CatalogCategoryParameterTemplates.AnyAsync(a => a.CategoryId == id, ct));
+            result = Metadata(http, snap, access, id, tree, referenced);
+        }
         else if (id is long detail)
             result = HttpMethods.IsHead(http.Request.Method) ? Head(http) :
                 Results.Json(snap.Row(snap.Nodes.Single(n => n.Id == detail), path: Truth(http.Request.Query["path_detail"].LastOrDefault())));
@@ -288,7 +295,7 @@ internal static class CategoryEndpoints
         }
         return fields;
     }
-    private static IResult Metadata(HttpContext http, CategorySnapshot snap, CategoryAccess access, long? id, bool tree)
+    private static IResult Metadata(HttpContext http, CategorySnapshot snap, CategoryAccess access, long? id, bool tree, bool referenced)
     {
         var actions = new Dictionary<string, object?> { ["GET"] = Fields(id, tree, false) };
         if (!tree && id is null && access.Collection("add")) actions["POST"] = Fields(null, false, true);
@@ -297,7 +304,7 @@ internal static class CategoryEndpoints
             var node = snap.Nodes.Single(n => n.Id == pk);
             if (access.Object("change", pk))
                 actions["PUT"] = Fields(pk, false, node.ParentId is null || access.Object("change", node.ParentId.Value));
-            if (access.Object("delete", pk))
+            if (!referenced && access.Object("delete", pk))
                 actions["DELETE"] = new Dictionary<string, object?>
                 {
                     ["delete_child_categories"] = new Dictionary<string, object?>(Field("boolean", "Delete Subcategories", true)) { ["default"] = false },

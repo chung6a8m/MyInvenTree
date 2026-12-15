@@ -75,6 +75,8 @@ jobs:
               "NumericBoundary_ExactToleranceAndRepresentableDecimalOverHttp",
               "Metadata_ReadOnlyLinksContextAndExactActions",
               "DefaultCopy_BlankDisabledAndRevokedAssignmentRollback",
+              "Metadata_CreateRequiresEligibleParentsTemplatesAndConsistentContext",
+              "ReferencedParents_MetadataAndDeletionRemainRestrictive",
           }
           results = root.findall(".//{*}UnitTestResult")
           actual = {r.attrib["testName"].rsplit(".", 1)[-1] for r in results}
@@ -82,7 +84,31 @@ jobs:
               raise SystemExit(f"Missing mandatory tests: {sorted(expected - actual)}")
           if total < len(expected) or total != executed or total != passed:
               raise SystemExit(f"Parameter acceptance not GREEN: {total=}, {executed=}, {passed=}")
-          print(f"{passed}/{total} passed; no skips")
+          print(f"{passed}/{total} HTTP tests passed; no skips")
+          for path, names in (
+              ("tests/Unit/TestResults/parameter-unit.trx", {
+                  "TemplateValidation_EnforcesFieldsAndExactChoiceIdentity",
+                  "Values_PreserveRawTextAndValidateChoicesAndBlankDefaults",
+                  "Units_ExactConversionsAndIncompatibleValues",
+                  "DecimalBoundary_RejectsOverflowUnderflowAndSilentRounding",
+                  "NumericUniqueness_InclusiveRelativeBoundaryZeroAndExtremeValues",
+              }),
+              ("tests/Integration/TestResults/parameter-persistence.trx", {
+                  "CleanMigration_TypedForeignKeysAndUniquenessConstraints",
+                  "PopulatedUpgrade_PreservesCatalogAndGrantsAndIsRepeatable",
+                  "Downgrade_RejectsLiveRowsAndStaleGrantOrAuditHistory",
+              }),
+          ):
+              report = ET.parse(path)
+              counters = report.find(".//{*}ResultSummary/{*}Counters")
+              rows = report.findall(".//{*}UnitTestResult")
+              actual_names = {r.attrib["testName"].rsplit(".", 1)[-1] for r in rows}
+              if counters is None or not names <= actual_names or len(rows) != len(actual_names):
+                  raise SystemExit(f"Missing/duplicate mandatory tests in {path}: {sorted(names - actual_names)}")
+              count = len(rows)
+              if any(int(counters.attrib[key]) != count for key in ("total", "executed", "passed")):
+                  raise SystemExit(f"Non-GREEN test counters in {path}")
+              print(f"{path}: {count}/{count} passed; no skips")
           PY
       - name: Upload TRX results including expected initial RED
         if: always()

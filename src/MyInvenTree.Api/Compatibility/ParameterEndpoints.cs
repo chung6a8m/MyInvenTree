@@ -107,20 +107,10 @@ internal static class ParameterEndpoints
         var canCreate = id is null && grants.Collection("add", resource) &&
             (resource == Template || (grants.Collection("view", Template) &&
                 grants.Collection("view", resource == Assignment ? CategoryAccess.Resource : PartAccess.Resource)));
-        // Context may further restrict advertised actions; never use it to grant access.
+        // Context only narrows authority. Check both body and query (including
+        // disagreement), parent locking, and existence of eligible visible choices.
         if (canCreate && resource != Template)
-        {
-            var parentField = resource == Assignment ? "category" : "model_id";
-            if (input.TryGetValue(parentField, out var parentValue))
-                canCreate = TryId(parentValue, out var parent) && access.ParentAllows(resource, parent, "change");
-            else if (http.Request.Query[parentField].LastOrDefault() is { Length: > 0 } parentText)
-                canCreate = PartInput.TryId(parentText, out var queryParent) && access.ParentAllows(resource, queryParent, "change");
-            if (input.TryGetValue("template", out var templateValue))
-                canCreate &= TryId(templateValue, out var templateId) &&
-                    access.Templates.TryGetValue(templateId, out var template) && template.Enabled;
-            if (resource == Value && input.TryGetValue("model_type", out var model))
-                canCreate &= model.ValueKind == JsonValueKind.String && ParameterRules.IsPartModel(model.GetString());
-        }
+            canCreate = HasCreateContext(http.Request, input, access, resource, settings);
         var referenced = row is not null && resource == Template && await ReferencedAsync(db, row.Id, ct);
         var change = row is not null && CanChange(access, resource, row, "change", settings);
         var delete = row is not null && CanChange(access, resource, row, "delete", settings);
@@ -143,6 +133,46 @@ internal static class ParameterEndpoints
         }
         await tx.CommitAsync(ct);
         return result;
+    }
+
+    private static bool TryContextId(HttpRequest request, Dictionary<string, JsonElement> input,
+        string field, out long? id)
+    {
+        id = null;
+        if (request.Query.TryGetValue(field, out var query))
+        {
+            if (query.Count != 1 || !PartInput.TryId(query[0], out var parsed)) return false;
+            id = parsed;
+        }
+        if (input.TryGetValue(field, out var raw))
+        {
+            if (!TryId(raw, out var parsed) || (id.HasValue && id.Value != parsed)) return false;
+            id = parsed;
+        }
+        return true;
+    }
+
+    private static bool HasCreateContext(HttpRequest request, Dictionary<string, JsonElement> input,
+        ParameterAccess access, string resource, PartSettings settings)
+    {
+        var parentField = resource == Assignment ? "category" : "model_id";
+        if (!TryContextId(request, input, parentField, out var parent) ||
+            !TryContextId(request, input, "template", out var template)) return false;
+        if (resource == Value)
+        {
+            if (request.Query.TryGetValue("model_type", out var modelQuery) &&
+                (modelQuery.Count != 1 || !ParameterRules.IsPartModel(modelQuery[0]))) return false;
+            if (input.TryGetValue("model_type", out var model) &&
+                (model.ValueKind != JsonValueKind.String || !ParameterRules.IsPartModel(model.GetString()))) return false;
+        }
+        bool EligibleParent(long pk) => access.ParentAllows(resource, pk, "change") &&
+            (resource != Value || !settings.EnableLocking || !access.Parts[pk].Locked);
+        bool EligibleTemplate(long pk) => access.Templates.TryGetValue(pk, out var t) && t.Enabled;
+        var parents = resource == Assignment
+            ? access.Categories.Nodes.Select(n => n.Id)
+            : access.Parts.Keys.AsEnumerable();
+        return (parent is long p ? EligibleParent(p) : parents.Any(EligibleParent)) &&
+            (template is long t ? EligibleTemplate(t) : access.Templates.Keys.Any(EligibleTemplate));
     }
 
     internal static Dictionary<string, object?> TemplateRow(CatalogParameterTemplate t) => new()
