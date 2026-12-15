@@ -130,7 +130,6 @@ public sealed class PartApiTests
         {
             new { name = "Part T12 stock", initial_stock = new { quantity = 1 } },
             new { name = "Part T12 supplier", initial_supplier = new { supplier = 1, sku = "X" } },
-            new { name = "Part T12 parameters", copy_category_parameters = true },
             new { name = "Part T12 duplicate", duplicate = new { original = 1, copy_bom = true } },
             new { name = "Part T12 revision", revision_of = 1, revision = "A" },
             new { name = "Part T12 variant", variant_of = 1 },

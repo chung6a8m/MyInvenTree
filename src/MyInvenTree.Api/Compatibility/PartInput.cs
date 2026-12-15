@@ -146,7 +146,7 @@ internal static class PartInput
                 case "default_expiry": part.DefaultExpiry = Expiry(value); break;
                 case "minimum_stock": part.MinimumStock = Threshold(value, key); break;
                 case "maximum_stock": part.MaximumStock = Threshold(value, key); break;
-                case "copy_category_parameters" when creating && !Bool(value, key): break;
+                case "copy_category_parameters" when creating: _ = Bool(value, key); break;
                 // Explicit absent relation defaults only. No effectful payload is accepted.
                 case "default_location" or "responsible" or "revision_of" or "variant_of" when value.ValueKind == JsonValueKind.Null: break;
                 default: throw new PartValidation(key, "This field is not supported in Task 12.");

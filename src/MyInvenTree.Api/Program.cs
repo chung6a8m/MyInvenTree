@@ -45,6 +45,7 @@ app.MapMyInvenTreeBootstrap();
 app.MapMyInvenTreeOptions();
 app.MapMyInvenTreeCategories();
 app.MapMyInvenTreeParts();
+app.MapMyInvenTreeParameters();
 
 // Liveness checks the HTTP process only; future dependency checks belong to readiness.
 app.MapHealthChecks("/health/live", new HealthCheckOptions

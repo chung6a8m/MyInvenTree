@@ -463,7 +463,8 @@ internal static class CategoryEndpoints
                     var deleteChildren = Bool(input["delete_child_categories"], "delete_child_categories");
                     var hasChildren = categories.Any(c => c.ParentId == id);
                     var hasParts = await db.CatalogParts.AnyAsync(p => p.CategoryId == id, ct);
-                    if (!CategoryRules.MayDelete(hasChildren, hasParts, deleteChildren, deleteParts))
+                    if (!CategoryRules.MayDelete(hasChildren, hasParts, deleteChildren, deleteParts) ||
+                        await db.CatalogCategoryParameterTemplates.AnyAsync(a => a.CategoryId == id, ct))
                         return Error("non_field_errors", "Only empty, unreferenced categories can be deleted; cascading deletion is unsupported.");
                     var exact = await db.AuthPermissionGrants.Where(g => g.Resource == CategoryAccess.Resource && g.ResourceId == resourceId).ToArrayAsync(ct);
                     db.AuthPermissionGrants.RemoveRange(exact);

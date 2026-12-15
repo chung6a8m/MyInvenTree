@@ -80,7 +80,7 @@ internal static class ParameterMutation
         var selected = ancestors.SelectMany(id => assignments.Where(a => a.CategoryId == id).OrderBy(a => a.Id))
             .Where(a => templates[a.TemplateId].UniqueMode == 0).DistinctBy(a => a.TemplateId).ToArray();
         if (selected.Length == 0) return;
-        if (!CanCopy(access) || selected.Any(a =>
+        if (!CanCopy(access) || !access.Collection("change", PartAccess.Resource) || selected.Any(a =>
             !access.Object("view", a.Id, ParameterGrantManager.Assignment) ||
             !access.Object("view", a.TemplateId, ParameterGrantManager.Template)))
             throw new PartValidation("copy_category_parameters", "Cannot copy category parameters.");
