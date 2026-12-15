@@ -1,0 +1,393 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using MyInvenTree.Infrastructure.Persistence;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+namespace MyInvenTree.IntegrationTests;
+
+// First independent RED tests for owner-approved stage boundaries and the real
+// PostgreSQL/HTTP pipeline. No fixture replay, no production changes in this commit.
+// Owning-task capture may refine serializer-specific expectations in later tests.
+public sealed class PartApiTests
+{
+    private const string Route = "/api/part/";
+    private const string Session = "/api/auth/v1/auth/session";
+    private const string Login = "/api/auth/v1/auth/login";
+    private const string Resource = "part";
+    private static readonly HttpMethod Options = new("OPTIONS");
+    private static string Id(long id) => id.ToString(CultureInfo.InvariantCulture);
+    private static string Detail(long id) => Route + Id(id) + "/";
+    private static async Task<JsonNode> Body(HttpResponseMessage response, CancellationToken ct) =>
+        JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))!;
+    private static void Status(HttpStatusCode expected, HttpResponseMessage response) =>
+        Assert.Equal(expected, response.StatusCode);
+
+    [Fact]
+    public async Task CreateEditSearchDelete_PersistsAndProvisionsExactGrants()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var category = await f.SeedCategory("Visible category", "editor", ct);
+        var pk = await f.Create(editor, new
+        {
+            name = "Part T12 lifecycle", IPN = "T12-LIFE", revision = "A", category,
+            description = "First description", units = "pcs", purchaseable = true,
+            copy_category_parameters = false
+        }, ct);
+        Assert.Equal(new[] { "change", "view" }, await f.ExactActions("editor", pk, ct));
+        var saved = await f.Persisted(pk, ct);
+        Assert.NotNull(saved);
+        Assert.Equal(category, saved.CategoryId);
+        Assert.Equal("T12-LIFE", saved.InternalPartNumber);
+        using (var read = await f.Send(HttpMethod.Get, Detail(pk), editor, ct))
+        {
+            Status(HttpStatusCode.OK, read);
+            Assert.Equal(category, (await Body(read, ct))["category"]!.GetValue<long>());
+        }
+        using (var edit = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct,
+            new { name = "Part T12 renamed", revision = "B", description = "Edited description" }))
+            Status(HttpStatusCode.OK, edit);
+        saved = await f.Persisted(pk, ct);
+        Assert.NotNull(saved);
+        Assert.Equal("Part T12 renamed", saved.Name);
+        Assert.Equal("B", saved.Revision);
+        Assert.Equal("T12-LIFE", saved.InternalPartNumber);
+        Assert.Equal(category, saved.CategoryId);
+        // Search after a separate real login, not the response of the mutation.
+        var fresh = await f.SignIn("editor", ct);
+        using (var list = await f.Send(HttpMethod.Get, Route + "?search=T12%20renamed&category=" + Id(category) + "&cascade=false&limit=1", fresh, ct))
+        {
+            Status(HttpStatusCode.OK, list);
+            var body = await Body(list, ct);
+            Assert.Equal(1, body["count"]!.GetValue<int>());
+            Assert.Equal(pk, Assert.Single(body["results"]!.AsArray())!["pk"]!.GetValue<long>());
+        }
+        using (var denied = await f.Send(HttpMethod.Delete, Detail(pk), fresh, ct))
+            Status(HttpStatusCode.Forbidden, denied);
+        await f.Grant("editor", "delete", pk, ct);
+        using (var active = await f.Send(HttpMethod.Delete, Detail(pk), fresh, ct))
+            Status(HttpStatusCode.BadRequest, active);
+        using (var inactive = await f.Send(HttpMethod.Patch, Detail(pk), fresh, ct, new { active = false }))
+            Status(HttpStatusCode.OK, inactive);
+        using (var delete = await f.Send(HttpMethod.Delete, Detail(pk), fresh, ct))
+            Status(HttpStatusCode.NoContent, delete);
+        Assert.Null(await f.Persisted(pk, ct));
+        Assert.Empty(await f.ExactActions("editor", pk, ct));
+        using var gone = await f.Send(HttpMethod.Get, Detail(pk), fresh, ct);
+        Status(HttpStatusCode.NotFound, gone);
+    }
+
+    [Fact]
+    public async Task CollectionAndDetail_HideUnauthorizedPartAndCategoryAncestorsBeforePaging()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var root = await f.SeedCategory("Hidden root", "editor", ct);
+        var child = await f.SeedCategory("Visible child with hidden ancestor", "reader", ct, root);
+        var hidden = await f.SeedPart("Part T12 hidden", child, "reader", ct);
+        var visible = await f.SeedPart("Part T12 visible", null, "reader", ct);
+        _ = await f.SeedPart("Part T12 ungranted", null, "editor", ct);
+        var reader = await f.SignIn("reader", ct);
+        using (var list = await f.Send(HttpMethod.Get, Route + "?search=T12&limit=1", reader, ct))
+        {
+            Status(HttpStatusCode.OK, list);
+            var body = await Body(list, ct);
+            Assert.Equal(1, body["count"]!.GetValue<int>());
+            Assert.Equal(visible, Assert.Single(body["results"]!.AsArray())!["pk"]!.GetValue<long>());
+            Assert.Null(body["next"]);
+        }
+        foreach (var method in new[] { HttpMethod.Get, HttpMethod.Head, Options })
+        {
+            using var denied = await f.Send(method, Detail(hidden), reader, ct);
+            Status(HttpStatusCode.NotFound, denied);
+        }
+        using (var detail = await f.Send(HttpMethod.Get, Detail(visible), reader, ct))
+            Status(HttpStatusCode.OK, detail);
+        using (var forbidden = await f.Send(HttpMethod.Get, Route, await f.SignIn("restricted", ct), ct))
+            Status(HttpStatusCode.Forbidden, forbidden);
+        using var anon = await f.Send(HttpMethod.Get, Route, null, ct);
+        Status(HttpStatusCode.Unauthorized, anon);
+    }
+
+    [Fact]
+    public async Task UnsupportedCrossModuleEffects_RejectAtomicallyEvenWhenCalledDirectly()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var before = await f.Counts(ct);
+        var requests = new object[]
+        {
+            new { name = "Part T12 stock", initial_stock = new { quantity = 1 } },
+            new { name = "Part T12 supplier", initial_supplier = new { supplier = 1, sku = "X" } },
+            new { name = "Part T12 parameters", copy_category_parameters = true },
+            new { name = "Part T12 duplicate", duplicate = new { original = 1, copy_bom = true } },
+            new { name = "Part T12 revision", revision_of = 1, revision = "A" },
+            new { name = "Part T12 variant", variant_of = 1 },
+            new { name = "Part T12 location", default_location = 1 }
+        };
+        foreach (var request in requests)
+        {
+            using var rejected = await f.Send(HttpMethod.Post, Route, editor, ct, request);
+            Status(HttpStatusCode.BadRequest, rejected);
+            Assert.Equal(before, await f.Counts(ct));
+        }
+    }
+
+    [Fact]
+    public async Task Create_RejectsStructuralHiddenAndMissingCategoriesAndInvalidName()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var structural = await f.SeedCategory("Structural", "editor", ct, structural: true);
+        var hidden = await f.SeedCategory("Hidden", "second", ct);
+        var before = await f.Counts(ct);
+        foreach (var category in new[] { structural, hidden, 2147483647L })
+        {
+            using var invalid = await f.Send(HttpMethod.Post, Route, editor, ct,
+                new { name = "Part T12 invalid category", category, copy_category_parameters = false });
+            Status(HttpStatusCode.BadRequest, invalid);
+            Assert.NotNull((await Body(invalid, ct))["category"]);
+            Assert.Equal(before, await f.Counts(ct));
+        }
+        using var invalidName = await f.Send(HttpMethod.Post, Route, editor, ct,
+            new { name = " ", copy_category_parameters = false });
+        Status(HttpStatusCode.BadRequest, invalidName);
+        Assert.NotNull((await Body(invalidName, ct))["name"]);
+        Assert.Equal(before, await f.Counts(ct));
+    }
+
+    [Fact]
+    public async Task ConcurrentDuplicateTuple_OnlyOnePartAndCreatorGrantSetCommits()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var second = await f.SignIn("second", ct);
+        var payload = new { name = "Part T12 duplicate tuple", IPN = "T12-DUP", revision = "A",
+            copy_category_parameters = false };
+        var pending = new[] { f.Send(HttpMethod.Post, Route, editor, ct, payload),
+                              f.Send(HttpMethod.Post, Route, second, ct, payload) };
+        var results = await Task.WhenAll(pending);
+        try
+        {
+            var success = Assert.Single(results.Where(r => r.StatusCode == HttpStatusCode.Created));
+            Assert.Single(results.Where(r => r.StatusCode == HttpStatusCode.BadRequest));
+            var pk = (await Body(success, ct))["pk"]!.GetValue<long>();
+            Assert.Equal(1, (await f.Counts(ct)).Parts);
+            var winner = ReferenceEquals(success, results[0]) ? "editor" : "second";
+            var loser = winner == "editor" ? "second" : "editor";
+            Assert.Equal(new[] { "change", "view" }, await f.ExactActions(winner, pk, ct));
+            Assert.Empty(await f.ExactActions(loser, pk, ct));
+        }
+        finally { foreach (var result in results) result.Dispose(); }
+    }
+
+    [Fact]
+    public async Task Update_ValidatesAuthorizationCsrfAndPayloadWithoutPartialMutation()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var pk = await f.SeedPart("Part T12 original", null, "editor", ct);
+        await f.Grant("editor", "change", pk, ct);
+        await f.Grant("reader", "view", pk, ct);
+        var editor = await f.SignIn("editor", ct);
+        var reader = await f.SignIn("reader", ct);
+        var second = await f.SignIn("second", ct);
+        var before = await f.Counts(ct);
+        using (var hidden = await f.Send(HttpMethod.Patch, Detail(pk), second, ct, "invalid body"))
+            Status(HttpStatusCode.NotFound, hidden);
+        using (var denied = await f.Send(HttpMethod.Patch, Detail(pk), reader, ct, new { name = "Forbidden" }))
+            Status(HttpStatusCode.Forbidden, denied);
+        using (var csrf = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, new { name = "Forged" }, csrf: false))
+            Status(HttpStatusCode.Forbidden, csrf);
+        using (var invalid = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct,
+            new { name = "Must roll back", category = 2147483647 }))
+            Status(HttpStatusCode.BadRequest, invalid);
+        Assert.Equal("Part T12 original", (await f.Persisted(pk, ct))!.Name);
+        Assert.Equal(before, await f.Counts(ct));
+    }
+
+    private sealed record Cookies(string SessionKey, string CsrfToken);
+    private sealed record Counts(int Parts, int Grants, int Audit);
+
+    private sealed class Scenario : IAsyncDisposable
+    {
+        private readonly PostgreSqlContainer postgres;
+        private readonly WebApplicationFactory<Program> factory;
+        private readonly WebApplicationFactory<Program> host;
+        private readonly HttpClient client;
+        private readonly string password = Guid.NewGuid().ToString("N");
+
+        private Scenario(PostgreSqlContainer postgres)
+        {
+            this.postgres = postgres;
+            factory = new WebApplicationFactory<Program>();
+            host = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:MyInvenTree"] = postgres.GetConnectionString(),
+                    ["Authentication:PublicOrigin"] = "https://localhost"
+                })));
+            client = host.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false
+            });
+        }
+
+        public static async Task<Scenario> Start(CancellationToken ct)
+        {
+            var postgres = new PostgreSqlBuilder("postgres:17-bookworm").WithDatabase("myinventree")
+                .WithUsername("myinventree").WithPassword(Guid.NewGuid().ToString("N")).Build();
+            await postgres.StartAsync(ct);
+            var scenario = new Scenario(postgres);
+            try
+            {
+                await using var scope = scenario.host.Services.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+                await db.Database.MigrateAsync(ct);
+                var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AuthUser>>();
+                foreach (var username in new[] { "editor", "second", "reader", "restricted" })
+                {
+                    var account = new AuthUser { Username = username, NormalizedUsername = username.ToUpperInvariant(),
+                        DisplayName = username, Email = username + "@example.invalid", PasswordHash = "",
+                        IsStaff = username == "restricted", IsSuperuser = username == "restricted" };
+                    account.PasswordHash = hasher.HashPassword(account, scenario.password);
+                    db.AuthUsers.Add(account);
+                    await db.SaveChangesAsync(ct);
+                    var actions = username is "editor" or "second" ? new[] { "view", "add", "change", "delete" } :
+                        username == "reader" ? new[] { "view" } : Array.Empty<string>();
+                    foreach (var resource in new[] { Resource, "partcategory" })
+                        foreach (var action in actions)
+                            db.AuthPermissionGrants.Add(new AuthPermissionGrant
+                                { AccountId = account.Id, Resource = resource, Action = action });
+                }
+                await db.SaveChangesAsync(ct);
+                return scenario;
+            }
+            catch { await scenario.DisposeAsync(); throw; }
+        }
+
+        public async Task<Cookies> SignIn(string username, CancellationToken ct)
+        {
+            using var pre = await Send(HttpMethod.Get, Session, null, ct);
+            Status(HttpStatusCode.Unauthorized, pre);
+            using var login = await Send(HttpMethod.Post, Login, ReadCookies(pre), ct, new { username, password });
+            Status(HttpStatusCode.OK, login);
+            return ReadCookies(login);
+        }
+
+        private static Cookies ReadCookies(HttpResponseMessage response)
+        {
+            var cookies = response.Headers.GetValues("Set-Cookie").ToArray();
+            string Value(string key) => Assert.Single(cookies.Where(x => x.StartsWith(key + "=", StringComparison.Ordinal)))
+                .Split(';')[0].Split('=', 2)[1];
+            return new Cookies(Value("sessionid"), Value("csrftoken"));
+        }
+
+        public async Task<HttpResponseMessage> Send(HttpMethod method, string path, Cookies? cookies,
+            CancellationToken ct, object? payload = null, bool csrf = true)
+        {
+            using var request = new HttpRequestMessage(method, path);
+            request.Headers.TryAddWithoutValidation("Origin", "https://localhost");
+            if (cookies is not null)
+            {
+                request.Headers.TryAddWithoutValidation("Cookie", "sessionid=" + cookies.SessionKey + "; csrftoken=" + cookies.CsrfToken);
+                if (csrf) request.Headers.TryAddWithoutValidation("X-CSRFToken", cookies.CsrfToken);
+            }
+            if (payload is not null) request.Content = JsonContent.Create(payload);
+            return await client.SendAsync(request, ct);
+        }
+
+        public async Task<long> Create(Cookies actor, object body, CancellationToken ct)
+        {
+            using var response = await Send(HttpMethod.Post, Route, actor, ct, body);
+            Status(HttpStatusCode.Created, response);
+            return (await Body(response, ct))["pk"]!.GetValue<long>();
+        }
+
+        // Synthetic fixture setup for negative/read tests only, never substitutes for
+        // actual create/edit in the lifecycle acceptance case.
+        public async Task<long> SeedCategory(string name, string actor, CancellationToken ct, long? parent = null, bool structural = false)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var category = new CatalogCategory { Name = name, ParentId = parent, Structural = structural };
+            db.CatalogCategories.Add(category);
+            await db.SaveChangesAsync(ct);
+            var account = await db.AuthUsers.SingleAsync(u => u.Username == actor, ct);
+            foreach (var action in actor == "reader" ? new[] { "view" } : new[] { "view", "change" })
+                db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = account.Id, Resource = "partcategory",
+                    Action = action, ResourceId = Id(category.Id) });
+            await db.SaveChangesAsync(ct);
+            return category.Id;
+        }
+
+        public async Task<long> SeedPart(string name, long? category, string actor, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var part = new CatalogPart { Name = name, CategoryId = category };
+            db.CatalogParts.Add(part);
+            await db.SaveChangesAsync(ct);
+            var account = await db.AuthUsers.SingleAsync(u => u.Username == actor, ct);
+            db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = account.Id, Resource = Resource,
+                Action = "view", ResourceId = Id(part.Id) });
+            await db.SaveChangesAsync(ct);
+            return part.Id;
+        }
+
+        public async Task Grant(string username, string action, long pk, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var account = await db.AuthUsers.SingleAsync(u => u.Username == username, ct);
+            db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = account.Id, Resource = Resource,
+                Action = action, ResourceId = Id(pk) });
+            await db.SaveChangesAsync(ct);
+        }
+
+        public async Task<string[]> ExactActions(string username, long pk, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var account = await db.AuthUsers.SingleAsync(u => u.Username == username, ct);
+            var id = Id(pk);
+            return await db.AuthPermissionGrants.Where(g => g.AccountId == account.Id && g.Resource == Resource && g.ResourceId == id)
+                .OrderBy(g => g.Action).Select(g => g.Action).ToArrayAsync(ct);
+        }
+
+        public async Task<CatalogPart?> Persisted(long pk, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            return await db.CatalogParts.AsNoTracking().SingleOrDefaultAsync(p => p.Id == pk, ct);
+        }
+
+        public async Task<Counts> Counts(CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            return new Counts(await db.CatalogParts.CountAsync(ct), await db.AuthPermissionGrants.CountAsync(ct),
+                await db.CatalogAuditEvents.CountAsync(ct));
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            client.Dispose();
+            await host.DisposeAsync();
+            await factory.DisposeAsync();
+            await postgres.DisposeAsync();
+        }
+    }
+}
