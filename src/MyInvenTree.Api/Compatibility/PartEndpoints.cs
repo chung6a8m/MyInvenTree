@@ -275,8 +275,6 @@ internal static class PartEndpoints
                 if (!settings.EnableLocking) fields["locked"]!["read_only"] = true;
             }
             fields["default_expiry"]!["max_value"] = CategoryRules.MaxId;
-            fields["units"]!["help_text"] = "Selected measured unit spellings only; no unit conversion.";
-            fields["locked"]!["help_text"] = "A locked Part cannot be deleted when locking is enabled.";
             if (action == OptionsAction.Post)
                 fields["copy_category_parameters"] = new JsonObject { ["type"] = "boolean", ["label"] = "Copy Category Parameters",
                     ["required"] = false, ["allow_null"] = false, ["read_only"] = true, ["default"] = false };
