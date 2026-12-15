@@ -83,14 +83,14 @@ public sealed class ParameterApiTests
         var template = await Post(f, actor, Templates,
             new { name = "T13 choice", model_type = "part.part", choices = "red,blue" }, ct);
         var assignment = await Assign(f, actor, category, template, "red", ct);
-        var before = await f.Counts(ct);
+        var before = await f.DomainSnapshot(ct);
         using (var duplicate = await f.Send(HttpMethod.Post, Assignments, actor, ct,
             new { category, template, default_value = "blue" }))
             Status(HttpStatusCode.BadRequest, duplicate);
         using (var invalid = await f.Send(HttpMethod.Patch, Detail(Assignments, assignment), actor, ct,
             new { default_value = "green" }))
             Status(HttpStatusCode.BadRequest, invalid);
-        Assert.Equal(before, await f.Counts(ct));
+        Assert.Equal(before, await f.DomainSnapshot(ct));
         using var read = await f.Send(HttpMethod.Get, Detail(Assignments, assignment), actor, ct);
         Status(HttpStatusCode.OK, read);
         Assert.Equal("red", (await Body(read, ct))["default_value"]!.GetValue<string>());
@@ -108,7 +108,7 @@ public sealed class ParameterApiTests
         var template = await Post(f, actor, Templates,
             new { name = "T13 choice", model_type = "part.part", choices = "red,blue" }, ct);
         var pk = await Value(f, actor, part, template, "red", ct);
-        var before = await f.Counts(ct);
+        var before = await f.DomainSnapshot(ct);
         foreach (var body in new object[] {
             new { model_type = "auth.user", model_id = part, template, data = "red" },
             new { model_type = "part.part", model_id = hidden, template, data = "red" },
@@ -125,7 +125,7 @@ public sealed class ParameterApiTests
         using (var reparent = await f.Send(HttpMethod.Patch, Detail(Parameters, pk), actor, ct,
             new { model_id = hidden }))
             Status(HttpStatusCode.BadRequest, reparent);
-        Assert.Equal(before, await f.Counts(ct));
+        Assert.Equal(before, await f.DomainSnapshot(ct));
         using var read = await f.Send(HttpMethod.Get, Detail(Parameters, pk), actor, ct);
         Status(HttpStatusCode.OK, read);
         Assert.Equal("red", (await Body(read, ct))["data"]!.GetValue<string>());
@@ -199,10 +199,10 @@ public sealed class ParameterApiTests
         var template = await Template(f, actor, "T13 referenced", ct);
         var assignment = await Assign(f, actor, category, template, "value", ct);
         await f.GrantResource("editor", TemplateResource, "delete", template, ct);
-        var before = await f.Counts(ct);
+        var before = await f.DomainSnapshot(ct);
         using (var deletion = await f.Send(HttpMethod.Delete, Detail(Templates, template), actor, ct))
             Status(HttpStatusCode.BadRequest, deletion);
-        Assert.Equal(before, await f.Counts(ct));
+        Assert.Equal(before, await f.DomainSnapshot(ct));
         using var read = await f.Send(HttpMethod.Get, Detail(Assignments, assignment), actor, ct);
         Status(HttpStatusCode.OK, read);
     }
