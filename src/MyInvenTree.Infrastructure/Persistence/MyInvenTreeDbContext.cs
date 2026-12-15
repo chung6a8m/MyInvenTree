@@ -15,6 +15,10 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
     public DbSet<CatalogCategory> CatalogCategories => Set<CatalogCategory>();
     public DbSet<CatalogAuditEvent> CatalogAuditEvents => Set<CatalogAuditEvent>();
 
+    public DbSet<CatalogParameterTemplate> CatalogParameterTemplates => Set<CatalogParameterTemplate>();
+    public DbSet<CatalogCategoryParameterTemplate> CatalogCategoryParameterTemplates => Set<CatalogCategoryParameterTemplate>();
+    public DbSet<CatalogPartParameter> CatalogPartParameters => Set<CatalogPartParameter>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var outbox = modelBuilder.Entity<OutboxMessage>();
@@ -135,6 +139,70 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
         part.Property(x => x.MinimumStock).HasColumnName("minimum_stock").HasPrecision(19, 6);
         part.Property(x => x.MaximumStock).HasColumnName("maximum_stock").HasPrecision(19, 6);
         part.Property(x => x.CreationDate).HasColumnName("creation_date");
+
+        var catalogParameterTemplates = modelBuilder.Entity<CatalogParameterTemplate>();
+        catalogParameterTemplates.ToTable("catalog_parameter_templates", t =>
+        {
+            t.HasCheckConstraint("ck_catalog_parameter_templates_id", "id BETWEEN 1 AND 9007199254740991");
+            t.HasCheckConstraint("ck_catalog_parameter_templates_name", "length(btrim(name)) > 0");
+            t.HasCheckConstraint("ck_catalog_parameter_templates_unique_mode", "unique_mode BETWEEN 0 AND 2");
+            t.HasCheckConstraint("ck_catalog_parameter_templates_checkbox", "NOT checkbox OR (units = '' AND choices = '')");
+        });
+        catalogParameterTemplates.HasKey(x => x.Id).HasName("pk_catalog_parameter_templates");
+        catalogParameterTemplates.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
+        catalogParameterTemplates.Property(x => x.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
+        catalogParameterTemplates.Property(x => x.NormalizedName).HasColumnName("normalized_name").IsRequired().HasColumnType("text").HasComputedColumnSql("lower(name)", stored: true).UseCollation("C");
+        catalogParameterTemplates.Property(x => x.Description).HasColumnName("description").HasMaxLength(250).IsRequired();
+        catalogParameterTemplates.Property(x => x.Units).HasColumnName("units").HasMaxLength(25).IsRequired();
+        catalogParameterTemplates.Property(x => x.Choices).HasColumnName("choices").HasMaxLength(5000).IsRequired();
+        catalogParameterTemplates.Property(x => x.Checkbox).HasColumnName("checkbox");
+        catalogParameterTemplates.Property(x => x.UniqueMode).HasColumnName("unique_mode");
+        catalogParameterTemplates.Property(x => x.Enabled).HasColumnName("enabled");
+        catalogParameterTemplates.HasIndex(x => x.NormalizedName).IsUnique().HasDatabaseName("ux_catalog_parameter_templates_normalized_name");
+
+        var catalogCategoryParameterTemplates = modelBuilder.Entity<CatalogCategoryParameterTemplate>();
+        catalogCategoryParameterTemplates.ToTable("catalog_category_parameter_templates", t =>
+        {
+            t.HasCheckConstraint("ck_catalog_category_parameter_templates_id", "id BETWEEN 1 AND 9007199254740991");
+        });
+        catalogCategoryParameterTemplates.HasKey(x => x.Id).HasName("pk_catalog_category_parameter_templates");
+        catalogCategoryParameterTemplates.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
+        catalogCategoryParameterTemplates.Property(x => x.CategoryId).HasColumnName("category_id");
+        catalogCategoryParameterTemplates.Property(x => x.TemplateId).HasColumnName("template_id");
+        catalogCategoryParameterTemplates.Property(x => x.DefaultValue).HasColumnName("default_value").HasMaxLength(500).IsRequired();
+        catalogCategoryParameterTemplates.HasOne<CatalogCategory>().WithMany().HasForeignKey(x => x.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_category_parameters_category");
+        catalogCategoryParameterTemplates.HasOne<CatalogParameterTemplate>().WithMany().HasForeignKey(x => x.TemplateId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_category_parameters_template");
+        catalogCategoryParameterTemplates.HasIndex(x => new { x.CategoryId, x.TemplateId }).IsUnique().HasDatabaseName("ux_catalog_category_parameters_pair");
+        catalogCategoryParameterTemplates.HasIndex(x => x.TemplateId).HasDatabaseName("ix_catalog_category_parameters_template");
+
+        var catalogPartParameters = modelBuilder.Entity<CatalogPartParameter>();
+        catalogPartParameters.ToTable("catalog_part_parameters", t =>
+        {
+            t.HasCheckConstraint("ck_catalog_part_parameters_id", "id BETWEEN 1 AND 9007199254740991");
+            t.HasCheckConstraint("ck_catalog_part_parameters_numeric", "data_numeric IS NULL OR (data_numeric BETWEEN -79228162514264337593543950335 AND 79228162514264337593543950335 AND scale(data_numeric) <= 28 AND abs(data_numeric) * power(10::numeric, scale(data_numeric)) <= 79228162514264337593543950335)");
+        });
+        catalogPartParameters.HasKey(x => x.Id).HasName("pk_catalog_part_parameters");
+        catalogPartParameters.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
+        catalogPartParameters.Property(x => x.PartId).HasColumnName("part_id");
+        catalogPartParameters.Property(x => x.TemplateId).HasColumnName("template_id");
+        catalogPartParameters.Property(x => x.Data).HasColumnName("data").HasMaxLength(500).IsRequired();
+        catalogPartParameters.Property(x => x.NormalizedData).HasColumnName("normalized_data").IsRequired().HasColumnType("text").HasComputedColumnSql("lower(data)", stored: true).UseCollation("C");
+        catalogPartParameters.Property(x => x.DataNumeric).HasColumnName("data_numeric").HasColumnType("numeric");
+        catalogPartParameters.Property(x => x.Note).HasColumnName("note").HasMaxLength(500).IsRequired();
+        catalogPartParameters.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
+        catalogPartParameters.Property(x => x.UpdatedById).HasColumnName("updated_by_id");
+        catalogPartParameters.HasOne<CatalogPart>().WithMany().HasForeignKey(x => x.PartId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_part_parameters_part");
+        catalogPartParameters.HasOne<CatalogParameterTemplate>().WithMany().HasForeignKey(x => x.TemplateId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_part_parameters_template");
+        catalogPartParameters.HasOne<AuthUser>().WithMany().HasForeignKey(x => x.UpdatedById)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_part_parameters_updated_by");
+        catalogPartParameters.HasIndex(x => new { x.PartId, x.TemplateId }).IsUnique().HasDatabaseName("ux_catalog_part_parameters_pair");
+        catalogPartParameters.HasIndex(x => new { x.TemplateId, x.NormalizedData }).HasDatabaseName("ix_catalog_part_parameters_template_data");
+        catalogPartParameters.HasIndex(x => new { x.TemplateId, x.DataNumeric }).HasDatabaseName("ix_catalog_part_parameters_template_numeric");
+        catalogPartParameters.HasIndex(x => x.UpdatedById).HasDatabaseName("ix_catalog_part_parameters_updated_by");
 
         var grant = modelBuilder.Entity<AuthPermissionGrant>();
         grant.ToTable("auth_permission_grants");
