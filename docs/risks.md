@@ -38,3 +38,13 @@
 | R-11 | High / sign-off blocker resolved | [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609); G04–G07 PASS, P1 chỉ bắt đầu từ main sau khi [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) qua review/CI/merge. Review lại nếu scope/data/assumptions thay đổi | P0/P1 |
 
 Owner role ở bảng là vai trò đề xuất, chưa phân công người cụ thể. P0 decision blockers R-03/R-05/R-10/R-11 đã được giải quyết bằng sign-off; residual risks và mandatory tests không bị đóng/waive chỉ vì gate PASS. Xem [MVP scope/gate](mvp-scope.md) cho decision record. R-01 giảm vì feasibility có bằng chứng, không đóng. Không có thay đổi parity hoặc waiver bảo mật.
+
+## Cập nhật review Task 9 (15/12/2026)
+
+[Evidence và dispositions T9-D01–D08](compatibility/task9-review.md#final-round-3-technical-review--2026-12-15-utc07), code `e42afab`: 36/36 .NET + 8/8 browser per profile, real PostgreSQL/HTTPS; 87/87 status entries và 14/14 required browser HTTP outcomes. Scope review kỹ thuật PASS có điều kiện, chưa owner sign-off/P1 exit.
+
+- R-01: giảm trong selected P1 flow (bootstrap/auth/metadata/render/dependent); vẫn mở với P2 Catalog/filter/write và các client ngoài scope, giữ pin/capture.
+- R-09: có production security tests và real browser TLS, persisted sessions, revoke/TTL/CSRF/permission; giữ Critical cho domain/attachment/role lifecycle. Provisioning, session cleanup/revocation khi đổi password/disable, distributed limiting và trusted proxy chưa phải production-ready; không waive.
+- R-05/R-06: explicit metadata-only UI, unsupported features không bật; thay bằng vertical slice thật trong P2, không mở plugin/label print ngoài scope.
+- R-08: durable schema/backup smoke có evidence; consumer/dispatch/idempotency vẫn mở.
+- R-10/R-11: actual capacity/QA/UAT chưa xác nhận; P1 owner sign-off cho khác biệt và process limitation đang chờ, không coi là phê duyệt độc lập. Không đổi sizing giả định hoặc tự đóng gate.
