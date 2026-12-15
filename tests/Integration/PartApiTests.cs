@@ -695,6 +695,30 @@ public sealed class PartApiTests
                 await db.CatalogAuditEvents.CountAsync(ct));
         }
 
+        // Independent SQL observation of all domain tables, including new tables
+        // introduced by Task 13. Exclude authentication secrets/session bookkeeping.
+        internal async Task<string> DomainSnapshot(CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            await db.Database.OpenConnectionAsync(ct);
+            var connection = db.Database.GetDbConnection();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT quote_ident(tablename) FROM pg_tables WHERE schemaname = 'public' "
+                + "AND tablename NOT IN ('auth_users', 'auth_sessions', '__EFMigrationsHistory') ORDER BY tablename";
+            var tables = new List<string>();
+            await using (var reader = await command.ExecuteReaderAsync(ct))
+                while (await reader.ReadAsync(ct))
+                    tables.Add(reader.GetString(0));
+            var snapshots = new List<string>();
+            foreach (var table in tables)
+            {
+                command.CommandText = $"SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM public.{table} AS t";
+                snapshots.Add(table + ":" + (string)(await command.ExecuteScalarAsync(ct))!);
+            }
+            return string.Join("\n", snapshots);
+        }
+
         public async ValueTask DisposeAsync()
         {
             client.Dispose();
