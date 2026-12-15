@@ -96,17 +96,27 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
             .HasDatabaseName("ix_catalog_audit_resource");
 
         var part = modelBuilder.Entity<CatalogPart>();
-        part.ToTable("catalog_parts", t => t.HasCheckConstraint("ck_catalog_parts_id", "id BETWEEN 1 AND 9007199254740991"));
+        part.ToTable("catalog_parts", t =>
+        {
+            t.HasCheckConstraint("ck_catalog_parts_id", "id BETWEEN 1 AND 9007199254740991");
+            t.HasCheckConstraint("ck_catalog_parts_name", "length(btrim(name)) > 0");
+            t.HasCheckConstraint("ck_catalog_parts_thresholds", "default_expiry >= 0 AND minimum_stock >= 0 AND maximum_stock >= 0");
+        });
         part.HasKey(x => x.Id).HasName("pk_catalog_parts");
         part.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
-        part.Property(x => x.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
+        part.Property(x => x.Name).HasColumnName("name").HasMaxLength(100).UseCollation("C").IsRequired();
         part.Property(x => x.CategoryId).HasColumnName("category_id");
         part.HasOne<CatalogCategory>().WithMany().HasForeignKey(x => x.CategoryId)
             .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_parts_category");
         part.HasIndex(x => x.CategoryId).HasDatabaseName("ix_catalog_parts_category");
+        // The tuple is exact and case-sensitive. PostgreSQL's default NULLS
+        // DISTINCT behavior is intentional: null revision is not blank revision.
+        // Configurable nonblank IPN-only uniqueness belongs in the locked write service.
+        part.HasIndex(x => new { x.Name, x.InternalPartNumber, x.Revision }).IsUnique()
+            .HasDatabaseName("ux_catalog_parts_name_ipn_revision");
         part.Property(x => x.Description).HasColumnName("description").HasMaxLength(250).IsRequired();
-        part.Property(x => x.InternalPartNumber).HasColumnName("internal_part_number").HasMaxLength(100);
-        part.Property(x => x.Revision).HasColumnName("revision").HasMaxLength(100);
+        part.Property(x => x.InternalPartNumber).HasColumnName("internal_part_number").HasMaxLength(100).UseCollation("C");
+        part.Property(x => x.Revision).HasColumnName("revision").HasMaxLength(100).UseCollation("C");
         part.Property(x => x.Units).HasColumnName("units").HasMaxLength(20);
         part.Property(x => x.Keywords).HasColumnName("keywords").HasMaxLength(250);
         part.Property(x => x.Link).HasColumnName("link").HasMaxLength(2000);

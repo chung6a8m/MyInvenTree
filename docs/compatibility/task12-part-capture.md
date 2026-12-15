@@ -31,3 +31,7 @@ State checks cover Part business columns excluding physical MPTT coordinates, pl
 - Debug/Release GREEN, actual Chromium persistence/denial, technical review and separate owner merge authorization.
 
 Status: capture + initial RED evidence verified; Task 12 remains IN PROGRESS. No P2 exit or WF-03 verified claim. Local shell cannot clone GitHub or run .NET SDK; executable evidence is from Actions. Preserve all 11 canonical fixtures and frozen Task 10 observations.
+
+## Persistence implementation checkpoint
+
+Add a forward migration on the existing Part table: exact case-sensitive tuple unique index with NULLS DISTINCT, nonblank name and nonnegative threshold/expiry checks, and high-water identity realignment. Preserve nullable legacy IPN/revision values and exact grants; conflicting legacy data blocks migration, never silently deduplicates. Separate setting-specific IPN uniqueness is not yet implemented. The migration and model snapshot are manually authored because the local shell lacks the .NET SDK; PostgreSQL migration/rollback, conflict and snapshot tests are required before considering this checkpoint GREEN. No write route, metadata or React capability enabled by this migration.
