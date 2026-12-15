@@ -17,7 +17,29 @@ permissions:
   contents: read
 
 jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify P0 canonical fixtures and test P2 sanitizer
+        run: |
+          git diff --exit-code 153903ec6edcf75584526d4815dbfd1900c4873e -- tests/Compatibility/Fixtures/boot-auth tests/Compatibility/Fixtures/part-form
+          node scripts/verify-contract-fixtures.mjs
+          python -m unittest discover -s tests/scripts -p 'test_capture_task8_compatibility.py'
+          python -m unittest discover -s tests/scripts -p 'test_capture_p2_catalog.py'
+          python scripts/capture-p2-catalog.py --validate-manifest
   capture:
+    needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -59,13 +81,6 @@ jobs:
           pip install --only-binary :all: --require-hashes -U -r contrib/dev_reqs/requirements.txt
           invoke install --dev
           invoke update --skip-backup --skip-static --no-frontend
-      - name: Verify P0 canonical fixtures and test P2 sanitizer
-        run: |
-          git diff --exit-code 153903ec6edcf75584526d4815dbfd1900c4873e -- tests/Compatibility/Fixtures/boot-auth tests/Compatibility/Fixtures/part-form
-          node scripts/verify-contract-fixtures.mjs
-          python -m unittest discover -s tests/scripts -p 'test_capture_task8_compatibility.py'
-          python -m unittest discover -s tests/scripts -p 'test_capture_p2_catalog.py'
-          python scripts/capture-p2-catalog.py --validate-manifest
       - name: Initialize upstream MFA setting before creating sessions
         working-directory: .upstream/inventree/src/backend/InvenTree
         run: |

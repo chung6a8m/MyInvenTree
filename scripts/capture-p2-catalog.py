@@ -182,11 +182,16 @@ def validate_directory(output, cases, task8):
     paths=sorted(output.iterdir())
     require({p.name for p in paths}=={cid+".json" for cid in ids}, "missing-or-extra-candidate")
     hashes={}
+    provenance=set()
+    seed_bindings=set()
     for path in paths:
         require(path.is_file() and not path.is_symlink(), "invalid-candidate-path")
         item=read_json(path)
         validate_candidate(item,ids[path.stem],task8)
+        provenance.add((item["source"],item["head_sha"]))
+        seed_bindings.add(tuple(sorted((k,v) for k,v in item["bindings"].items() if k in BINDINGS)))
         hashes[path.name]=sha256(path.read_bytes()).hexdigest()
+    require(len(provenance)==1 and len(seed_bindings)==1, "mixed-capture-provenance")
     return hashes
 
 def main():
@@ -206,10 +211,12 @@ def main():
     stale=core.client()
     task8.login(core,stale,"p2-admin")
     clients["revoked"].cookies.update(stale.cookies)
+    diagnostic=core.client()
+    diagnostic.cookies.update(stale.cookies)
     secrets=[core.PASSWORD,*[c.value for c in stale.cookies]]
     logout,_=core.exchange(stale,"DELETE",core.SESSION)
     require(logout.status_code==401 and core.auth_state(logout,False),"logout")
-    revoked,_=core.exchange(clients["revoked"],"GET",core.SESSION)
+    revoked,_=core.exchange(diagnostic,"GET",core.SESSION)
     require(revoked.status_code==401 and core.auth_state(revoked,False),"revoked-session")
     failures=[]
     for case in cases:
