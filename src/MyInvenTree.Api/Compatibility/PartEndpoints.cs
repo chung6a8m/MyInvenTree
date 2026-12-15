@@ -372,7 +372,7 @@ internal static class PartEndpoints
                     return Results.NoContent();
                 }
                 var creating = part is null;
-                var old = part is null ? null : JsonSerializer.SerializeToElement(part);
+                JsonElement? old = part is null ? null : JsonSerializer.SerializeToElement(part);
                 var oldCategory = part?.CategoryId;
                 part ??= new CatalogPart { Name = "", InternalPartNumber = "", Revision = "",
                     CreationDate = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime) };
@@ -393,8 +393,10 @@ internal static class PartEndpoints
                 if (!settings.AllowDuplicateIpn && !string.IsNullOrEmpty(part.InternalPartNumber))
                 {
                     var ipn = part.InternalPartNumber;
-                    if (await db.CatalogParts.AsNoTracking().AnyAsync(p => p.Id != part.Id &&
-                        p.InternalPartNumber != null && p.InternalPartNumber.ToLower() == ipn.ToLower(), ct))
+                    var existingIpns = await db.CatalogParts.AsNoTracking()
+                        .Where(p => p.Id != part.Id && p.InternalPartNumber != null)
+                        .Select(p => p.InternalPartNumber!).ToArrayAsync(ct);
+                    if (existingIpns.Any(value => string.Equals(value, ipn, StringComparison.OrdinalIgnoreCase)))
                         return Error("IPN", "Duplicate IPN not allowed in part settings");
                 }
                 if (creating) db.CatalogParts.Add(part);
