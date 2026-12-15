@@ -7,6 +7,7 @@ import { Alert, Button, Group, Stack, TextInput, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { OptionsApiForm } from '../../components/forms/ApiForm';
 import { GlobalSettingList, UserSettingList } from '../../components/settings/SettingList';
+import Task13ParameterPanel, { task13CanView } from './Task13ParameterPanel';
 import { PartListTable } from '../../tables/part/PartTable';
 import { useUserState } from '../../states/UserState';
 
@@ -25,8 +26,9 @@ export default function P1MetadataPage() {
   }
   return <Stack>
     <Title order={2}>Parts — Catalog</Title>
-    <Alert color='blue'>Part catalog is available. Inventory, sourcing, parameters and label printing remain unavailable.</Alert>
+    <Alert color='blue'>Part catalog is available. Inventory, sourcing and label printing remain unavailable.</Alert>
     <PartListTable enableImport={false} />
+    {task13CanView(user.user, 'template') && <Task13ParameterPanel kind='template' />}
     {user.user?.permissions?.label_metadata?.includes('view') && <Stack>
       <Title order={3}>Label metadata preview</Title>
       <TextInput label='Part ID' value={part} onChange={event => { setPart(event.currentTarget.value); setContext(null); }} />

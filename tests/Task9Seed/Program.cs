@@ -43,8 +43,42 @@ if (args is ["verify-task12", var rawId])
     Console.WriteLine("Task 12 browser Part database and grant state verified.");
     return;
 }
+if (args is ["verify-task13", var rawPartId, var rawTemplateId])
+{
+    if (!long.TryParse(rawPartId, out var partId) || !long.TryParse(rawTemplateId, out var templateId) ||
+        partId <= 42 || templateId <= 0)
+        throw new InvalidOperationException("Expected generated test IDs.");
+    var actor = await db.AuthUsers.SingleAsync(u => u.Username == "task13-editor");
+    var part = await db.CatalogParts.SingleAsync(p => p.Id == partId);
+    var template = await db.CatalogParameterTemplates.SingleAsync(t => t.Id == templateId);
+    var assignment = await db.CatalogCategoryParameterTemplates.SingleAsync(a =>
+        a.CategoryId == part.CategoryId && a.TemplateId == templateId);
+    var parameter = await db.CatalogPartParameters.SingleAsync(p => p.PartId == partId && p.TemplateId == templateId);
+    if (part.Name != "Task13 browser inherited part" || template.Name != "Task13 browser length" ||
+        assignment.DefaultValue != "1 cm" || parameter.Data != "2 cm" || parameter.DataNumeric != 20m ||
+        parameter.UpdatedById != actor.Id)
+        throw new InvalidOperationException("Browser Parameter database state does not match saved values.");
+    foreach (var (resource, id) in new[] { ("parametertemplate", template.Id),
+        ("partcategoryparametertemplate", assignment.Id), ("parameter", parameter.Id), ("part", part.Id) })
+    {
+        var resourceId = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var grants = await db.AuthPermissionGrants.Where(g => g.AccountId == actor.Id &&
+            g.Resource == resource && g.ResourceId == resourceId).OrderBy(g => g.Action).Select(g => g.Action).ToArrayAsync();
+        if (!grants.SequenceEqual(new[] { "change", "view" }))
+            throw new InvalidOperationException("Incorrect Task 13 creator grants.");
+        if (!await db.CatalogAuditEvents.AnyAsync(a => a.ActorId == actor.Id &&
+            a.Resource == resource && a.ResourceId == resourceId && a.Operation == "create"))
+            throw new InvalidOperationException("Missing Task 13 create audit.");
+    }
+    var parameterId = parameter.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    if (!await db.CatalogAuditEvents.AnyAsync(a => a.ActorId == actor.Id &&
+        a.Resource == "parameter" && a.ResourceId == parameterId && a.Operation == "update"))
+        throw new InvalidOperationException("Missing Task 13 update audit.");
+    Console.WriteLine("Task 13 browser database, exact grants and audit verified.");
+    return;
+}
 if (args is not ["seed"])
-    throw new InvalidOperationException("Specify seed, expire or verify-task12.");
+    throw new InvalidOperationException("Specify seed, expire, verify-task12 or verify-task13.");
 var password = Environment.GetEnvironmentVariable("TASK9_TEST_PASSWORD");
 if (password is null || password.Length < 32)
     throw new InvalidOperationException("A random runner-only password is required.");
@@ -60,7 +94,7 @@ db.CatalogParts.Add(new CatalogPart
     InternalPartNumber = "TASK9-42", Revision = "A", Units = "pcs",
     CreationDate = new DateOnly(2026, 1, 1)
 });
-foreach (var username in new[] { "task9-editor", "task9-restricted", "task9-expired" })
+foreach (var username in new[] { "task9-editor", "task9-restricted", "task9-expired", "task13-editor", "task13-reader" })
 {
     var user = new AuthUser
     {
@@ -70,6 +104,16 @@ foreach (var username in new[] { "task9-editor", "task9-restricted", "task9-expi
     user.PasswordHash = hasher.HashPassword(user, password);
     db.AuthUsers.Add(user);
     await db.SaveChangesAsync();
+    if (username is "task13-editor" or "task13-reader")
+    {
+        var editor = username == "task13-editor";
+        foreach (var resource in new[] { "part", "partcategory", "parametertemplate", "partcategoryparametertemplate", "parameter" })
+            foreach (var action in editor ? new[] { "view", "add", "change" } : new[] { "view" })
+                db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = user.Id, Resource = resource, Action = action });
+        foreach (var action in editor ? new[] { "view", "change" } : new[] { "view" })
+            db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = user.Id, Resource = "part", Action = action, ResourceId = "42" });
+        continue;
+    }
     if (username != "task9-editor") continue;
     foreach (var action in new[] { "view", "add", "change" })
         db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = user.Id, Resource = "part", Action = action });
@@ -85,6 +129,15 @@ var roots = new[] {
 };
 db.CatalogCategories.AddRange(roots);
 await db.SaveChangesAsync();
+var task13Category = new CatalogCategory { Name = "Task13 browser category" };
+db.CatalogCategories.Add(task13Category);
+await db.SaveChangesAsync();
+foreach (var user in await db.AuthUsers.Where(u => u.Username == "task13-editor" || u.Username == "task13-reader").ToArrayAsync())
+{
+    foreach (var action in user.Username == "task13-editor" ? new[] { "view", "change" } : new[] { "view" })
+        db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = user.Id, Resource = "partcategory", Action = action,
+            ResourceId = task13Category.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+}
 foreach (var username in new[] { "task11-editor", "task11-reader" })
 {
     var actor = new AuthUser { Username = username, NormalizedUsername = username.ToUpperInvariant(),
