@@ -283,6 +283,18 @@ def run():
     value("parameter-unique-case",ids["second"],templates["unique"],"t13 UNIQUE value",(400,))
     value("parameter-global-first",ids["first"],templates["global"],"T13 global value",(201,))
     value("parameter-global-case",ids["second"],templates["global"],"t13 GLOBAL value",(400,))
+    # Both selected uniqueness modes must reject equivalent physical values,
+    # including PATCH of an already existing distinct value.
+    for mode in (1, 2):
+        label = "normalized-" + str(mode)
+        status, unit_template = post("template-"+label,T,
+            {"name":"T13 "+label,"model_type":"part.part","unique":mode,"units":"mm"},"templates")
+        if status == 201:
+            value("parameter-"+label+"-first",ids["first"],unit_template,"10 mm",(201,))
+            value("parameter-"+label+"-duplicate",ids["second"],unit_template,"1 cm",(400,))
+            distinct_status, distinct_pk = value("parameter-"+label+"-distinct",ids["second"],unit_template,"20 mm",(201,))
+            if distinct_status == 201:
+                edit("parameter-"+label+"-patch-duplicate",P,distinct_pk,{"data":"1 cm"},"parameters",(400,))
     value("parameter-short-model",ids["second"],templates["choice"],"blue",model="part")
     value("parameter-missing-parent",MISSING,templates["text"],"T13 missing")
     value("parameter-spoof-model",ids["first"],templates["text"],"T13 spoof",model="auth.user")
