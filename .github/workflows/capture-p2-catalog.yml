@@ -1,20 +1,22 @@
 name: Capture P2 Catalog discovery
 on:
   push:
-    branches: ['p2/task-10-contract-discovery']
+    branches: ['p2/task-10-contract-discovery', 'p2/task-11-part-category']
     paths:
-      - 'scripts/*p2*'
-      - 'tests/scripts/test_capture_p2_catalog.py'
-      - 'tests/scripts/test_capture_p2_supplement.py'
-      - 'tests/scripts/test_capture_p2_media.py'
+      - 'scripts/**'
+      - 'tests/scripts/**'
+      - 'tests/Compatibility/Fixtures/**'
+      - 'UPSTREAM.md'
       - '.github/workflows/capture-p2-catalog.yml'
+      - '.github/workflows/capture-task11-category.yml'
   pull_request:
     paths:
-      - 'scripts/*p2*'
-      - 'tests/scripts/test_capture_p2_catalog.py'
-      - 'tests/scripts/test_capture_p2_supplement.py'
-      - 'tests/scripts/test_capture_p2_media.py'
+      - 'scripts/**'
+      - 'tests/scripts/**'
+      - 'tests/Compatibility/Fixtures/**'
+      - 'UPSTREAM.md'
       - '.github/workflows/capture-p2-catalog.yml'
+      - '.github/workflows/capture-task11-category.yml'
   workflow_dispatch:
 
 permissions:
