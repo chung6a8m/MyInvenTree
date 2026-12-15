@@ -2,7 +2,7 @@
 
 **Port backend InvenTree sang ASP.NET Core 10**, giữ frontend React ở giai đoạn đầu.
 
-> **Trạng thái (15/12/2026):** P0 exit PASS (7/7). **P1 exit PASS — Task 9 completed**, owner chấp thuận T9-D01–D08 và [PR #9](https://github.com/chung6a8m/MyInvenTree/pull/9) đã merge vào main tại [`d2e1503`](https://github.com/chung6a8m/MyInvenTree/commit/d2e1503f08387a274010429764b7098232740036). ASP.NET Core 10, EF/PostgreSQL, auth/permission, metadata-only React và CI Debug/Release đã được kiểm chứng; WF-01/WF-02 Verified trong phạm vi P1 có accepted divergences. Chưa có Catalog CRUD, Inventory, label printing hoặc production readiness. P2 Task 10: 157/157 scoped discovery observations, D-P2-01–05 và effort còn lại đã được owner duyệt; [closeout](docs/compatibility/task10-closeout.md) có hiệu lực khi [PR #10](https://github.com/chung6a8m/MyInvenTree/pull/10) merge. Task 11 — PartCategory là bước kế tiếp, chưa bắt đầu; P2 exit còn mở.
+> **Trạng thái (15/12/2026):** P0/P1 exit PASS; WF-01/WF-02 Verified trong phạm vi P1. P2 Task 10 đã merge, 157 scoped discovery observations và D-P2-01–05 được owner duyệt. **Task 11 — PartCategory: technical acceptance PASS, owner đã cho phép closeout/merge [PR #11](https://github.com/chung6a8m/MyInvenTree/pull/11)**; [hồ sơ closeout](docs/compatibility/task11-closeout.md) có hiệu lực khi PR merge vào main. Category CRUD/tree và ACL đã được kiểm chứng trên React + ASP.NET Core + PostgreSQL, 50/50 .NET và 10/10 Chromium mỗi Debug/Release. WF-03 chưa hoàn thành toàn bộ; Task 12 Part CRUD là bước kế tiếp, chưa bắt đầu. P2 exit OPEN; Inventory, label printing và production readiness chưa đạt.
 
 - **Upstream:** [inventree/InvenTree](https://github.com/inventree/InvenTree)
 - **Baseline cố định:** release `1.7.6`, commit `0a803ef22a736a479439a73d4776ed26abb59924` ([quy tắc theo dõi upstream](UPSTREAM.md)).
@@ -104,4 +104,8 @@ Xem [LICENSE](LICENSE) và [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Ups
 
 ## Task 10 — P2 discovery & scope closeout
 
-[Kế hoạch P2](docs/superpowers/plans/2026-12-15-p2-catalog-companies.md), [D-P2-01–05 đã duyệt](docs/compatibility/p2-decisions.md), [closeout & handoff](docs/compatibility/task10-closeout.md). 157 scoped discovery observations, 11 P0 fixtures nguyên trạng; toàn bộ 6 CI workflows trên executable `69d879f` PASS. Không phải P2 parity hoặc Catalog CRUD. Task 11–17: 18–27 ED còn lại, 23–34 ED có dự phòng 25%; chưa bắt đầu Task 11.
+[Kế hoạch P2](docs/superpowers/plans/2026-12-15-p2-catalog-companies.md), [D-P2-01–05 đã duyệt](docs/compatibility/p2-decisions.md), [closeout & handoff](docs/compatibility/task10-closeout.md). 157 scoped discovery observations, 11 P0 fixtures nguyên trạng; toàn bộ 6 CI workflows trên executable `69d879f` PASS. Không phải P2 parity hoặc Catalog CRUD. Tại thời điểm closeout Task 10, Task 11–17 có estimate 18–27 ED, 23–34 ED có dự phòng 25%; xem cập nhật Task 11 bên dưới.
+
+## Task 11 — PartCategory (closeout effective on merge)
+
+[PR #11](https://github.com/chung6a8m/MyInvenTree/pull/11) · [closeout / Task 12 handoff](docs/compatibility/task11-closeout.md). Hierarchy, protected Category API, offline grant provisioning and audit, PostgreSQL migration and actual pinned React Category lifecycle; executable `000e48b` PASS all five PR workflows. Part/Stock/bulk writes remain gated. Task 12–17 remaining arithmetic from the approved allocation: 15–23 ED (19–29 ED including rounded 25% contingency), not a measured actual or new owner-approved estimate.

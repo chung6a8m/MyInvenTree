@@ -52,3 +52,7 @@ Owner role ở bảng là vai trò đề xuất, chưa phân công người cụ
 ## P1 exit — accepted scope (15/12/2026)
 
 Owner accepted T9-D01–D08 and [PR #9 merged](https://github.com/chung6a8m/MyInvenTree/pull/9); [P1 gate](mvp-scope.md#8-p1-exit-gate--task-9) PASS. R-11 P1 owner decision resolved; historical RED limitation expressly accepted. R-01 and R-09 reduced for selected P1 browser/auth/metadata behaviors only, not closed for P2–P7. Operational and domain risks, dependency/license release review, actual staffing/QA/UAT and outbox dispatch remain open as recorded above. No production-readiness declaration, estimate change, or implementation of P2.
+
+## Task 11 closeout — 2026-12-15
+
+[Scoped Category acceptance](compatibility/task11-closeout.md) effective upon PR #11 merge. R-01/R-09 reduced for the selected Category tree/CRUD/visibility/CSRF/creator-grant and reader browser journey only; retain remaining P2/P3–P7 security/contract risk. Tree/account/grant locking and reference constraints have real PostgreSQL concurrency tests, not an independent load test or a proof for all future writers. R-06 Category vertical slice achieved, remaining WF-03 Part/Parameters and other workflows open. R-10 actual effort/capacity/QA/UAT still unmeasured. Existing GitHub Actions Node 20 deprecation warning is nonblocking maintenance; review supported actions separately without changing reviewed executable. No risk waiver or P2 exit.

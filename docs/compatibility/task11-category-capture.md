@@ -1,6 +1,6 @@
 # Task 11 — PartCategory: owning-task capture gate
 
-Status: **In progress — live capture and initial backend GREEN; Category React and extended acceptance under verification.**
+Status: **Scoped technical PASS — owner authorized closeout; effective on PR #11 merge.** See [Task 11 closeout](task11-closeout.md) for final CI and handoff.
 Base: `4e3fe1edaf27554677dda410fc142d3a264722ee` (merged PR #10). Owner instruction: “Triển khai Task 11 — PartCategory”. This starts Task 11, not permission to merge or extend the approved P2 scope.
 
 ## Gate before production implementation
@@ -17,15 +17,15 @@ Pinned source: [Category API](https://github.com/inventree/InvenTree/blob/0a803e
 
 Observations retain actual HTTP status and allowlisted response structure, scrubbed row deltas, independent before/after state digests and exact selected hierarchy/Part state checks. Unknown text remains redacted; inspect/resolve such gaps before relying on metadata. Destructive cases run on synthetic data only, never on target or production. Upstream accepts reparenting/deletion side effects; target will reject nonempty deletion and non-default destructive flags per D-P2-03. Upstream model-wide access is not target exact-grant acceptance.
 
-## Remaining exit work (not passed)
+## Exit work (final scoped disposition; effective on merge)
 - [x] Review completed live artifacts and hashes; resolve remaining selected metadata/query/error contract gaps, including valid icon and exact related-selection behavior. Do not promote candidates to canonical fixtures automatically.
 - [x] Write target RED tests independently and observe failure.
 - [x] Implement framework-independent category rules, persistence migration (including nullable CategoryId on existing Part), ID bounds and DB constraints, grant provisioning/audit and account/session/grant/tree lock protocol.
 - [x] Implement authorized list/detail/tree/HEAD/OPTIONS and mutations with CSRF, visible ancestor filtering, safe counts, atomic creator grants, restricted deletion; real PostgreSQL concurrency and migration-upgrade tests.
-- [ ] Restore only actual pinned Category React capability; preserve P1 Part mutation restrictions and no stock/location/bulk/starred behavior. Browser save/reload/move/delete and denial.
-- [ ] Debug/Release full regression, parity/intentional divergences and state checks, review and owner-authorized closeout.
+- [x] Restore only actual pinned Category React capability; preserve P1 Part mutation restrictions and no stock/location/bulk/starred behavior. Browser save/reload/move/delete and denial.
+- [x] Debug/Release full regression, scoped contract/intentional divergences and state checks, review and owner-authorized closeout (merge-effective).
 
-This checkpoint changes discovery tooling and documentation only. No target production API, migration or UI mutation has been enabled, no RED/GREEN evidence for target implementation yet, P2 exit remains OPEN.
+Historical initial checkpoint changed discovery tooling and documentation only; later sections record implementation, RED/GREEN and review. P2 exit remains OPEN.
 
 ## Round 1 review and corrective capture
 
@@ -64,3 +64,7 @@ On `ff1c80e`, all four non-React PR workflows passed, as did all three push work
 On `846b180`, four non-React PR workflows and both push capture workflows passed. [React 49465986793](https://github.com/chung6a8m/MyInvenTree/actions/runs/49465986793) now compiles pinned React and passes all 50 .NET tests in both profiles (21 unit, 4 compatibility, 25 integration); Chromium runs all ten scenarios, 9/10 pass per profile. Prior login 429 and duplicate root locator failures are resolved in this run. Both editors actually create a Category (POST 201), retrieve its detail, open the edit form and fetch the real category tree (200). The reader scenario passes, including hidden-root exclusion and server PATCH/POST 403. The remaining editor test fails on the exact accessible-name option locator at line 337, before PATCH or DELETE. No evidence yet that browser move/delete succeed.
 
 The pinned frontend lockfile resolves @mantine/core 9.7.3. Its TreeSelect uses a portalled Combobox.Options listbox and TreeSelectOption wraps custom content in a Combobox.Option; the pinned InvenTree TreeField renderNode includes a labelled chevron and a separate Text name. A bare exact accessible-name match is not a reliable assertion for this custom node, and the raw error-context DOM was not uploaded. Replace only the browser selector with a visible listbox/option-scoped exact text locator. Before selecting, assert the real tree response is an array containing the expected synthetic destination PK/name; after clicking, assert the field displays that destination and the actual PATCH carries its numeric parent, plus the existing persisted reload/path and empty-delete checks. Add bounded structural diagnostics only on selection failure, with no raw response/DOM/session data. No forced clicks, direct API substitution for UI writes, retries or production changes. Fresh same-head CI is required; do not infer the exact computed accessible name or final browser pass from source inspection. Retain Draft.
+
+## PR #11 review round 4 — final technical PASS (2026-12-15 UTC+07)
+
+Executable `000e48b94a885e3c52eb95c4d3083b557d7bd1ed` (base `4e3fe1e`, tested PR merge ref `5f29d6e`): all five PR workflows and target push PASS. Actual Chromium 10/10 and .NET 50/50 per Debug/Release, dedicated Category 3 rules + 11 integration per profile. Editor POST 201, actual tree selection/parent PATCH 200, persisted reload/path, empty DELETE 204 and GET 404; reader PATCH/POST 403 and hidden root excluded. [Final review](https://github.com/chung6a8m/MyInvenTree/pull/11#pullrequestreview-6344841926). No new blocking finding; latest archive digest checked against metadata/log, not independently recomputed. Owner authorized closeout/merge in ChatGPT; [closeout and Task 12 handoff](task11-closeout.md) records scope, limitations and evidence; no further executable changes in closeout.

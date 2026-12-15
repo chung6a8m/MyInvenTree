@@ -2,7 +2,7 @@
 
 - **Baseline:** [InvenTree 1.7.6](../../UPSTREAM.md)
 - **Snapshot:** 2026-12-14
-- **Tình trạng hiện hành (15/12/2026):** P0/P1 exit PASS. WF-01 và WF-02 Verified trong phạm vi P1, 11 canonical endpoint cases có test production với các khác biệt được chấp thuận tại T9-D01–D08. Các workflow còn lại chưa được verify; WF-13 Out of scope. Các phần lịch sử bên dưới ghi trạng thái tại từng thời điểm.
+- **Tình trạng hiện hành (15/12/2026):** P0/P1 exit PASS. WF-01 và WF-02 Verified trong phạm vi P1, 11 canonical endpoint cases có test production với các khác biệt được chấp thuận tại T9-D01–D08. WF-03 có slice PartCategory technical PASS (closeout hiệu lực khi PR #11 merge); Part và Parameters chưa nghiệm thu, nên WF-03 toàn phần vẫn Not assessed. Các workflow còn lại chưa được verify; WF-13 Out of scope. Các phần lịch sử bên dưới ghi trạng thái tại từng thời điểm.
 
 **Task 4 scope approved:** [MVP scope](../mvp-scope.md) quy định MUST/SHOULD/OUT-OF-SCOPE theo workflow ID; [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) xác nhận scope/client/plugin, greenfield và sizing. P0 exit PASS (7/7) tại Task 4; chỉ bắt đầu P1 từ main sau khi [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) qua review/CI và merge. Scope priority không phải parity status. Bảng hiện hành bên dưới phản ánh nghiệm thu P1 sau owner sign-off; các snapshot lịch sử vẫn giữ nguyên.
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | WF-01 | App bootstrap, auth, permissions, settings | P0/P1 | Production auth/bootstrap + actual React/TLS E2E; [T9-D01–D08](task9-review.md#owner-acceptance-and-p1-exit--2026-12-15-utc07) | Verified |
 | WF-02 | Dynamic forms / OPTIONS / dependent fields | P0/P1 | Production metadata/context/grant/no-mutation tests + actual React render/edit/dependent; [P1 evidence](task9-review.md#owner-acceptance-and-p1-exit--2026-12-15-utc07) | Verified |
-| WF-03 | Part/category/parameter | P2 | CRUD/search/filter/validation/permission tests | Not assessed |
+| WF-03 | Part/category/parameter | P2 | [Category slice PASS](task11-closeout.md) (effective on PR #11 merge); Part CRUD/Parameters and full workflow acceptance remain open | Not assessed (Category slice verified) |
 | WF-04 | Company/supplier/manufacturer part | P2 | API, relation, pricing validation tests | Not assessed |
 | WF-05 | Location hierarchy và stock state | P3 | Hierarchy/restriction/permission tests | Not assessed |
 | WF-06 | Receive/adjust/transfer/split stock | P3 | Movement, rollback, traceability tests | Not assessed |
@@ -148,3 +148,7 @@ Executable `69d879f`: [push capture 49450046806](https://github.com/chung6a8m/My
 ## Task 10 — review and closeout (effective on merge)
 
 [Task 10 closeout](task10-closeout.md) records separate owner authorization to merge/close, scoped checklist dispositions and remaining mandatory owning-task tests. Six executable-head workflows PASS on `69d879f`; 157 discovery observations and 11 unchanged canonical P0 fixtures. [PR #10](https://github.com/chung6a8m/MyInvenTree/pull/10) is the authoritative integration record; closure effective on successful merge only. WF-03/04/11 remain Not assessed; Task 11 has not started; P2 exit OPEN.
+
+## Task 11 — scoped Category closeout (effective on merge)
+
+[Closeout](task11-closeout.md) and [PR #11](https://github.com/chung6a8m/MyInvenTree/pull/11) record owner authorization and technical PASS on executable `000e48b`. Target Category collection/detail/tree, HEAD, OPTIONS, single create/PATCH/PUT/delete have selected source/live evidence and real PostgreSQL tests with accepted D-P2-01–05 scope; actual React create/move/edit/reload/delete and reader denial passed in both profiles. No claim of exact wire parity across all 103 oracle observations. Preserve 11 canonical fixtures, frozen 61-case manifest and 157 Task 10 observations. WF-03 remains Not assessed as a whole pending Tasks 12–13 and Task 17; WF-04/11 and P2 exit remain open.
