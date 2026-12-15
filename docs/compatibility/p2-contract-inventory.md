@@ -20,3 +20,7 @@ Actor seed: superuser (upstream oracle only), editor (explicit category RuleSet,
 
 ## Remaining case groups (not yet captured)
 Category concurrent reparent/cycle, structural transitions, nonempty delete flags, duplicate/case/null, HEAD/slash and object tree ACL; Part CRUD/lifecycle/IPN/revision/variants and side-effect flags; Parameters full CRUD/default inheritance/units/choice/unique, parent authorization; Company CRUD/role transitions and referenced delete; sourcing full CRUD/invariants/pack and primary concurrency; attachment multipart/download bytes/file URLs/parent and object ACL/recovery; real browser journeys and P1 regressions. Task 10 gate remains open until first slice live evidence, regression, frozen scope and owner review.
+
+## Round 2 — reviewed first-slice observations
+
+[Detailed evidence and case outcomes](p2-round2-evidence.md) records 61/61 live cases, both verified archives, actor/status/metadata/state findings and remaining capture gaps. This supersedes the source-only status for the first slice; manifest remains proposed-discovery, not frozen. No full P2 workflow or canonical fixture promotion. Attachment candidate parent scope now excludes PartCategory (pinned model has no attachment mixin); capture each selected parent before Task 16.

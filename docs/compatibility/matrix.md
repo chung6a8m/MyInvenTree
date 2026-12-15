@@ -122,3 +122,8 @@ All 11 canonical endpoint rows are classified **Accepted divergence** because th
 ## Task 10 — CI round 1 review
 
 P0 spike, original fixtures, P1 foundation and P1 React/.NET Debug/Release PASS; P2 live capture failed before first candidate. [Diagnosis and corrective changes](p2-review.md#ci-review--round-1-head-6ce04c8-2026-12-15): three legacy upstream database table names misidentified by snapshot reader; local SQLite reproduction and pinned model evidence, full rerun pending. No captured/verified promotion.
+
+
+## Task 10 — CI round 2 and first-slice evidence review
+
+On executable head `2a90805`, all six workflows PASS (two live captures; P0 strict fixtures; P0 spike; P1 foundation and React/.NET Debug/Release). 36/36 .NET + 8/8 browser + 4/4 sanitizer each profile; fast P2 validation 11/11 tests and 11/11 original fixtures. [Evidence](p2-round2-evidence.md): both archive SHA-256 verified, 122/122 candidate file hashes verified, 61/61 identical apart from run metadata; reviewed first-slice sanitized observations, not canonical or target parity. 58 unchanged snapshots and three intended category mutations; limited state projection. Owner approval, frozen manifest, remaining capture gaps and detailed decisions open; WF-03/04/11 remain Not assessed. No merge or Task 11.
