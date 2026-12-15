@@ -48,3 +48,7 @@ Owner role ở bảng là vai trò đề xuất, chưa phân công người cụ
 - R-05/R-06: explicit metadata-only UI, unsupported features không bật; thay bằng vertical slice thật trong P2, không mở plugin/label print ngoài scope.
 - R-08: durable schema/backup smoke có evidence; consumer/dispatch/idempotency vẫn mở.
 - R-10/R-11: actual capacity/QA/UAT chưa xác nhận; P1 owner sign-off cho khác biệt và process limitation đang chờ, không coi là phê duyệt độc lập. Không đổi sizing giả định hoặc tự đóng gate.
+
+## P1 exit — accepted scope (15/12/2026)
+
+Owner accepted T9-D01–D08 and [PR #9 merged](https://github.com/chung6a8m/MyInvenTree/pull/9); [P1 gate](mvp-scope.md#8-p1-exit-gate--task-9) PASS. R-11 P1 owner decision resolved; historical RED limitation expressly accepted. R-01 and R-09 reduced for selected P1 browser/auth/metadata behaviors only, not closed for P2–P7. Operational and domain risks, dependency/license release review, actual staffing/QA/UAT and outbox dispatch remain open as recorded above. No production-readiness declaration, estimate change, or implementation of P2.

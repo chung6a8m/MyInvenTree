@@ -2,7 +2,7 @@
 
 **Port backend InvenTree sang ASP.NET Core 10**, giữ frontend React ở giai đoạn đầu.
 
-> **Trạng thái (14/12/2026):** P0 Tasks 1–3 đã merge, 11/11 upstream contract fixtures và 13/13 React/.NET spike smoke groups PASS. Prototype isolated, không phải production backend. Task 4 scope/gate đã owner sign-off; **P0 exit PASS (7/7) tại Task 4**; [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) đã merge. P1 Task 5 đã triển khai solution/host/test harness và Debug/Release build/test PASS trên [PR #5](https://github.com/chung6a8m/MyInvenTree/pull/5), đã merge. Task 6 bổ sung EF Core/PostgreSQL migration đầu tiên và outbox skeleton; CI test-first RED và GREEN, migration đã commit được kiểm tra Debug/Release trên [PR #6](https://github.com/chung6a8m/MyInvenTree/pull/6); xem PR để biết kết quả CI của head hiện hành và trạng thái merge. Đây là snapshot Task 6; xem trạng thái Task 9 bên dưới cho evidence mới hơn. Chưa có workflow Verified.
+> **Trạng thái (15/12/2026):** P0 exit PASS (7/7). **P1 exit PASS — Task 9 completed**, owner chấp thuận T9-D01–D08 và [PR #9](https://github.com/chung6a8m/MyInvenTree/pull/9) đã merge vào main tại [`d2e1503`](https://github.com/chung6a8m/MyInvenTree/commit/d2e1503f08387a274010429764b7098232740036). ASP.NET Core 10, EF/PostgreSQL, auth/permission, metadata-only React và CI Debug/Release đã được kiểm chứng; WF-01/WF-02 Verified trong phạm vi P1 có accepted divergences. Chưa có Catalog CRUD, Inventory, label printing hoặc production readiness. Tiếp theo: lập kế hoạch P2 Catalog & Companies.
 
 - **Upstream:** [inventree/InvenTree](https://github.com/inventree/InvenTree)
 - **Baseline cố định:** release `1.7.6`, commit `0a803ef22a736a479439a73d4776ed26abb59924` ([quy tắc theo dõi upstream](UPSTREAM.md)).
@@ -30,7 +30,7 @@
 
 ## Quy trình bắt đầu
 
-P0 đã có baseline, captured contracts, spike và [MVP scope/gate PASS](docs/mvp-scope.md). Owner duyệt browser-only, D-01 greenfield và provisional sizing. PR #4 đã merge vào main. Task 5 dựng solution/host/test harness độc lập với spike; Task 6 dựng persistence và PostgreSQL riêng; Task 7–9 sẽ bổ sung auth, compatibility adapter và React. Không dùng spike làm production backend.
+P0 đã có baseline, captured contracts, spike và [MVP scope/gate PASS](docs/mvp-scope.md). Owner duyệt browser-only, D-01 greenfield và provisional sizing. PR #4 đã merge vào main. Task 5 dựng solution/host/test harness độc lập với spike; Task 6 dựng persistence và PostgreSQL riêng; Task 7–9 đã bổ sung auth, compatibility adapter và React trong phạm vi P1 đã nghiệm thu. Không dùng spike làm production backend. Xem [P1 exit gate](docs/mvp-scope.md#8-p1-exit-gate--task-9).
 
 [Lộ trình](docs/roadmap.md) đã re-estimate P1–P3 theo planning basis một engineer; chưa phải lịch cam kết. Re-estimate mỗi gate; actual capacity/QA/UAT còn cần xác nhận.
 
@@ -93,9 +93,9 @@ dotnet test tests/Compatibility/MyInvenTree.CompatibilityTests.csproj
 
 Script từ chối checkout sai SHA hoặc có thay đổi, kiểm tra chính xác blob hashes, giữ nguyên license. Nếu đã có checkout đúng thì bỏ qua lệnh clone. `/api/icons/` trả 503 nếu thiếu tài sản; không trả catalogue giả. Kiểm thử metadata cần Docker để tạo PostgreSQL riêng. Task 8 chỉ đọc Part và dựng metadata; chưa thực hiện lưu Part, in label hoặc import React app. Xem [Task 8 implementation, evidence và proposed divergences](docs/compatibility/task8-capture.md).
 
-## Task 9 — React integration (đã qua review kỹ thuật, chờ nghiệm thu)
+## Task 9 — React integration (Completed / P1 PASS)
 
-Xem [development runbook](docs/development.md) để build source React pinned và chạy bộ browser test thật trên HTTPS Kestrel + PostgreSQL với PowerShell/Linux x64. [PR #9](https://github.com/chung6a8m/MyInvenTree/pull/9) có [CI round 3 PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49438515640) trên code `e42afab`: Debug/Release mỗi profile 36/36 .NET, 8/8 Chromium, 4/4 sanitizer. [Review kỹ thuật và các khác biệt T9-D01–D08](docs/compatibility/task9-review.md) đã đối chiếu capture thật; chờ owner chấp thuận trước P1 exit/merge, chưa promote WF-01/WF-02. Không dùng spike backend hoặc mock API để nghiệm thu; chưa có Part CRUD hay label print.
+Xem [development runbook](docs/development.md) để build source React pinned và chạy bộ browser test thật trên HTTPS Kestrel + PostgreSQL với PowerShell/Linux x64. [PR #9](https://github.com/chung6a8m/MyInvenTree/pull/9) có [CI round 3 PASS](https://github.com/chung6a8m/MyInvenTree/actions/runs/49438515640) trên code `e42afab`: Debug/Release mỗi profile 36/36 .NET, 8/8 Chromium, 4/4 sanitizer. [Review kỹ thuật và các khác biệt T9-D01–D08](docs/compatibility/task9-review.md) đã đối chiếu capture thật; [owner đã chấp thuận T9-D01–D08](https://github.com/chung6a8m/MyInvenTree/pull/9#issuecomment-7720202436), PR #9 đã merge, P1 exit PASS, WF-01/WF-02 Verified trong phạm vi P1. Không dùng spike backend hoặc mock API để nghiệm thu; chưa có Part CRUD hay label print.
 
 ## Giấy phép
 

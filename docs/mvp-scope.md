@@ -1,7 +1,7 @@
 # Phạm vi MVP và P0 exit gate — MyInvenTree
 
 - **Ngày đánh giá:** 2026-12-14.
-- **Trạng thái:** Approved — P0 exit **PASS (7/7)** tại Task 4; [PR #4](https://github.com/chung6a8m/MyInvenTree/pull/4) là gate tích hợp trước P1; P1 chưa bắt đầu tại snapshot này.
+- **Trạng thái hiện hành (15/12/2026):** Approved — P0 exit **PASS (7/7)** tại Task 4; P1 exit **PASS (scoped foundation)** tại Task 9 sau owner sign-off và PR #9 merge. Xem mục 7 (P0) và mục 8 (P1).
 - **Baseline:** InvenTree `1.7.6` @ `0a803ef22a736a479439a73d4776ed26abb59924`; MyInvenTree main đầu vào `95955c5a3b88b800a93ff1831e5cfee90b480e0d`.
 - **Quyết định đã duyệt ở cấp kiến trúc:** giữ React, ASP.NET Core 10 modular monolith, PostgreSQL/EF Core 10, schema riêng, Inventory sở hữu stock mutation.
 - Phạm vi chi tiết, D-01 và giả định sizing đã được người dùng dự án phê duyệt ngày 2026-12-14 qua ChatGPT; [Owner approval record, 2026-12-14](https://github.com/chung6a8m/MyInvenTree/pull/4#issuecomment-7700660609) là bản ghi lại theo yêu cầu, không phải chữ ký/review độc lập trên GitHub. Nguồn: [design](superpowers/specs/2026-12-14-port-strategy-design.md), [implementation plan](superpowers/plans/2026-12-14-p0-p1-foundations.md), [matrix](compatibility/matrix.md).
@@ -151,3 +151,19 @@ Khoảng trên là effort tuần tự với dự phòng, không phải delivery 
 - [x] Quyết định 4 — Tạm lấy một engineer .NET/full-stack và sizing P1–P3 mục 6; 54–89 ED cơ sở, 69–112 ED có dự phòng. QA/UAT, actual capacity và calendar không được cam kết.
 
 Bốn quyết định A–D trong approval record đã được phê duyệt; yêu cầu kiểm tra lại exit gate được thực hiện riêng tại mục 7, kết quả 7/7 PASS. Không diễn giải yêu cầu này thành lệnh merge hoặc approval riêng trên GitHub. Nếu scope, data source hoặc capacity assumptions thay đổi, review lại quyết định/gate liên quan. Không yêu cầu secret, DB dump hoặc credential công khai.
+
+## 8. P1 exit gate — Task 9
+
+**P1 exit = PASS (scoped foundation; 2026-12-15 UTC+07).** Owner accepted T9-D01–D08 and explicitly authorized merge/closure ([approval record](https://github.com/chung6a8m/MyInvenTree/pull/9#issuecomment-7720202436)); [PR #9](https://github.com/chung6a8m/MyInvenTree/pull/9) merged into main at [`d2e1503`](https://github.com/chung6a8m/MyInvenTree/commit/d2e1503f08387a274010429764b7098232740036). Reviewed executable code `e42afab41a661c8ee13324a51bb48514bc51a3bb` had all round-3 workflows PASS: 36/36 .NET, 8/8 real Chromium, 4/4 sanitizer per Debug/Release, 11/11 strict fixture validation, 14/14 required HTTP outcomes, 87/87 status entries, reviewed settings and diagnostic differences. WF-01 and WF-02 are Verified for their approved P1 scope with documented Accepted divergences, not whole-upstream wire parity. No historical RED evidence is fabricated (T9-D08 accepted). No Catalog writes, Inventory, label printing or production-readiness claim; P2 planning is next, P2 implementation has not started.
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| P1-01 Pinned source and fixtures | PASS | Exact upstream 1.7.6/SHA; 11/11 canonical fixture validator, original files retained, reproducible import with original license/lockfile |
+| P1-02 .NET foundation and durability | PASS | Clean Debug/Release builds; real PostgreSQL migration twice, unique outbox ID, restore smoke; Task 5–6 and round-3 foundation [49438515574](https://github.com/chung6a8m/MyInvenTree/actions/runs/49438515574) |
+| P1-03 Security and current actor | PASS | Real persisted sessions, TLS cookie/rotation/TTL/revoke/CSRF/permission and negative tests, approved T9-D03/D07 |
+| P1-04 Browser and metadata | PASS | 8/8 actual Chromium per profile, real .NET/PostgreSQL/HTTPS, persisted edit, dependent 12mm→24mm, no save/print, no skipped/flaky tests |
+| P1-05 Contract and supplemental evidence | PASS with accepted divergences | 11/11 canonical IDs production test mapped; 14/14 required HTTP outcomes, 87/87 status entries, 51 settings reviewed, optional/diagnostic differences disposition; 64 auth + 55 compatibility + 23 discovery observations separately tracked |
+| P1-06 Dev/CI/reproducibility and notices | PASS | PowerShell Linux x64 Debug/Release, Compose, [development runbook](development.md), [notices](../THIRD_PARTY_NOTICES.md) |
+| P1-07 Owner acceptance and integration | PASS | T9-D01–D08 explicitly accepted; historical RED gap accepted without fabricating evidence; [owner record](https://github.com/chung6a8m/MyInvenTree/pull/9#issuecomment-7720202436); [PR #9 merged](https://github.com/chung6a8m/MyInvenTree/pull/9) |
+
+All seven gate categories above are satisfied for the approved P1 scope. 2/2 mandatory P1 workflows WF-01/WF-02 Verified with accepted differences; 11 endpoint cases Accepted divergence, not full wire parity. Historical evidence gap and remaining production-readiness risks are documented and not waived by the gate. See [final review and decision detail](compatibility/task9-review.md#owner-acceptance-and-p1-exit--2026-12-15-utc07). P2/P3 sizing from §6 remains provisional and must be reassessed with actual capacity and next discovery; P2 plan precedes code.
