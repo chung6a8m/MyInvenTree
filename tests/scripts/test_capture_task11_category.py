@@ -78,6 +78,30 @@ class CategoryOracleTests(unittest.TestCase):
             with self.assertRaises(m.p2.CaptureError):
                 m.add_paging_links(Sanitizer, {"next": value}, route, "http://127.0.0.1:8000")
 
+    def test_exact_manifest_and_head_divergence(self):
+        expected = m.expected_case_ids()
+        self.assertEqual(103, len(expected))
+        self.assertEqual({"t11-readonly-detail-head": 200, "t11-restricted-detail-head": 403},
+                         m.HEAD_DIVERGENCES)
+        self.assertTrue(set(m.HEAD_DIVERGENCES) <= expected)
+        import tempfile
+        from hashlib import sha256
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root)
+            hashes = {}
+            for cid in expected:
+                data = cid.encode()
+                (path / (cid + ".json")).write_bytes(data)
+                hashes[cid] = sha256(data).hexdigest()
+            m.verify_candidate_set(path, hashes)
+            missing = dict(hashes)
+            missing.pop("t11-nonempty-delete-11")
+            with self.assertRaises(m.p2.CaptureError):
+                m.verify_candidate_set(path, missing)
+            (path / "t11-nonempty-delete-11.json").write_bytes(b"tampered")
+            with self.assertRaises(m.p2.CaptureError):
+                m.verify_candidate_set(path, hashes)
+
     def test_query_rejects_unknown_keys(self):
         with self.assertRaises(m.p2.CaptureError):
             m.query(m.CAT, token="not-allowed")

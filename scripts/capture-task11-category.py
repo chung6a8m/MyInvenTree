@@ -33,7 +33,12 @@ TEXTS = {"T11 synthetic", "T11 keywords", "T11 edited", "T11 queries", "T11 alte
          "Duplicate names cannot exist under the same parent", "Invalid choice",
          "This field is required.", "This field may not be blank.",
          "This field may not be null.", 'Invalid pk "2147483647" - object does not exist.',
-         "You cannot make this part category structural because some parts are already assigned to it!"}
+         "You cannot make this part category structural because some parts are already assigned to it!",
+         "ti:folder:outline", "T11 bad icon", "ti:not-a-real-icon:outline", "ti:folder:not-a-variant",
+         "Select a valid choice. That choice is not one of the available choices.",
+         "Ensure this field has no more than 100 characters.", "Not found.",
+         "Invalid icon format: T11 bad icon, expected: pack:name:variant",
+         "Invalid icon name: not-a-real-icon", "Invalid icon variant: not-a-variant"}
 TEXTS |= {"T11 " + key + " " + name for key in FLAGS
           for name in ("outer", "victim", "child", "grand", "direct", "nested")}
 QUERY_KEYS = {"parent", "cascade", "top_level", "depth", "name", "structural", "exclude_tree",
@@ -90,7 +95,7 @@ def verify_create(before, after, pk, requested):
     row = after["categories"][pk]
     for field, column in (("name", "name"), ("parent", "parent_id"), ("description", "description"),
                           ("default_keywords", "default_keywords"), ("structural", "structural")):
-        if field in requested and requested[field] is not None:
+        if field in requested:
             check(row[column] == requested[field], "create-field-" + field)
     return row
 
@@ -133,6 +138,40 @@ def verify_empty_delete(before, after, pk):
     check(after["categories"] == {k: v for k, v in before["categories"].items() if k != pk}, "delete-empty-category")
     check(before["parts"] == after["parts"] and before["other"] == after["other"], "delete-empty-domain")
 
+# Exact upstream bug observations only; target contract is GET-equivalent HEAD.
+# The pinned RolePermission.has_permission indexes rolemap[request.method],
+# ACTION_MAP lacks HEAD, and superusers return before that lookup.
+HEAD_DIVERGENCES = {"t11-readonly-detail-head": 200, "t11-restricted-detail-head": 403}
+
+def expected_case_ids():
+    list_cases = ("list-default list-roots list-all list-child list-descendants list-depth "
+                  "list-global-depth list-exclude-tree list-structural list-exact-name list-search "
+                  "list-count-order list-path-detail detail-path tree-default tree-roots tree-expand "
+                  "tree-child tree-search tree-search-exclude list-missing-parent list-invalid-order").split()
+    actor_cases = "collection-options detail-options detail-head tree related-select missing-detail".split()
+    denied = "create patch delete".split()
+    lifecycle = ("collection-slashless detail-slashless collection-head invalid-csrf duplicate-sibling "
+                 "duplicate-root same-name-other-parent case-variant missing-name null-name blank-name "
+                 "long-name null-description null-optional blank-optional invalid-parent structural-create "
+                 "lifecycle-create lifecycle-detail lifecycle-edit lifecycle-move lifecycle-self-cycle "
+                 "descendant-cycle structural-direct-part structural-descendant-only rename-ancestor "
+                 "rename-descendant-path lifecycle-delete omitted-flags lifecycle-icon-set lifecycle-icon-null "
+                 "lifecycle-icon-format lifecycle-icon-name lifecycle-icon-variant lifecycle-put").split()
+    suffixes = set(list_cases) | set(lifecycle)
+    suffixes |= {a + "-" + c for a in ("superuser", "readonly", "restricted", "anonymous", "revoked") for c in actor_cases}
+    suffixes |= {a + "-" + c for a in ("readonly", "restricted", "anonymous", "revoked") for c in denied}
+    suffixes |= {"nonempty-delete-" + key for key in FLAGS}
+    return {"t11-" + suffix for suffix in suffixes}
+
+def verify_candidate_set(output, hashes):
+    expected = expected_case_ids()
+    check(set(hashes) == expected, "case-set")
+    check({p.name for p in output.iterdir()} == {cid + ".json" for cid in expected}, "candidate-set")
+    for cid, digest in hashes.items():
+        path = output / (cid + ".json")
+        check(path.is_file() and not path.is_symlink(), "candidate-file")
+        check(sha256(path.read_bytes()).hexdigest() == digest, "candidate-hash")
+
 def source_literals(task8):
     source = ROOT / ".upstream/inventree"
     check(subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip() == p2.PIN, "pinned-source")
@@ -140,12 +179,18 @@ def source_literals(task8):
     # Only allow text actually present as static literals in pinned source.
     # Unknown/dynamic response text remains redacted, not silently accepted.
     for path in ("part/api.py", "part/models.py", "part/serializers.py",
-                 "InvenTree/models.py", "InvenTree/api.py", "InvenTree/serializers.py"):
+                 "InvenTree/models.py", "InvenTree/api.py", "InvenTree/serializers.py", "common/icons.py"):
         tree = ast.parse((source / "src/backend/InvenTree" / path).read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 task8.known_text(node.value)
     task8.SAFE.update(TEXTS)
+    permission_source = (source / "src/backend/InvenTree/InvenTree/permissions.py").read_text(encoding="utf-8")
+    permission_tree = ast.parse(permission_source)
+    action_map = next((node.value for node in permission_tree.body if isinstance(node, ast.Assign)
+                       and any(isinstance(t, ast.Name) and t.id == "ACTION_MAP" for t in node.targets)), None)
+    check(isinstance(action_map, ast.Dict) and "HEAD" not in [k.value for k in action_map.keys if isinstance(k, ast.Constant)]
+          and "permission = rolemap[request.method]" in permission_source, "head-divergence-source")
 
 def add_safe_paths(task8, state):
     for row in state["categories"].values():
@@ -256,6 +301,9 @@ def run():
                       "row_deltas": deltas, "other_tables_unchanged": before["other"] == after["other"]},
             "check": code or "pass",
         }
+        if cid in HEAD_DIVERGENCES:
+            record["intentional_divergence"] = {"upstream_status": 500, "target_status": HEAD_DIVERGENCES[cid],
+                "reason": "Pinned RolePermission has no HEAD entry; target applies GET authorization."}
         secrets = [core.PASSWORD, *[c.value for cl in (*actors.values(), stale) for c in cl.cookies]]
         path = output / (cid + ".json")
         with path.open("x", encoding="utf-8") as stream:
@@ -289,7 +337,7 @@ def run():
         ("list-missing-parent", query(CAT, parent=2147483647)),
         ("list-invalid-order", query(CAT, ordering="unknown")),
     ):
-        observe("t11-" + cid, "GET", route, expected=(200, 400) if cid in ("list-missing-parent", "list-invalid-order") else (200,))
+        observe("t11-" + cid, "GET", route, expected=(400,) if cid == "list-missing-parent" else (200,))
     for actor in ("superuser", "readonly", "restricted", "anonymous", "revoked"):
         for cid, method, route in (
             ("collection-options", "OPTIONS", CAT), ("detail-options", "OPTIONS", query(detail(q["child"]), context="true")),
@@ -303,7 +351,10 @@ def run():
                 statuses = (403, 404)
             else:
                 statuses = (401, 403)
-            observe("t11-" + actor + "-" + cid, method, route, actor=actor, expected=statuses)
+            case_id = "t11-" + actor + "-" + cid
+            if case_id in HEAD_DIVERGENCES:
+                statuses = (500,)
+            observe(case_id, method, route, actor=actor, expected=statuses)
     observe("t11-collection-slashless", "GET", CAT.rstrip("/"), expected=(301, 302, 307, 308, 404))
     observe("t11-detail-slashless", "GET", detail(q["child"]).rstrip("/"), expected=(301, 302, 307, 308, 404))
     observe("t11-collection-head", "HEAD", CAT)
@@ -325,14 +376,14 @@ def run():
     create("duplicate-sibling", {"name": "T11 child", "parent": q["outer"]}, (400,))
     create("duplicate-root", {"name": "T11 queries", "parent": None}, (400,))
     create("same-name-other-parent", {"name": "T11 child", "parent": q["other"]}, (201,))
-    create("case-variant", {"name": "T11 Child", "parent": q["outer"]}, (201, 400))
+    create("case-variant", {"name": "T11 Child", "parent": q["outer"]}, (201,))
     create("missing-name", {"description": "T11 synthetic"}, (400,))
     create("null-name", {"name": None}, (400,))
     create("blank-name", {"name": ""}, (400,))
     create("long-name", {"name": "T11 " + "x" * 100}, (400,))
-    create("null-description", {"name": "T11 null description", "description": None}, (201, 400))
-    create("null-optional", {"name": "T11 null fields", "parent": None, "default_keywords": None, "icon": None}, (201, 400))
-    create("blank-optional", {"name": "T11 blank fields", "description": "", "default_keywords": "", "icon": ""}, (201, 400))
+    create("null-description", {"name": "T11 null description", "description": None}, (400,))
+    create("null-optional", {"name": "T11 null fields", "parent": None, "default_keywords": None, "icon": None}, (201,))
+    create("blank-optional", {"name": "T11 blank fields", "description": "", "default_keywords": "", "icon": ""}, (201,))
     create("invalid-parent", {"name": "T11 invalid parent", "parent": 2147483647}, (400,))
     create("structural-create", {"name": "T11 structural", "structural": True}, (201,))
     status, raw = create("lifecycle-create", {"name": "T11 lifecycle", "description": "T11 synthetic",
@@ -347,6 +398,16 @@ def run():
     observe("t11-lifecycle-move", "PATCH", detail(pk), {"parent": q["other"]}, actor="editor",
             state=lambda b, a, _: verify_update(b, a, pk, allowed_categories={pk},
                                                 expected={"parent_id": q["other"], "pathstring": "T11 alternate/T11 renamed"}))
+    observe("t11-lifecycle-icon-set", "PATCH", detail(pk), {"icon": "ti:folder:outline"}, actor="editor",
+            state=lambda b, a, _: verify_update(b, a, pk, allowed_categories={pk}, expected={"icon": "ti:folder:outline"}))
+    observe("t11-lifecycle-icon-null", "PATCH", detail(pk), {"icon": None}, actor="editor",
+            state=lambda b, a, _: verify_update(b, a, pk, allowed_categories={pk}, expected={"icon": None}))
+    for cid, icon in (("format", "T11 bad icon"), ("name", "ti:not-a-real-icon:outline"), ("variant", "ti:folder:not-a-variant")):
+        observe("t11-lifecycle-icon-" + cid, "PATCH", detail(pk), {"icon": icon}, actor="editor", expected=(400,))
+    observe("t11-lifecycle-put", "PUT", detail(pk), {"name": "T11 renamed", "description": "T11 edited",
+            "parent": q["other"], "structural": True, "default_keywords": "T11 keywords"}, actor="editor",
+            state=lambda b, a, _: verify_update(b, a, pk, allowed_categories={pk},
+                expected={"name": "T11 renamed", "description": "T11 edited", "parent_id": q["other"], "structural": 1}))
     observe("t11-lifecycle-self-cycle", "PATCH", detail(pk), {"parent": pk}, actor="editor", expected=(400,))
     observe("t11-descendant-cycle", "PATCH", detail(q["outer"]), {"parent": q["grand"]}, expected=(400,))
     observe("t11-structural-direct-part", "PATCH", detail(ids["00"]["victim"]), {"structural": True}, expected=(400,))
@@ -359,7 +420,7 @@ def run():
     check(read_state()["categories"][q["grand"]]["pathstring"] == "T11 queries/T11 unique/T11 grand", "rename-descendant-path")
     observe("t11-lifecycle-delete", "DELETE", detail(pk), {"delete_child_categories": "false", "delete_parts": "false"},
             actor="editor", expected=(204,), state=lambda b, a, _: verify_empty_delete(b, a, pk))
-    observe("t11-omitted-flags", "DELETE", detail(q["empty"]), expected=(400, 204),
+    observe("t11-omitted-flags", "DELETE", detail(q["empty"]), expected=(400,),
             state=lambda b, a, _: verify_empty_delete(b, a, q["empty"]))
     # Each destructive scenario is independent; no scenario deletes the original P2 seed.
     for key in FLAGS:
@@ -367,10 +428,7 @@ def run():
         observe("t11-nonempty-delete-" + key, "DELETE", detail(current["victim"]),
                 {"delete_child_categories": key[0] == "1", "delete_parts": key[1] == "1"},
                 expected=(204,), state=lambda b, a, _, current=current, key=key: verify_delete(b, a, current, key))
-    check(len(hashes) == 93, "case-count")
-    check({p.stem for p in output.glob("*.json")} == set(hashes), "candidate-set")
-    for cid, digest in hashes.items():
-        check(sha256((output / (cid + ".json")).read_bytes()).hexdigest() == digest, "candidate-hash")
+    verify_candidate_set(output, hashes)
     check(not failures, "hypothesis-or-state-mismatch")
     (output.parent / "task11-category-digest.json").write_text(
         json.dumps({"upstream_sha": p2.PIN, "head_sha": os.environ["GITHUB_SHA"], "count": len(hashes),
