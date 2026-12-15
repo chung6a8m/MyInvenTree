@@ -46,5 +46,43 @@ part = "src/pages/part/PartDetail.tsx"
 replace(part, "  const partActions = useMemo(() => {\n    return [", "  const partActions = useMemo(() => {\n    const unsupportedActions = [")
 replace(part, "    ];\n  }, [id, part, user, stockAdjustActions.menuActions]);",
         "    ];\n    return unsupportedActions.filter(() => false); // P1 metadata-only build\n  }, [id, part, user, stockAdjustActions.menuActions]);")
-# Preserve the edit modal and persisted scalar fields; suppress unsupported
-# panel navigation and image-edit actions in a separate reviewed change if needed.
+
+# The upstream details panel substitutes zero for absent stock aggregates.
+# No stock value is known in P1, so render only persisted scalar fields and
+# never expose unrelated panels or images as editable.
+replace(part, "endpoint: ApiEndpoints.bom_validate,\n    pk: id,",
+        "endpoint: ApiEndpoints.bom_validate,\n    disabled: true, // P1 has no BOM\n    pk: id,")
+replace(part, "endpoint: ApiEndpoints.part_requirements,\n      pk: id,",
+        "endpoint: ApiEndpoints.part_requirements,\n      disabled: true, // P1 has no inventory aggregates\n      pk: id,")
+replace(part, "modelId: part?.pk\n  });",
+        "modelId: undefined // P1 has no attachment/parameter counters\n  });")
+replace(part, "            allowImageEdit\n", "            allowImageEdit={false}\n")
+replace(part, "badges={badges}", "badges={partRequirementsQuery.isSuccess ? badges : []}")
+replace(part, "panels={partPanels}", "panels={partPanels.filter(panel => panel.name === 'details')}")
+replace(part, "fields: partFields,",
+        "fields: Object.fromEntries(Object.entries(partFields).filter(([key]) => ['name', 'IPN', 'description', 'revision', 'keywords', 'units', 'link', 'component', 'assembly', 'is_template', 'testable', 'trackable', 'purchaseable', 'salable', 'virtual', 'consumable', 'minimum_stock', 'maximum_stock', 'active'].includes(key))),")
+
+details = "src/pages/part/PartDetailsPanel.tsx"
+replace(details, "disabled: !instance?.pk,", "disabled: true, // P1 metadata only", count=2)
+replace(details, "model_id: instance?.pk\n  });", "model_id: undefined // P1 has no parameters\n  });")
+replace(details, "  if (!instance?.pk) return <Skeleton />;",
+        """  if (!instance?.pk) return <Skeleton />;
+  const scalarFields = new Set(['name', 'IPN', 'description', 'revision', 'units',
+    'keywords', 'link', 'minimum_stock', 'maximum_stock', 'active', 'locked',
+    'is_template', 'assembly', 'component', 'testable', 'trackable', 'purchaseable',
+    'salable', 'virtual', 'consumable', 'creation_date', 'default_expiry']);
+  const persistedOnly = (fields: DetailsField[]) =>
+    fields.filter(field => typeof field.name === 'string' && scalarFields.has(field.name));""")
+replace(details, "{ fields: tr, item: data },\n        { fields: bl, item: data },\n        { fields: br, item: data },",
+        "{ fields: persistedOnly(tr), item: instance },\n        { fields: persistedOnly(bl), item: instance },\n        { fields: persistedOnly(br), item: instance },")
+replace(details, "<DetailsTable fields={tl} item={data} />", "<DetailsTable fields={persistedOnly(tl)} item={instance} />")
+replace(details, "<TagsList tags={instance.tags} />", "<TagsList tags={instance.tags} />\n        <p>Only persisted Part fields are displayed. Inventory, related records and pricing are unavailable in P1.</p>")
+
+# Notifications are not implemented: no pretend zero/unread state or periodic
+# requests to an unsupported route. Keep its affordance visibly unavailable.
+header = "src/components/nav/Header.tsx"
+replace(header, "enabled: isLoggedIn() && visibility === 'visible',",
+        "enabled: false, // P1 notification service is unavailable")
+replace(header, "onClick={openNotificationDrawer}\n                  variant='transparent'",
+        "onClick={openNotificationDrawer}\n                  disabled\n                  variant='transparent'")
+replace(header, "label={t\x60Notifications\x60}", "label='Notifications unavailable in P1'")

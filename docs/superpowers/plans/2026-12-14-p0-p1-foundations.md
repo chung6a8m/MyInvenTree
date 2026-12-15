@@ -236,6 +236,9 @@ Năm loại điều kiện dễ lỗi nhất được test ở task sở hữu:
 
 **Task 9 round 1:** [integration 49416629084](https://github.com/chung6a8m/MyInvenTree/actions/runs/49416629084) built and ran real pinned React + PostgreSQL/Kestrel HTTPS; 36/36 .NET per profile, 5/8 browser each, three failures (duplicate login navigation, CategoryDetail permission outside scope, enabled Submit after persisted edit). Round 2 addresses these, adds actual dependent UI and settings controls, capture workflow for discovered routes; see [evidence and remaining gates](../../development.md#task-9--round-1-results-and-round-2-changes-2026-12-15-utc07). No PASS claimed for round 2. No fixture/status promotion, no P1 exit.
 
+
+**Scope hardening:** Source audit of the pinned PartDetailsPanel showed fallback numeric zeros for missing stock/requirements. Those are not real quantities; round 2 follow-up disables unsupported BOM/requirement/instance-info/serial/parameter queries, excludes all non-scalar detail fields and other panels, hides image editing, limits edit form to the persisted scalar vocabulary, disables notification polling and notification button, and tests the unavailable-stock notice. No fake zero or category/list/notifications response. Capture route queries now use the source-audited notification, instance-info, parameter and tag query parameters. This is an explicit P1 UI divergence, not full upstream parity or an owner-approved permanent design.
+
 ## P0–P1 completion checklist
 
 - [x] Upstream SHA và nguồn fixture có thể verify lại (P0 CI evidence).

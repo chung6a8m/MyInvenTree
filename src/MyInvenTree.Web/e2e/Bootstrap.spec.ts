@@ -52,6 +52,7 @@ async function login(page: Page, username = 'task9-editor', alreadyOpen = false)
   expect((await user).status()).toBe(200);
   await expect(page.getByRole('tab', { name: 'Dashboard' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'navigation-menu' })).toBeVisible();
+  await expect(page.getByLabel('open-notifications')).toBeDisabled();
   await page.waitForURL(/\/web(?:\/home)?\/?(?:[?#].*)?$/);
 }
 
@@ -141,6 +142,8 @@ test('actual Part edit dialog renders PUT metadata and persisted GET values, no 
   await login(page);
   await page.goto('/web/part/42/details');
   await expect(page.getByText(partDescription, { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Only persisted Part fields are displayed. Inventory, related records and pricing are unavailable in P1.')).toBeVisible();
+  await expect(page.getByText('In Stock', { exact: true })).toHaveCount(0);
   const options = responseFor(page, '/api/part/42/', 'OPTIONS');
   const get = responseFor(page, '/api/part/42/');
   await page.keyboard.press('Control+E');

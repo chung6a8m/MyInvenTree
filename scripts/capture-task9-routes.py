@@ -17,13 +17,13 @@ def main():
     core = task8.load_core()
     detail = "/api/part/" + str(core.PART) + "/"
     routes = [
-        ("notifications", "/api/notifications/"),
+        ("notifications", "/api/notifications/?read=false&limit=1"),
         ("part-bom-validate", detail + "bom-validate/"),
         ("part-requirements", detail + "requirements/"),
-        ("instance-info", "/api/instance-info/"),
+        ("instance-info", "/api/instance-info/?model_type=part&model_id=" + str(core.PART)),
         ("part-serial-numbers", detail + "serial-numbers/"),
-        ("parameter", "/api/parameter/"),
-        ("tag", "/api/tag/"),
+        ("parameter", "/api/parameter/?model_type=part&model_id=" + str(core.PART) + "&limit=100"),
+        ("tag", "/api/tag/?search=&limit=20"),
     ]
     for role, name in [("superuser", "p0-admin"), ("restricted", "p0-restricted"), ("anonymous", None)]:
         client = core.client()
