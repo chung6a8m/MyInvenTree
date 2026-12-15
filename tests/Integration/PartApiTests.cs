@@ -394,37 +394,120 @@ public sealed class PartApiTests
             Status(HttpStatusCode.OK, unchanged);
     }
 
+    [Fact]
+    public async Task CategoryAssignment_RequiresBothParentChangesAndSurvivesHostRestart()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var origin = await f.SeedCategory("Origin", "editor", ct);
+        var destination = await f.SeedCategory("Destination", "editor", ct);
+        var readOnly = await f.SeedCategory("View-only destination", "reader", ct);
+        Assert.True(await f.ManageCategoryGrant("second", "editor", "view", readOnly, true, ct));
+        var snapshot = await f.Counts(ct);
+        using (var deniedCreate = await f.Send(HttpMethod.Post, Route, editor, ct,
+            new { name = "Denied assignment", category = readOnly }))
+            Status(HttpStatusCode.Forbidden, deniedCreate);
+        Assert.Equal(snapshot, await f.Counts(ct));
+
+        var pk = await f.Create(editor, new { name = "Moving Part", category = origin, IPN = "MOVE" }, ct);
+        using (var moved = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, new { category = destination }))
+        {
+            Status(HttpStatusCode.OK, moved);
+            Assert.Equal(destination, (await Body(moved, ct))["category"]!.GetValue<long>());
+        }
+        snapshot = await f.Counts(ct);
+        using (var deniedMove = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct,
+            new { category = readOnly, description = "Must roll back" }))
+            Status(HttpStatusCode.Forbidden, deniedMove);
+        Assert.Equal(snapshot, await f.Counts(ct));
+        Assert.Equal(destination, (await f.Persisted(pk, ct))!.CategoryId);
+        Assert.True(await f.ManageCategoryGrant("second", "editor", "change", destination, false, ct));
+        snapshot = await f.Counts(ct);
+        foreach (var input in new object[] { new { category = origin }, new { category = (long?)null } })
+        {
+            using var denied = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, input);
+            Status(HttpStatusCode.Forbidden, denied);
+        }
+        Assert.Equal(snapshot, await f.Counts(ct));
+        using (var options = await f.Send(Options, Detail(pk), editor, ct))
+        {
+            Status(HttpStatusCode.OK, options);
+            Assert.True((await Body(options, ct))["actions"]!["PUT"]!["category"]!["read_only"]!.GetValue<bool>());
+        }
+        // Revoking parent change must not revoke unrelated scalar edits.
+        using (var patch = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct,
+            new { description = "Persisted across restart" }))
+            Status(HttpStatusCode.OK, patch);
+
+        // Dispose the original HTTP host and DI container; start a fresh
+        // host over the same actual PostgreSQL database and replay the real
+        // durable browser-session cookie, without reseeding any data.
+        await f.RestartAsync();
+        using (var read = await f.Send(HttpMethod.Get, Detail(pk) + "?category_detail=true&path_detail=true", editor, ct))
+        {
+            Status(HttpStatusCode.OK, read);
+            var row = await Body(read, ct);
+            Assert.Equal(destination, row["category"]!.GetValue<long>());
+            Assert.Equal(destination, row["category_detail"]!["pk"]!.GetValue<long>());
+            Assert.Equal("Persisted across restart", row["description"]!.GetValue<string>());
+        }
+        Assert.Equal(new[] { "change", "view" }, await f.ExactActions("editor", pk, ct));
+        using (var stillDenied = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, new { category = origin }))
+            Status(HttpStatusCode.Forbidden, stillDenied);
+        Assert.True(await f.ManageCategoryGrant("second", "editor", "change", destination, true, ct));
+        using (var clear = await f.Send(HttpMethod.Patch, Detail(pk), editor, ct, new { category = (long?)null }))
+            Status(HttpStatusCode.OK, clear);
+        Assert.Null((await f.Persisted(pk, ct))!.CategoryId);
+    }
+
     private sealed record Cookies(string SessionKey, string CsrfToken);
     private sealed record Counts(int Parts, int Grants, int Audit);
 
     private sealed class Scenario : IAsyncDisposable
     {
         private readonly PostgreSqlContainer postgres;
-        private readonly WebApplicationFactory<Program> factory;
-        private readonly WebApplicationFactory<Program> host;
-        private readonly HttpClient client;
+        private WebApplicationFactory<Program> factory;
+        private WebApplicationFactory<Program> host;
+        private HttpClient client;
+        private readonly Dictionary<string, string?> configurationValues;
         private readonly string password = Guid.NewGuid().ToString("N");
 
         private Scenario(PostgreSqlContainer postgres, bool uniqueIpn, bool allowEditIpn,
             bool enableRevision, bool enableLocking, string ipnRegex)
         {
             this.postgres = postgres;
-            factory = new WebApplicationFactory<Program>();
-            host = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
-                configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:MyInvenTree"] = postgres.GetConnectionString(),
-                    ["Authentication:PublicOrigin"] = "https://localhost",
-                    ["Compatibility:Part:AllowDuplicateIpn"] = uniqueIpn ? "false" : "true",
-                    ["Compatibility:Part:AllowEditIpn"] = allowEditIpn ? "true" : "false",
-                    ["Compatibility:Part:EnableRevision"] = enableRevision ? "true" : "false",
-                    ["Compatibility:Part:EnableLocking"] = enableLocking ? "true" : "false",
-                    ["Compatibility:Part:IpnRegex"] = ipnRegex
-                })));
-            client = host.CreateClient(new WebApplicationFactoryClientOptions
+            configurationValues = new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:MyInvenTree"] = postgres.GetConnectionString(),
+                ["Authentication:PublicOrigin"] = "https://localhost",
+                ["Compatibility:Part:AllowDuplicateIpn"] = uniqueIpn ? "false" : "true",
+                ["Compatibility:Part:AllowEditIpn"] = allowEditIpn ? "true" : "false",
+                ["Compatibility:Part:EnableRevision"] = enableRevision ? "true" : "false",
+                ["Compatibility:Part:EnableLocking"] = enableLocking ? "true" : "false",
+                ["Compatibility:Part:IpnRegex"] = ipnRegex
+            };
+            (factory, host, client) = OpenHost();
+        }
+
+        private (WebApplicationFactory<Program>, WebApplicationFactory<Program>, HttpClient) OpenHost()
+        {
+            var root = new WebApplicationFactory<Program>();
+            var app = root.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(configurationValues)));
+            var http = app.CreateClient(new WebApplicationFactoryClientOptions
             {
                 BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false
             });
+            return (root, app, http);
+        }
+
+        public async Task RestartAsync()
+        {
+            client.Dispose();
+            await host.DisposeAsync();
+            await factory.DisposeAsync();
+            (factory, host, client) = OpenHost();
         }
 
         public static async Task<Scenario> Start(CancellationToken ct, bool uniqueIpn = false,
@@ -548,6 +631,16 @@ public sealed class PartApiTests
             var opId = await db.AuthUsers.Where(u => u.Username == op).Select(u => u.Id).SingleAsync(ct);
             var recipientId = await db.AuthUsers.Where(u => u.Username == recipient).Select(u => u.Id).SingleAsync(ct);
             return await new MyInvenTree.Infrastructure.Security.PartGrantManager(db, TimeProvider.System)
+                .SetAsync(opId, recipientId, action, pk, enabled, ct);
+        }
+
+        public async Task<bool> ManageCategoryGrant(string op, string recipient, string action, long pk, bool enabled, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var opId = await db.AuthUsers.Where(u => u.Username == op).Select(u => u.Id).SingleAsync(ct);
+            var recipientId = await db.AuthUsers.Where(u => u.Username == recipient).Select(u => u.Id).SingleAsync(ct);
+            return await new MyInvenTree.Infrastructure.Security.CategoryGrantManager(db, TimeProvider.System)
                 .SetAsync(opId, recipientId, action, pk, enabled, ct);
         }
 
