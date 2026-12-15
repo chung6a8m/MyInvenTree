@@ -1,0 +1,292 @@
+import { expect, test, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+
+const password = process.env.TASK9_TEST_PASSWORD;
+if (!password || password.length < 32) throw new Error('Random runner-only test password required');
+const machineA = '00000000-0000-4000-8000-000000000001';
+const machineB = '00000000-0000-4000-8000-000000000002';
+const partName = 'Task 9 persisted part';
+const partDescription = 'Persisted in PostgreSQL, not a fixture response';
+
+test.beforeEach(async ({ page }) => {
+  // Discovery only: report paths, methods and statuses, never queries, headers,
+  // cookies, request/response bodies, screenshots or storage state.
+  page.on('response', response => {
+    const url = new URL(response.url());
+    if (url.origin !== new URL(page.url()).origin) return;
+    if (/^\/(?:api|auth|static|media)\/[a-zA-Z0-9_./-]*$/.test(url.pathname))
+      console.log('TASK9 HTTP', response.request().method(), url.pathname, response.status());
+  });
+});
+
+function responseFor(page: Page, path: string, method = 'GET') {
+  const pending = page.waitForResponse(r =>
+    new URL(r.url()).pathname === path && r.request().method() === method,
+    { timeout: 30000 });
+  pending.catch(() => {});
+  return pending;
+}
+
+async function openLogin(page: Page) {
+  const server = responseFor(page, '/api/');
+  await page.goto('/web/login');
+  await expect(page.getByLabel('login-username')).toBeVisible();
+  await expect(page.getByLabel('login-password')).toBeVisible();
+  const info = await server;
+  expect(info.status()).toBe(200);
+  expect((await info.json()).apiVersion).toBe(570);
+}
+
+async function login(page: Page, username = 'task9-editor', alreadyOpen = false) {
+  if (!alreadyOpen) await openLogin(page);
+  const loginResponse = responseFor(page, '/api/auth/v1/auth/login', 'POST');
+  const profile = responseFor(page, '/api/user/me/');
+  const global = responseFor(page, '/api/settings/global/');
+  const user = responseFor(page, '/api/settings/user/');
+  await page.getByLabel('login-username').fill(username);
+  await page.getByLabel('login-password').fill(password!);
+  await page.getByRole('button', { name: /^Log in$/i }).click();
+  expect((await loginResponse).status()).toBe(200);
+  const me = await profile;
+  expect(me.status()).toBe(200);
+  const actor = await me.json();
+  expect(actor.username).toBe(username);
+  expect(actor.is_superuser).toBe(false);
+  expect(actor.is_staff).toBe(false);
+  expect(Boolean(actor.roles?.part?.includes('view'))).toBe(username === 'task9-editor');
+  expect((await global).status()).toBe(200);
+  expect((await user).status()).toBe(200);
+  await expect(page.getByRole('tab', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'navigation-menu' })).toBeVisible();
+  await expect(page.getByLabel('open-notifications')).toBeDisabled();
+  await page.waitForURL(/\/web(?:\/home)?\/?(?:[?#].*)?$/);
+}
+
+async function wire(page: Page, path: string, method = 'GET', body?: unknown,
+                    csrf: 'valid' | 'missing' | 'invalid' = 'valid') {
+  return page.evaluate(async ({ path, method, body, csrf }) => {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    const token = document.cookie.split('; ').find(x => x.startsWith('csrftoken='))?.split('=')[1];
+    if (csrf === 'valid' && token) headers['X-CSRFToken'] = token;
+    if (csrf === 'invalid') headers['X-CSRFToken'] = 'invalid-test-value';
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const response = await fetch(path, { method, headers,
+      body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' });
+    const data = response.headers.get('content-type')?.includes('application/json')
+      ? await response.json() : null;
+    return { status: response.status, data };
+  }, { path, method, body, csrf });
+}
+
+// Same public projection code and probe inventory as pinned upstream capture.
+// The raw data stays in memory/stdin; only bounded public values/digests and
+// HTTP metadata leave the test. BrowserContext requests share real cookies.
+async function capturePublicProjection(page: Page, settings: unknown, statuses: unknown) {
+  const projector = process.env.TASK9_PROJECTOR;
+  const output = process.env.TASK9_PROJECTION_OUTPUT;
+  if (!projector || !output) throw new Error('Task 9 projection paths required');
+  const cases = JSON.parse(execFileSync('python3', [projector, 'cases'], { encoding: 'utf8' }));
+  const http = [];
+  for (const probe of cases) {
+    const headers: Record<string, string> = { Accept: probe.accept };
+    if (probe.content_type) headers['Content-Type'] = probe.content_type;
+    const response = await page.context().request.fetch(
+      new URL(probe.path.replace('{part}', '42'), page.url()).toString(),
+      { method: probe.method, headers, data: probe.body, maxRedirects: 0 });
+    try {
+      const h = response.headers();
+      http.push({ id: probe.id, status: response.status(), content_type: h['content-type'] || '',
+        allow: h.allow || '', redirect: 'location' in h, empty: (await response.body()).length === 0 });
+    } finally { await response.dispose(); }
+  }
+  try {
+    const sanitized = execFileSync('python3', [projector, 'project'], {
+      input: JSON.stringify({ settings, statuses, http }), encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe']
+    });
+    const projected = JSON.parse(sanitized);
+    projected.host = 'dotnet';
+    projected.source = process.env.GITHUB_RUN_ID ? 'github-actions-' + process.env.GITHUB_RUN_ID : 'local-run';
+    writeFileSync(output, JSON.stringify(projected, null, 2) + '\n', { mode: 0o600 });
+  } catch {
+    throw new Error('Public contract projection failed; no raw response printed');
+  }
+}
+
+test('anonymous SPA, protected OPTIONS and missing/invalid CSRF', async ({ page }) => {
+  await openLogin(page);
+  expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(401);
+  expect((await wire(page, '/api/part/', 'OPTIONS')).status).toBe(401);
+  const credentials = { username: 'task9-editor', password };
+  expect((await wire(page, '/api/auth/v1/auth/login', 'POST', credentials, 'missing')).status).toBe(403);
+  expect((await wire(page, '/api/auth/v1/auth/login', 'POST', credentials, 'invalid')).status).toBe(403);
+  expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(401);
+});
+
+test('actual login, secure session and minimum read-only bootstrap settings', async ({ page, context }) => {
+  await openLogin(page);
+  expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(401);
+  const anonymous = (await context.cookies()).find(c => c.name === 'sessionid');
+  expect(Boolean(anonymous)).toBe(true);
+  await login(page, 'task9-editor', true);
+  const session = (await context.cookies()).find(c => c.name === 'sessionid');
+  const csrf = (await context.cookies()).find(c => c.name === 'csrftoken');
+  expect(Boolean(session?.httpOnly && session.secure && session.sameSite === 'Lax' &&
+    session.path === '/' && session.expires > Date.now() / 1000)).toBe(true);
+  expect(Boolean(csrf && !csrf.httpOnly && csrf.secure && csrf.sameSite === 'Lax')).toBe(true);
+  expect(Boolean(session && anonymous && session.value !== anonymous.value)).toBe(true);
+  expect(await page.evaluate(() => document.cookie.includes('sessionid='))).toBe(false);
+  const global = await wire(page, '/api/settings/global/');
+  const user = await wire(page, '/api/settings/user/');
+  expect(global.status).toBe(200);
+  expect(user.status).toBe(200);
+  expect(global.data.length > 0 && global.data.every((s: any) => s.read_only === true)).toBe(true);
+  expect(user.data.length > 0 && user.data.every((s: any) => s.read_only === true)).toBe(true);
+  expect(global.data.find((s: any) => s.key === 'LABEL_ENABLE')?.value).toBe(false);
+  expect(global.data.find((s: any) => s.key === 'PART_ENABLE_REVISION')?.value).toBe(true);
+  const statuses = await wire(page, '/api/generic/status/');
+  expect(statuses.status).toBe(200);
+  await capturePublicProjection(page, { global: global.data, user: user.data }, statuses.data);
+  expect((await wire(page, '/api/icons/')).status).toBe(200);
+  await page.getByRole('tab', { name: 'Parts', exact: true }).click();
+  await expect(page.getByLabel('toggle-setting-LABEL_ENABLE')).toBeDisabled();
+  await expect(page.getByLabel('toggle-setting-PART_ENABLE_REVISION')).toBeDisabled();
+  await expect(page.getByLabel('toggle-setting-STICKY_HEADER')).toBeDisabled();
+  await expect(page.getByLabel('edit-setting-DATE_DISPLAY_FORMAT')).toBeDisabled();
+});
+
+test('actual Part create dialog renders POST metadata and cannot save in P1', async ({ page }) => {
+  await login(page);
+  await page.getByRole('tab', { name: 'Parts', exact: true }).click();
+  await page.waitForURL('**/part/category/index/**');
+  await expect(page.getByRole('heading', { name: 'Parts — P1 metadata preview' })).toBeVisible();
+  const options = responseFor(page, '/api/part/', 'OPTIONS');
+  await page.getByRole('button', { name: 'Create Part', exact: true }).click();
+  const result = await options;
+  expect(result.status()).toBe(200);
+  expect((await result.json()).actions.POST.name.required).toBe(true);
+  await expect(page.getByLabel('text-field-name', { exact: true })).toBeVisible();
+  await page.getByLabel('text-field-name', { exact: true }).fill('Not saved');
+  // A pristine edit form may already disable submit; dirtying the form must
+  // not enable an unsupported mutation. The upstream UI is the test subject.
+  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
+  const writes: string[] = [];
+  page.on('request', r => {
+    if (new URL(r.url()).pathname.startsWith('/api/part/') && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()))
+      writes.push(r.method());
+  });
+  await page.getByLabel('text-field-name', { exact: true }).press('Enter');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
+  expect(writes).toEqual([]);
+});
+
+test('actual Part edit dialog renders PUT metadata and persisted GET values, no save', async ({ page }) => {
+  await login(page);
+  await page.goto('/web/part/42/details');
+  await expect(page.getByText(partDescription, { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Only persisted Part fields are displayed. Inventory, related records and pricing are unavailable in P1.')).toBeVisible();
+  await expect(page.getByText('In Stock', { exact: true })).toHaveCount(0);
+  const options = responseFor(page, '/api/part/42/', 'OPTIONS');
+  const get = responseFor(page, '/api/part/42/');
+  await page.keyboard.press('Control+E');
+  const metadata = await options;
+  expect(metadata.status()).toBe(200);
+  const actions = (await metadata.json()).actions;
+  expect(Boolean(actions.PUT.name && actions.GET.name && !actions.PATCH)).toBe(true);
+  const edit = await get;
+  expect(edit.status()).toBe(200);
+  expect((await edit.json()).name).toBe(partName);
+  await expect(page.getByLabel('text-field-name', { exact: true })).toHaveValue(partName);
+  await expect(page.getByLabel('text-field-description', { exact: true })).toHaveValue(partDescription);
+  await page.getByLabel('text-field-name', { exact: true }).fill('Not saved');
+  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
+  const writes: string[] = [];
+  page.on('request', r => {
+    if (new URL(r.url()).pathname.startsWith('/api/part/') && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(r.method()))
+      writes.push(r.method());
+  });
+  await page.getByLabel('text-field-name', { exact: true }).press('Enter');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeDisabled();
+  expect(writes).toEqual([]);
+});
+
+test('actual React dependent control changes child metadata, printing still denied', async ({ page }) => {
+  await login(page);
+  await page.getByRole('tab', { name: 'Parts', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Parts — P1 metadata preview' })).toBeVisible();
+  await page.getByLabel('Part ID', { exact: true }).fill('42');
+  await page.getByLabel('Metadata template ID', { exact: true }).fill('1');
+  const initialOptions = responseFor(page, '/api/label/print/', 'OPTIONS');
+  await page.getByRole('button', { name: 'Preview label options' }).click();
+  const initial = await initialOptions;
+  expect(initial.status()).toBe(200);
+  expect((await initial.json()).actions.POST.driver_options.child.children.label.default).toBe('12');
+  await expect(page.getByLabel('choice-field-driver_options.label')).toBeVisible();
+  await expect(page.getByLabel('choice-field-driver_options.label')).toHaveValue('12mm');
+  const changed = page.waitForResponse(r => {
+    if (new URL(r.url()).pathname !== '/api/label/print/' || r.request().method() !== 'OPTIONS') return false;
+    try { return r.request().postDataJSON()?.machine === machineB; } catch { return false; }
+  });
+  changed.catch(() => {});
+  await page.getByLabel('choice-field-machine').click();
+  await page.getByRole('option', { name: 'Task 9 synthetic label 2', exact: true }).click();
+  const updated = await changed;
+  expect(updated.status()).toBe(200);
+  expect((await updated.json()).actions.POST.driver_options.child.children.label.default).toBe('24');
+  await expect(page.getByLabel('choice-field-driver_options.label')).toBeVisible();
+  await expect(page.getByLabel('choice-field-driver_options.label')).toHaveValue('24mm');
+  await expect(page.getByLabel('choice-field-machine')).toHaveValue('Task 9 synthetic label 2');
+  await expect(page.getByRole('button', { name: 'Print (unavailable)' })).toBeDisabled();
+  const body = { plugin: 'inventreelabelmachine', template: 1, items: [42], machine: machineA };
+  const first = await wire(page, '/api/label/print/', 'OPTIONS', body);
+  const second = await wire(page, '/api/label/print/', 'OPTIONS', { ...body, machine: machineB });
+  expect(first.status).toBe(200);
+  expect(second.status).toBe(200);
+  expect(first.data.actions.POST.driver_options.child.children.label.default).toBe('12');
+  expect(second.data.actions.POST.driver_options.child.children.label.default).toBe('24');
+  expect((await wire(page, '/api/label/print/', 'OPTIONS', { ...body, machine: 'unknown' })).status).toBe(400);
+  // No mutation route can acknowledge printing success in P1.
+  expect([403, 404, 405].includes((await wire(page, '/api/label/print/', 'POST', body)).status)).toBe(true);
+  expect((await wire(page, '/api/part/42/')).data.name).toBe(partName);
+});
+
+test('restricted authenticated browser cannot view Part metadata or edit values', async ({ page }) => {
+  await login(page, 'task9-restricted');
+  expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(200);
+  expect((await wire(page, '/api/part/', 'OPTIONS')).status).toBe(403);
+  expect((await wire(page, '/api/part/42/')).status).toBe(403);
+  expect((await wire(page, '/api/label/print/', 'OPTIONS')).status).toBe(403);
+  await expect(page.getByRole('tab', { name: 'Parts', exact: true })).not.toBeVisible();
+  await page.goto('/web/part/category/index/parts');
+  await expect(page.getByText('Part metadata is not available to this account.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create Part', exact: true })).toHaveCount(0);
+});
+
+test('actual logout revokes the old browser cookie; missing CSRF cannot revoke', async ({ page, context }) => {
+  await login(page);
+  const old = (await context.cookies()).find(c => c.name === 'sessionid');
+  expect(Boolean(old)).toBe(true);
+  expect((await wire(page, '/api/auth/v1/auth/session', 'DELETE', undefined, 'missing')).status).toBe(403);
+  expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(200);
+  const logout = responseFor(page, '/api/auth/v1/auth/session', 'DELETE');
+  await page.goto('/web/logout');
+  expect((await logout).status()).toBe(401);
+  await page.waitForURL('**/web/login');
+  await expect(page.getByLabel('login-username')).toBeVisible();
+  await context.addCookies([old!]);
+  expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(401);
+  expect((await wire(page, '/api/part/', 'OPTIONS')).status).toBe(401);
+});
+
+test('expired persisted session differs from logout and cannot authorize', async ({ page }) => {
+  await login(page, 'task9-expired');
+  const seedDll = process.env.TASK9_SEED_DLL;
+  if (!seedDll) throw new Error('Isolated test seed utility is required');
+  // Expire only the dedicated synthetic account in the isolated DB, preserving
+  // the browser's original cookie. Never expose a test-time HTTP endpoint.
+  execFileSync('dotnet', [seedDll, 'expire'], { stdio: 'pipe' });
+  expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(401);
+  expect((await wire(page, '/api/part/', 'OPTIONS')).status).toBe(401);
+});

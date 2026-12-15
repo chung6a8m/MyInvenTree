@@ -42,6 +42,8 @@ Bảng P1–P3 dùng sizing cập nhật Task 4: engineering days (ED) cho một
 
 **Gate P1:** setup clean, app khởi động ổn định và luồng React đã chọn thực sự dùng API .NET; không chỉ UI mock hoặc controller CRUD. Toàn bộ mandatory acceptance tại [MVP scope §2/§4](mvp-scope.md) phải PASS (11 fixtures hiện có + capture bổ sung, production security/contract tests, PostgreSQL migration/restore, real browser E2E và build profiles); P0 evidence không thay thế P1 tests.
 
+**Tình trạng Task 9 (15/12/2026):** [PR #9](https://github.com/chung6a8m/MyInvenTree/pull/9) round 3 GREEN trên code `e42afab`; 36/36 .NET + 8/8 Chromium + 4/4 sanitizer per Debug/Release, đối chiếu 51 settings / 87 status / 22 HTTP probes. [Review T9-D01–D08](compatibility/task9-review.md#final-round-3-technical-review--2026-12-15-utc07) PASS kỹ thuật có điều kiện; chờ owner chấp thuận các khác biệt và gap RED lịch sử trước P1 exit. Không promote parity, chưa bắt đầu P2. Sizing P2/P3 vẫn là provisional planning basis; không suy ra tốc độ thực tế từ ngày CI.
+
 ## P2–P3 — Pilot quản lý kho
 
 P2 phải chứng minh một **vertical slice** hoàn chỉnh trên Part, không chỉ tạo bảng. P3 ưu tiên invariant stock trước mở rộng UI: nhận, chuyển, điều chỉnh; kiểm chứng permission, concurrent requests, serial/batch trace và lỗi rollback. Những tính năng chưa port phải bị vô hiệu hóa/ghi rõ khi pilot.

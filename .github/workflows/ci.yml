@@ -1,0 +1,63 @@
+name: P1 React and .NET integration
+on:
+  push:
+    branches:
+      - main
+      - p1/task-9-react-integration
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      BuildProfile:
+        description: Linux x64 build profile
+        type: choice
+        options: [Both, Debug, Release]
+        default: Both
+        required: true
+permissions:
+  contents: read
+jobs:
+  linux-react:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        build_profile: ${{ fromJSON(inputs.BuildProfile == 'Debug' && '["Debug"]' || inputs.BuildProfile == 'Release' && '["Release"]' || '["Debug","Release"]') }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned Yarn classic
+        run: |
+          npm install --global yarn@1.22.22
+          if ($LASTEXITCODE -ne 0) { throw 'Yarn install failed' }
+      - name: Real PostgreSQL, compiled pinned React and HTTPS Kestrel browser tests
+        env:
+          BUILD_PROFILE: ${{ matrix.build_profile }}
+        run: ./scripts/test-task9.ps1 -BuildProfile $env:BUILD_PROFILE -RuntimeIdentifier linux-x64
+      - name: Upload backend test results (no browser traces or auth state)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task9-dotnet-${{ matrix.build_profile }}
+          path: tests/**/TestResults/task9.trx
+          if-no-files-found: warn
+      - name: Upload bounded public contract projection
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task9-public-contract-${{ matrix.build_profile }}
+          path: .upstream/task9-public-projections/dotnet-${{ matrix.build_profile }}.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
