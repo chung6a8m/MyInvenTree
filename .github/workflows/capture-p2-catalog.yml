@@ -6,12 +6,14 @@ on:
       - 'scripts/*p2*'
       - 'tests/scripts/test_capture_p2_catalog.py'
       - 'tests/scripts/test_capture_p2_supplement.py'
+      - 'tests/scripts/test_capture_p2_media.py'
       - '.github/workflows/capture-p2-catalog.yml'
   pull_request:
     paths:
       - 'scripts/*p2*'
       - 'tests/scripts/test_capture_p2_catalog.py'
       - 'tests/scripts/test_capture_p2_supplement.py'
+      - 'tests/scripts/test_capture_p2_media.py'
       - '.github/workflows/capture-p2-catalog.yml'
   workflow_dispatch:
 
@@ -40,6 +42,7 @@ jobs:
           python -m unittest discover -s tests/scripts -p 'test_capture_task8_compatibility.py'
           python -m unittest discover -s tests/scripts -p 'test_capture_p2_catalog.py'
           python -m unittest discover -s tests/scripts -p 'test_capture_p2_supplement.py'
+          python -m unittest discover -s tests/scripts -p 'test_capture_p2_media.py'
           python scripts/capture-p2-catalog.py --validate-manifest
   capture:
     needs: validate
@@ -120,6 +123,7 @@ jobs:
           test "$ready" = 1
           python scripts/capture-p2-catalog.py
           python scripts/capture-p2-supplement.py
+          python scripts/capture-p2-media.py
       - name: Upload scrubbed candidates only (including partial discovery)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -139,6 +143,17 @@ jobs:
           path: |
             .upstream/p2-supplement-candidates/
             .upstream/p2-supplement-digest.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload media observations
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p2-media-review-candidates
+          path: |
+            .upstream/p2-media-candidates/
+            .upstream/p2-media-digest.json
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
