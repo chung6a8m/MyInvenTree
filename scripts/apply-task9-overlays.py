@@ -125,6 +125,8 @@ replace("src/tables/part/PartCategoryTable.tsx", "          enableDownload: true
 
 replace("src/tables/part/PartCategoryTable.tsx", "          rowActions: rowActions,\n", "")
 
+# Category fields must be removed in this single replacement; a second
+# replacement of the original hook would fail after the first has applied.
 replace("src/forms/PartForms.tsx", "export function partCategoryFields({\n  create\n}: {\n  create?: boolean;\n}): ApiFormFieldSet {\n  const fields: ApiFormFieldSet = useMemo(() => {\n    const fields: ApiFormFieldSet = {\n      parent: {\n        description: t`Parent part category`,\n        required: false\n      },\n      name: {},\n      description: {},\n      default_location: {\n        filters: {\n          structural: false\n        }\n      },\n      default_keywords: {},\n      structural: {},\n      starred: {\n        field_type: 'boolean',\n        label: t`Subscribed`,\n        description: t`Subscribe to notifications for this category`,\n        disabled: false,\n        required: false\n      },\n      icon: {\n        field_type: 'icon'\n      }\n    };\n\n    if (create) {\n      delete fields['starred'];\n    }\n\n    return fields;\n  }, [create]);\n\n  return fields;\n}\n\n", "export function partCategoryFields({\n  create\n}: {\n  create?: boolean;\n}): ApiFormFieldSet {\n  const fields: ApiFormFieldSet = useMemo(() => {\n    const fields: ApiFormFieldSet = {\n      parent: {\n        description: t`Parent part category`,\n        required: false\n      },\n      name: {},\n      description: {},\n      default_location: {\n        filters: {\n          structural: false\n        }\n      },\n      default_keywords: {},\n      structural: {},\n      starred: {\n        field_type: 'boolean',\n        label: t`Subscribed`,\n        description: t`Subscribe to notifications for this category`,\n        disabled: false,\n        required: false\n      },\n      icon: {\n        field_type: 'icon'\n      }\n    };\n\n    delete fields['starred'];\n    delete fields['default_location'];\n\n    return fields;\n  }, [create]);\n\n  return fields;\n}\n\n")
 
 replace("src/pages/part/PartCategoryDetailsPanel.tsx", "model_id: instance?.pk", "model_id: undefined")
@@ -134,8 +136,3 @@ replace("src/pages/part/PartCategoryDetailsPanel.tsx", "{ item: instance, fields
 replace("src/pages/part/PartCategoryDetailsPanel.tsx", "value_formatter: () => instance?.part_count || '0'", "value_formatter: () => instance?.part_count ?? '—'")
 
 replace("src/components/nav/NavigationDrawer.tsx", "hidden: !user.hasViewPermission(ModelType.part),", "hidden: !user.hasViewPermission(ModelType.part) && !user.hasViewRole(UserRoles.part_category),")
-
-# Category form definitions are client overrides, not merely server metadata.
-# Remove deferred fields explicitly so no stock-location lookup/subscription
-# control can be rendered or submitted when their OPTIONS fields are absent.
-replace("src/forms/PartForms.tsx", "    if (create) {\n      delete fields['starred'];\n    }\n\n    return fields;\n  }, [create]);", "    delete fields['starred'];\n    delete fields['default_location'];\n\n    return fields;\n  }, [create]);")
