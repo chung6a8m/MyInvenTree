@@ -53,3 +53,7 @@ See [explicit D-P2-01–05 decisions](p2-decisions.md) and [gap register / suppl
 ## Further supplemental review on 69d879f
 
 [Gap register](p2-discovery-gaps.md) records 144/157 reviewed observations on one executable head: 61 baseline, 78 supplemental, 4 actual media, 1 natural expiry. All four archive digests and 144 file hashes independently verified; P0/P1 regressions PASS. Restricted actor obtains bytes through upstream DEBUG media despite metadata denial; target download ACL is explicitly stronger. Browser group pending. [Owner proposal](p2-decisions.md) refined with actual ModelType/parent permission UI coupling. No approval or merge.
+
+## Final scoped discovery and owner gate
+
+On executable `69d879f`, both capture workflows and all PR regression workflows PASS. [Final reviewed evidence and gap dispositions](p2-discovery-gaps.md#final-scoped-technical-review--2026-12-15-utc07): five independent ZIP SHA-256 checks and 157/157 JSON digest checks, actual browser 13/13 stages, 220 responses/31 source-mapped routes, natural short-TTL expiry, four file lifecycles. This supersedes earlier pending live/browser statements; historical evidence remains intact. [D-P2-01–05 approval package](p2-decisions.md) ready for owner review, including 157 scoped discovery freeze proposal, remaining owning-task captures, divergences and effort. No owner approval, canonical promotion, P2 Verified, merge or Task 11.

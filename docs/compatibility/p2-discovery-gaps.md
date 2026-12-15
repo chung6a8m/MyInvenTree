@@ -1,8 +1,8 @@
 # Task 10 — discovery gap closure register and supplemental evidence
 
-Status: in progress; owner review package prepared, not approved. First-slice 61 cases remain the unchanged manifest and reviewed round-2 evidence. The supplemental runners add a separate discovery inventory, not a silent change to those 61 cases or the P0 canonical fixtures. P2 acceptance denominator remains unfrozen pending technical review and owner approval. Refer to [D-P2-01–05](p2-decisions.md).
+Status: scoped technical discovery complete; owner review package ready, not approved. First-slice 61 cases remain the unchanged manifest and reviewed round-2 evidence. The supplemental runners add a separate discovery inventory, not a silent change to those 61 cases or the P0 canonical fixtures. P2 acceptance denominator remains unfrozen pending technical review and owner approval. Refer to [D-P2-01–05](p2-decisions.md).
 
-## Task 10 required entry evidence (proposed freeze after review)
+## Task 10 required entry evidence (reviewed; proposed freeze pending owner approval)
 
 | Group / stable IDs | Count | Evidence / status |
 |---|---:|---|
@@ -12,7 +12,7 @@ Status: in progress; owner review package prepared, not approved. First-slice 61
 | p2s-category-{page-text,invalid-parent,descendant-cycle,structural-with-part,move,restore} | 6 | exact selected Category text and move/negative outcomes; PASS and independently reviewed on 2717340 |
 | p2s-media-{part,company,manufacturerpart,supplierpart} | 4 | actual multipart, direct file bytes, metadata/ACL and delete; 4/4 PASS and independently reviewed on 69d879f (below) |
 | p2s-session-expired | 1 | isolated five-second TTL with real login, wall-clock wait and expired server row observed; 1/1 PASS and independently reviewed on 69d879f (below) |
-| p2b-login + eleven named selected read panels + p2b-category-create-form | 13 | actual pinned unmodified React/Chromium, no mocks or form submit, bounded API route inventory; runner committed, verification pending |
+| p2b-login + eleven named selected read panels + p2b-category-create-form | 13 | actual pinned unmodified React/Chromium, no mocks or form submit; 13/13 PASS and independently reviewed on 69d879f |
 | **Total proposed Task 10 discovery observations** | **157** | 61 original + 96 supplemental; not total P2 acceptance case count |
 
 Browser panel IDs: category-list, category-parts, category-templates, part-details, part-parameters, part-attachments, company-details, company-supplied, company-manufactured, manufacturer-details, supplier-details. Collect same-origin source-declared routes/method/status and allowlisted query names only, no raw URLs with query values, credentials, cookies, body, HAR, screenshot or browser storage. Unknown paths/keys are marked/countable, not treated as support. Actual full upstream UI may request deferred capabilities; those calls are inventory, not scope authorization. A finite observation window is not every possible route. Browser stage is read/form-open discovery, not P2 workflow acceptance or write parity.
@@ -101,3 +101,37 @@ Actual login against separate CI-only settings with TTL 5s, pre-expiry Category 
 ### Current gate
 
 144/157 proposed Task 10 observations independently reviewed on one executable head; browser group 13 remains pending. No P2 denominator frozen, no canonical fixture promotion, no owner approval/merge/Task 11. Keep Draft. Any subsequent browser findings require recorded disposition before Task 10 exit.
+
+## Final scoped technical review — 2026-12-15 UTC+07
+
+Executable head [69d879f](https://github.com/chung6a8m/MyInvenTree/commit/69d879fe5db39b0f7596584c8917ee6c3e4f0307): [push capture 49450046806](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450046806) and [PR capture 49450052785](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450052785) both completed SUCCESS. All five PR workflows completed SUCCESS (strict fixtures, P0 spike, P1 foundation, P1 React/.NET integration, P2 capture). Push/PR status is CI evidence; the independent artifact review below refers to the push archives, not a claim of byte equality with PR artifacts.
+
+| Reviewed push artifact | Count | Independently computed ZIP SHA-256 |
+|---|---:|---|
+| 16837783004 (first slice) | 61 | `3c25f98636d576092873aefa26d44266607bb9beab081335e97267cb52a92fa8` |
+| 16837748284 (metadata/actor/category) | 78 | `5de4d6deb423798592b3b06ebefc1529c0bdf2ca34927e4af04aa9b6207f4748` |
+| 16837663504 (multipart/file) | 4 | `f4a81852e0c1c2d4c4b30ec23305b2ec833b5ec7bb4b24ad9cfab9304dc52b31` |
+| 16837748324 (natural expiry) | 1 | `088541d93cbf24fd8450846382172a29f8be1283fdb479cf8a2e46d4962d0b35` |
+| [16836914105 (Chromium)](https://github.com/chung6a8m/MyInvenTree/actions/runs/49450046806/artifacts/16836914105) | 13 | `10773ebddb46cd8bb487bf1b63bba4bc2f2c5cdc60477f5e3e3e319a81d017a4` |
+
+All 157/157 JSON hashes match their artifact indexes; reviewed source/run provenance and exact case membership. 61 original, 78 supplemental and 4 media observations remain stable versus reviewed earlier captures excluding top-level run provenance/time. P0 11/11 unchanged; Task 10 validator/projection/media tests 16/16 plus previous sanitizer 3/3; P1 Debug and Release each 36/36 .NET, 8/8 real Chromium, 4/4 sanitizer. No runtime code or canonical fixture bytes changed.
+
+Natural expiry: actual authenticated request 200, separate test-only TTL 5s, at least 7s elapsed, expired server session observed, subsequent authenticated request 401; no logout or session-row modification by probe; scoped snapshot unchanged. Not a production default TTL or manual expired-cookie replay proof.
+
+### Browser route review and D-P2-05 dispositions
+
+13/13 stages (actual login, eleven named read panels, Category create dialog open/cancel) PASS against unmodified pinned InvenTree React on actual isolated upstream Django DEBUG HTTP. No mocks, business form submission, or target .NET P2 write acceptance. Observed 220 HTTP responses: 218 status 200, 2 expected pre-login auth/session 401. 31 distinct source-mapped routes; zero unmapped paths; 15 occurrences of unclassified query keys (not 15 distinct keys), no raw query values exported. One login POST and 14 observability POST, no business mutations. Required GETs and seeded visible data asserted per panel. Finite observation windows are not exhaustive network inventory.
+
+| Observed route group | Required disposition |
+|---|---|
+| root, auth, user/me, settings, icons, generic status, observability | preserve scoped P1 gate; no weakening auth/CSRF |
+| category collection/detail/tree, Part collection/detail, category parameters and parameter | Tasks 11–13; enable selected tables/forms only with owning-task exact filter, related select, metadata, object ACL and write captures |
+| company detail, supplier/manufacturer part collections/details | Tasks 14–15; expose dedicated Catalog/Companies capability without granting order roles; related flags, filters, selectors and write semantics remain owning-task blockers |
+| attachment GET/OPTIONS | Task 16; private typed-parent and object ACL on metadata and bytes, no upstream DEBUG direct-media bypass |
+| instance-info | conditional: only implemented authorized counts or explicit UI omission; no fake notes/stock/pricing counts |
+| news, plugins, notifications | startup inventory only; keep unsupported requests gated; no implicit extension of scope or fabricated responses |
+| Part BOM validation, requirements and serial numbers | deferred to owning later phases; keep disabled, no synthetic inventory data |
+
+Exact query values, additional metadata/error text and the 15 unclassified query-key occurrences must be resolved in owning-task capture before enabling affected routes. The projection remains scrubbed; redacted values are not exact wire fixtures. Live nonempty category deletion with child/Part references, all resource-specific mutation/permission variants, grant provisioning and concurrency/rollback, real target write/save/reload, private-media recovery, and final P2 denominator/acceptance remain mandatory in Tasks 11–17 as recorded above. Historical independent RED evidence remains unavailable; no future RED or acceptance-test waiver.
+
+**Disposition:** scoped Task 10 technical discovery PASS and proposed freeze of these 157 observations for Task 10 only. Owner must approve D-P2-01–05, the allocation of remaining captures, explicit divergences, and the 18–27 ED (+25% rounded 23–34 ED) estimate before the entry gate can close. This is not the final P2 parity denominator, canonical fixture promotion, Verified workflow status, owner sign-off, or merge authorization. Keep Draft PR #10; no Task 11.
