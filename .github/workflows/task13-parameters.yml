@@ -1,0 +1,67 @@
+name: Task 13 Parameter target acceptance
+on:
+  push:
+    branches: ['p2/task-13-parameters', 'main']
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'MyInvenTree.slnx'
+      - 'global.json'
+      - '.github/workflows/task13-parameters.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'MyInvenTree.slnx'
+      - 'global.json'
+      - '.github/workflows/task13-parameters.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parameter-http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        build_profile: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare pinned icon assets
+        run: |
+          git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
+          bash scripts/import-task8-icons.sh
+      - name: Build solution
+        run: dotnet build MyInvenTree.slnx --configuration ${{ matrix.build_profile }}
+      - name: Verify Parameter HTTP against real PostgreSQL
+        run: dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration ${{ matrix.build_profile }} --no-build --filter 'FullyQualifiedName~ParameterApiTests' --logger 'trx;LogFileName=parameter.trx'
+      - name: Assert mandatory test inventory and no skips
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          path = "tests/Integration/TestResults/parameter.trx"
+          counts = ET.parse(path).find(".//{*}ResultSummary/{*}Counters")
+          if counts is None:
+              raise SystemExit("Missing TRX counters")
+          total = int(counts.attrib["total"])
+          executed = int(counts.attrib["executed"])
+          passed = int(counts.attrib["passed"])
+          if total < 7 or total != executed or total != passed:
+              raise SystemExit(f"Parameter acceptance not GREEN: {total=}, {executed=}, {passed=}")
+          print(f"{passed}/{total} passed; no skips")
+          PY
+      - name: Upload TRX results including expected initial RED
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task13-parameters-test-results-${{ matrix.build_profile }}
+          path: |
+            tests/Integration/TestResults/parameter.trx
+          if-no-files-found: error

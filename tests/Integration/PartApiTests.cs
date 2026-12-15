@@ -461,10 +461,10 @@ public sealed class PartApiTests
         Assert.Null((await f.Persisted(pk, ct))!.CategoryId);
     }
 
-    private sealed record Cookies(string SessionKey, string CsrfToken);
-    private sealed record Counts(int Parts, int Grants, int Audit);
+    internal sealed record Cookies(string SessionKey, string CsrfToken);
+    internal sealed record Counts(int Parts, int Grants, int Audit);
 
-    private sealed class Scenario : IAsyncDisposable
+    internal sealed class Scenario : IAsyncDisposable
     {
         private readonly PostgreSqlContainer postgres;
         private WebApplicationFactory<Program> factory;
@@ -622,6 +622,32 @@ public sealed class PartApiTests
             db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = account.Id, Resource = Resource,
                 Action = action, ResourceId = Id(pk) });
             await db.SaveChangesAsync(ct);
+        }
+
+        // Test-only explicit grants for Task 13; this does not extend production grant provisioning.
+        internal async Task GrantResource(string username, string resource, string action, long? pk, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var account = await db.AuthUsers.SingleAsync(u => u.Username == username, ct);
+            var resourceId = pk is long id ? Id(id) : "";
+            if (!await db.AuthPermissionGrants.AnyAsync(g => g.AccountId == account.Id &&
+                g.Resource == resource && g.Action == action && g.ResourceId == resourceId, ct))
+            {
+                db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = account.Id,
+                    Resource = resource, Action = action, ResourceId = resourceId });
+                await db.SaveChangesAsync(ct);
+            }
+        }
+
+        internal async Task<string[]> ResourceActions(string username, string resource, long pk, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var account = await db.AuthUsers.SingleAsync(u => u.Username == username, ct);
+            var id = Id(pk);
+            return await db.AuthPermissionGrants.Where(g => g.AccountId == account.Id && g.Resource == resource &&
+                g.ResourceId == id).OrderBy(g => g.Action).Select(g => g.Action).ToArrayAsync(ct);
         }
 
         public async Task<bool> ManageGrant(string op, string recipient, string action, long pk, bool enabled, CancellationToken ct)
