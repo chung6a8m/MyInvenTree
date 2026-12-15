@@ -141,9 +141,9 @@ public sealed class ParameterApiTests
         var child = await f.SeedCategory("T13 child", "editor", ct, parent);
         var template = await Template(f, actor, "T13 override", ct);
         var unique = await Post(f, actor, Templates, new { name = "T13 unique", model_type = "part.part", unique = 1 }, ct);
-        _ = await Assign(f, actor, parent, template, "parent");
-        _ = await Assign(f, actor, child, template, "child");
-        _ = await Assign(f, actor, child, unique, "skip");
+        _ = await Assign(f, actor, parent, template, "parent", ct);
+        _ = await Assign(f, actor, child, template, "child", ct);
+        _ = await Assign(f, actor, child, unique, "skip", ct);
         var part = await f.Create(actor, new { name = "T13 inherited", category = child, copy_category_parameters = true }, ct);
         var path = Parameters + "?model_type=part&model_id=" + Id(part);
         async Task AssertCopied()
