@@ -208,6 +208,44 @@ public sealed class CategoryApiTests
         finally { foreach (var response in duplicates) response.Dispose(); }
     }
 
+    [Fact]
+    public async Task ParentDeleteRacingChildCreate_CannotLeaveOrphans()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await f.SignIn("editor", ct);
+        var second = await f.SignIn("second", ct);
+        var parent = await f.Create(editor, new { name = "Parent" }, ct);
+        await f.Grant("editor", "delete", parent, ct);
+        await f.Grant("second", "view", parent, ct);
+        await f.Grant("second", "change", parent, ct);
+        var responses = await Task.WhenAll(
+            f.Send(HttpMethod.Delete, Detail(parent), editor, ct, SafeDelete),
+            f.Send(HttpMethod.Post, Route, second, ct, new { name = "Child", parent }));
+        try
+        {
+            var delete = responses[0].StatusCode;
+            var create = responses[1].StatusCode;
+            if (delete == HttpStatusCode.NoContent)
+                Assert.Contains(create, new[] { HttpStatusCode.BadRequest, HttpStatusCode.NotFound });
+            else
+            {
+                Assert.Equal(HttpStatusCode.BadRequest, delete);
+                Assert.Equal(HttpStatusCode.Created, create);
+            }
+            using var tree = await f.Send(HttpMethod.Get, Route + "tree/", second, ct);
+            Status(HttpStatusCode.OK, tree);
+            var rows = (await Body(tree, ct)).AsArray();
+            var visibleIds = rows.Select(row => row!["pk"]!.GetValue<long>()).ToHashSet();
+            Assert.All(rows, row =>
+            {
+                if (row!["parent"] is JsonNode parentNode)
+                    Assert.Contains(parentNode.GetValue<long>(), visibleIds);
+            });
+        }
+        finally { foreach (var response in responses) response.Dispose(); }
+    }
+
     private sealed record Cookies(string SessionKey, string CsrfToken);
     private sealed class Scenario : IAsyncDisposable
     {
