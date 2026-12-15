@@ -1,0 +1,54 @@
+name: Task 11 Category target acceptance
+on:
+  push:
+    branches: ['p2/task-11-part-category', 'main']
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'MyInvenTree.slnx'
+      - 'global.json'
+      - 'scripts/import-task8-icons.sh'
+      - '.github/workflows/task11-category.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'MyInvenTree.slnx'
+      - 'global.json'
+      - 'scripts/import-task8-icons.sh'
+      - '.github/workflows/task11-category.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  category-http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        build_profile: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare pinned icon assets
+        run: |
+          git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
+          bash scripts/import-task8-icons.sh
+      - name: Build solution
+        run: dotnet build MyInvenTree.slnx --configuration ${{ matrix.build_profile }}
+      - name: Verify Category API against PostgreSQL
+        run: dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration ${{ matrix.build_profile }} --no-build --filter 'FullyQualifiedName~CategoryApiTests' --logger 'trx;LogFileName=category.trx'
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task11-category-test-results-${{ matrix.build_profile }}
+          path: tests/Integration/TestResults/category.trx
+          if-no-files-found: warn
