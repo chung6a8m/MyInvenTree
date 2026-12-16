@@ -37,17 +37,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'yarn'
-          cache-dependency-path: .upstream/inventree/src/frontend/yarn.lock
       - name: Prepare pinned upstream icon assets
         run: |
           git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
           bash scripts/import-task8-icons.sh
           python3 scripts/apply-task9-overlays.py
           python3 scripts/apply-task15-overlays.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+          cache-dependency-path: .upstream/inventree/src/frontend/yarn.lock
       - name: Build pinned React frontend with Task 15 overlays
         working-directory: .upstream/inventree/src/frontend
         run: |
