@@ -691,6 +691,18 @@ public sealed class PartApiTests
                 .SetAsync(opId, recipientId, action, companyId, enabled, ct);
         }
 
+
+        internal async Task<bool> ManageSourcingGrant(string op, string recipient, string resource,
+            string action, long? resourceId, bool enabled, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var opId = await db.AuthUsers.Where(u => u.Username == op).Select(u => u.Id).SingleAsync(ct);
+            var recipientId = await db.AuthUsers.Where(u => u.Username == recipient).Select(u => u.Id).SingleAsync(ct);
+            return await new MyInvenTree.Infrastructure.Security.SourcingGrantManager(db, TimeProvider.System)
+                .SetAsync(opId, recipientId, resource, action, resourceId, enabled, ct);
+        }
+
         internal async Task<string[]> ResourceAuditOperations(string username, string resource, long pk, CancellationToken ct)
         {
             await using var scope = host.Services.CreateAsyncScope();
