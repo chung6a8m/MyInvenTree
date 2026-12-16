@@ -37,12 +37,21 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+          cache-dependency-path: .upstream/inventree/src/frontend/yarn.lock
       - name: Prepare pinned upstream icon assets
         run: |
           git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
           bash scripts/import-task8-icons.sh
           python3 scripts/apply-task9-overlays.py
           python3 scripts/apply-task15-overlays.py
+      - name: Build pinned React frontend with Task 15 overlays
+        working-directory: .upstream/inventree/src/frontend
+        run: |
+          corepack enable && yarn install --immutable && yarn build
       - name: Build full solution
         run: dotnet build MyInvenTree.slnx --configuration ${{ matrix.build_profile }}
       - name: Execute Task 15 real PostgreSQL and HTTP acceptance
