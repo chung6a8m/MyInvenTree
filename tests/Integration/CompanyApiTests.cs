@@ -127,7 +127,10 @@ public sealed class CompanyApiTests
         {
             using var list = await f.Send(HttpMethod.Get, Route + "?" + flag + "=true&search=T14", actor, ct);
             Status(HttpStatusCode.OK, list);
-            Assert.Contains(pk.ToString(CultureInfo.InvariantCulture), (await list.Content.ReadAsStringAsync(ct)));
+            var data = await Body(list, ct);
+            var results = data is JsonArray array ? array : data["results"]?.AsArray();
+            Assert.NotNull(results);
+            Assert.Contains(results!, row => row?["pk"]?.GetValue<long>() == pk);
         }
         using (var change = await f.Send(HttpMethod.Patch, Detail(pk), actor, ct,
             new { is_supplier = false, is_manufacturer = true, is_customer = true }))
