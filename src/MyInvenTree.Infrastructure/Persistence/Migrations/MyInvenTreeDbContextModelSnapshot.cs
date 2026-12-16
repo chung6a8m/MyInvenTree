@@ -332,6 +332,45 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                     });
                 });
 
+            modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogCompany", b =>
+                {
+                    b.Property<long>("Id").ValueGeneratedOnAdd()
+                        .HasColumnType("bigint").HasColumnName("id");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                    b.Property<string>("Name").IsRequired().HasMaxLength(100)
+                        .HasColumnType("character varying(100)").HasColumnName("name").UseCollation("C");
+                    b.Property<string>("Description").IsRequired().HasMaxLength(500)
+                        .HasColumnType("character varying(500)").HasColumnName("description");
+                    b.Property<string>("Website").IsRequired().HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)").HasColumnName("website");
+                    b.Property<string>("Phone").IsRequired().HasMaxLength(50)
+                        .HasColumnType("character varying(50)").HasColumnName("phone");
+                    b.Property<string>("Email").HasMaxLength(254)
+                        .HasColumnType("character varying(254)").HasColumnName("email").UseCollation("C");
+                    b.Property<string>("Contact").IsRequired().HasMaxLength(100)
+                        .HasColumnType("character varying(100)").HasColumnName("contact");
+                    b.Property<string>("Link").IsRequired().HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)").HasColumnName("link");
+                    b.Property<bool>("Active").HasColumnType("boolean").HasColumnName("active");
+                    b.Property<bool>("IsSupplier").HasColumnType("boolean").HasColumnName("is_supplier");
+                    b.Property<bool>("IsManufacturer").HasColumnType("boolean").HasColumnName("is_manufacturer");
+                    b.Property<bool>("IsCustomer").HasColumnType("boolean").HasColumnName("is_customer");
+                    b.Property<bool>("IsInternal").HasColumnType("boolean").HasColumnName("is_internal");
+                    b.Property<string>("Currency").IsRequired().HasMaxLength(3)
+                        .HasColumnType("character varying(3)").HasColumnName("currency");
+                    b.Property<string>("TaxId").IsRequired().HasMaxLength(50)
+                        .HasColumnType("character varying(50)").HasColumnName("tax_id");
+                    b.HasKey("Id").HasName("pk_catalog_companies");
+                    b.HasIndex("Name", "Email").IsUnique().HasDatabaseName("ux_catalog_companies_name_email");
+                    b.HasIndex("Active", "Name").HasDatabaseName("ix_catalog_companies_active_name");
+                    b.ToTable("catalog_companies", (string)null, t =>
+                    {
+                        t.HasCheckConstraint("ck_catalog_companies_id", "id BETWEEN 1 AND 9007199254740991");
+                        t.HasCheckConstraint("ck_catalog_companies_name", "length(btrim(name)) > 0");
+                        t.HasCheckConstraint("ck_catalog_companies_currency", "currency IN ('AUD','CAD','CNY','EUR','GBP','JPY','NZD','USD')");
+                    });
+                });
+
             modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.AuthSession", b =>
                 {
                     b.Property<string>("SessionKeyHash")

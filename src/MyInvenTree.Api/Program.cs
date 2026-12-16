@@ -5,7 +5,7 @@ using MyInvenTree.Api.Security;
 using MyInvenTree.Api.Compatibility;
 using MyInvenTree.Core.Contracts;
 
-var grantCommand = args.Length > 0 && args[0] is "category-grant" or "part-grant" or "parameter-grant";
+var grantCommand = args.Length > 0 && args[0] is "category-grant" or "part-grant" or "parameter-grant" or "company-grant";
 var builder = WebApplication.CreateBuilder(grantCommand ? Array.Empty<string>() : args);
 builder.Services.AddHealthChecks();
 // Resolve configuration only when a scope needs persistence. Liveness is DB-independent.
@@ -22,6 +22,7 @@ builder.Services.AddMyInvenTreeAuthentication();
 builder.Services.AddScoped<MyInvenTree.Infrastructure.Security.CategoryGrantManager>();
 builder.Services.AddScoped<MyInvenTree.Infrastructure.Security.PartGrantManager>();
 builder.Services.AddScoped<MyInvenTree.Infrastructure.Security.ParameterGrantManager>();
+builder.Services.AddScoped<MyInvenTree.Infrastructure.Security.CompanyGrantManager>();
 builder.Services.AddScoped<IOptionsMetadataProvider, PartCollectionMetadataProvider>();
 builder.Services.AddScoped<LabelMetadataProvider>();
 builder.Services.AddOptions<LabelMetadataSettings>()
@@ -33,8 +34,10 @@ builder.Services.AddOptions<PartSettings>().BindConfiguration("Compatibility:Par
 var app = builder.Build();
 if (grantCommand)
 {
-    Environment.ExitCode = await CategoryGrantCommand.RunAsync(app.Services, args[1..], part: args[0] == "part-grant",
-        parameter: args[0] == "parameter-grant");
+    Environment.ExitCode = args[0] == "company-grant"
+        ? await CompanyGrantCommand.RunAsync(app.Services, args[1..])
+        : await CategoryGrantCommand.RunAsync(app.Services, args[1..], part: args[0] == "part-grant",
+            parameter: args[0] == "parameter-grant");
     await app.DisposeAsync();
     return;
 }
@@ -46,6 +49,7 @@ app.MapMyInvenTreeOptions();
 app.MapMyInvenTreeCategories();
 app.MapMyInvenTreeParts();
 app.MapMyInvenTreeParameters();
+app.MapMyInvenTreeCompanies();
 
 // Liveness checks the HTTP process only; future dependency checks belong to readiness.
 app.MapHealthChecks("/health/live", new HealthCheckOptions

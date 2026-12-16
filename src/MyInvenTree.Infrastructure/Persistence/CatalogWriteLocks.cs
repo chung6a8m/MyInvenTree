@@ -37,6 +37,14 @@ public static class CatalogWriteLocks
             .ToListAsync(ct);
     }
 
+    public static async Task LockCompaniesAsync(MyInvenTreeDbContext db, CancellationToken ct)
+    {
+        RequireTransaction(db);
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(1296651264, 14)", ct);
+        _ = await db.Database.SqlQueryRaw<long>("SELECT id AS \"Value\" FROM catalog_companies ORDER BY id FOR UPDATE")
+            .ToListAsync(ct);
+    }
+
     public static async Task LockTreeAsync(MyInvenTreeDbContext db, CancellationToken ct)
     {
         RequireTransaction(db);
