@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { apiUrl } from '@lib/functions/Api';
 import { useApi } from '../../contexts/ApiContext';
+import Task15CompanySourcingPanels from './Task15CompanySourcingPanels';
 import { companyFields } from '../../forms/CompanyForms';
 import { useDeleteApiFormModal, useEditApiFormModal } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
