@@ -79,13 +79,14 @@ jobs:
             'SourcingOptionsAndCsrf_AdvertiseOnlyGrantedMutations',
             'ManufacturerPartConcurrentDuplicateTuple_OnlyOneCreateCommits',
             'SourcingGrantManager_ProvisionsAndRevokesExactObjectGrantsWithAudit',
+            'CompanyRoleFlags_CannotBeRemovedWhileSourcingLinksExist',
           }
           results = root.findall('.//{*}UnitTestResult')
           names = {r.attrib.get('testName', '').split('.')[-1] for r in results}
           if names != expected or len(results) != len(expected):
               raise SystemExit(f'Incomplete Task 15 case inventory: missing={sorted(expected-names)}, extra={sorted(names-expected)}')
           if int(counters.attrib['total']) != len(expected) or int(counters.attrib['executed']) != len(expected) or int(counters.attrib['notExecuted']) != 0:
-              raise SystemExit('Task 15 must execute all seven cases with zero skips')
+              raise SystemExit('Task 15 must execute all eight cases with zero skips')
           if int(counters.attrib['passed']) + int(counters.attrib['failed']) != len(expected):
               raise SystemExit('Task 15 result totals are inconsistent')
           print(f"Task 15: {counters.attrib['passed']}/{len(expected)} passed, {counters.attrib['failed']} failed, zero skipped")

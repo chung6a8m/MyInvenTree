@@ -265,6 +265,32 @@ public sealed class SourcingApiTests
     }
 
     [Fact]
+    public async Task CompanyRoleFlags_CannotBeRemovedWhileSourcingLinksExist()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await Editor(f, ct);
+        var part = await CreatePart(f, editor, "ROLE-RETENTION", ct);
+        var manufacturer = await CreateCompany(f, editor, "Task15 Manufacturer Retention", false, true, ct);
+        var supplier = await CreateCompany(f, editor, "Task15 Supplier Retention", true, false, ct);
+        var manufacturerPart = await CreateManufacturerPart(f, editor, part, manufacturer, "MPN-T15-ROLE", ct);
+        _ = await CreateSupplierPart(f, editor, part, supplier, manufacturerPart, "SKU-T15-ROLE", "1 pcs", ct);
+
+        using (var removeManufacturerRole = await f.Send(HttpMethod.Patch, Detail(CompanyRoute, manufacturer), editor, ct,
+            new { is_manufacturer = false }))
+            Status(HttpStatusCode.BadRequest, removeManufacturerRole);
+        using (var removeSupplierRole = await f.Send(HttpMethod.Patch, Detail(CompanyRoute, supplier), editor, ct,
+            new { is_supplier = false }))
+            Status(HttpStatusCode.BadRequest, removeSupplierRole);
+
+        using (var manufacturerRead = await f.Send(HttpMethod.Get, Detail(CompanyRoute, manufacturer), editor, ct))
+        using (var supplierRead = await f.Send(HttpMethod.Get, Detail(CompanyRoute, supplier), editor, ct))
+        {
+            Assert.True((await Body(manufacturerRead, ct))["is_manufacturer"]!.GetValue<bool>());
+            Assert.True((await Body(supplierRead, ct))["is_supplier"]!.GetValue<bool>());
+        }
+    }
+    [Fact]
     public async Task SourcingOptionsAndCsrf_AdvertiseOnlyGrantedMutations()
     {
         var ct = TestContext.Current.CancellationToken;
