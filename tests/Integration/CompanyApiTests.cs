@@ -7,8 +7,8 @@ using Cookies = MyInvenTree.IntegrationTests.PartApiTests.Cookies;
 
 namespace MyInvenTree.IntegrationTests;
 
-// Independent Task 14 RED: real ASP.NET host and PostgreSQL, no fixture replay.
-// These assertions intentionally fail until scoped Company endpoints are implemented.
+// Task 14 acceptance: real ASP.NET host and PostgreSQL, no fixture replay.
+// Keep these assertions green in both Debug and Release; no fixture response substitutes.
 public sealed class CompanyApiTests
 {
     private const string Route = "/api/company/";

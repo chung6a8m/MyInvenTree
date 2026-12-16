@@ -370,7 +370,7 @@ test('Task 14 actual Company create, edit, reload and scoped metadata', async ({
   expect(updated.status()).toBe(200);
   expect((await updated.json()).description).toBe('Task14 browser updated');
   await page.reload();
-  await expect(page.getByText('Task14 browser updated', { exact: true })).toBeVisible();
+  await expect(page.getByText('Description: Task14 browser updated', { exact: true })).toBeVisible();
   const persisted = await wire(page, '/api/company/' + row.pk + '/');
   expect(persisted.status).toBe(200);
   expect(persisted.data.name).toBe(name);
