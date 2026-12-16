@@ -137,14 +137,14 @@ try {
     Copy-Item (Join-Path $repo 'src/MyInvenTree.Web/e2e/playwright.task9.config.ts') $web.Source
     Push-Location $web.Source
     try {
-        Invoke-Native yarn @('playwright','install','--with-deps','chromium')
+        Invoke-Native yarn @('playwright','install','chromium')
         Invoke-Native yarn @('playwright','test','--config','playwright.task9.config.ts','--project','chromium')
         $report = Get-Content -Raw 'task9-results.json' | ConvertFrom-Json
-        if ($report.stats.expected -ne 13 -or $report.stats.unexpected -ne 0 -or $report.stats.flaky -ne 0 -or $report.stats.skipped -ne 0) {
+        if ($report.stats.expected -ne 14 -or $report.stats.unexpected -ne 0 -or $report.stats.flaky -ne 0 -or $report.stats.skipped -ne 0) {
             throw 'Browser inventory did not pass exactly 13/13 without skips/retries'
         }
         if (-not (Test-Path $projectionOutput)) { throw 'Missing bounded public contract projection' }
-        Write-Host 'TASK9/11/12/13 browser inventory: 13/13 passed, zero skipped/flaky'
+        Write-Host 'TASK9/11/12/13/14 browser inventory: 14/14 passed, zero skipped/flaky'
     } finally { Pop-Location }
     if ($null -ne $backendFailure) { throw $backendFailure }
 } finally {

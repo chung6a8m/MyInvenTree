@@ -43,6 +43,28 @@ if (args is ["verify-task12", var rawId])
     Console.WriteLine("Task 12 browser Part database and grant state verified.");
     return;
 }
+if (args is ["verify-task14", var rawCompanyId])
+{
+    if (!long.TryParse(rawCompanyId, out var companyId) || companyId <= 1)
+        throw new InvalidOperationException("Expected generated Task 14 Company ID.");
+    var actor = await db.AuthUsers.SingleAsync(u => u.Username == "task9-editor");
+    var company = await db.CatalogCompanies.AsNoTracking().SingleAsync(c => c.Id == companyId);
+    if (company.Name != "Task14 browser created" || company.Description != "Task14 browser updated" ||
+        company.Currency != "USD" || !company.IsSupplier)
+        throw new InvalidOperationException("Browser Company state does not match persisted values.");
+    var id = companyId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    var grants = await db.AuthPermissionGrants.Where(g => g.AccountId == actor.Id &&
+        g.Resource == "company" && g.ResourceId == id).OrderBy(g => g.Action).Select(g => g.Action).ToArrayAsync();
+    if (!grants.SequenceEqual(new[] { "change", "view" }))
+        throw new InvalidOperationException("Incorrect Task 14 creator grants.");
+    if (!await db.CatalogAuditEvents.AnyAsync(a => a.ActorId == actor.Id &&
+        a.Resource == "company" && a.ResourceId == id && a.Operation == "create") ||
+        !await db.CatalogAuditEvents.AnyAsync(a => a.ActorId == actor.Id &&
+        a.Resource == "company" && a.ResourceId == id && a.Operation == "update"))
+        throw new InvalidOperationException("Missing Task 14 audit.");
+    Console.WriteLine("Task 14 browser Company database, exact grants and audit verified.");
+    return;
+}
 if (args is ["verify-task13", var rawPartId, var rawTemplateId])
 {
     if (!long.TryParse(rawPartId, out var partId) || !long.TryParse(rawTemplateId, out var templateId) ||
@@ -121,6 +143,21 @@ foreach (var username in new[] { "task9-editor", "task9-restricted", "task9-expi
         db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = user.Id, Resource = "part", Action = action, ResourceId = "42" });
     db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = user.Id, Resource = "label_metadata", Action = "view" });
 }
+var seedCompany = new CatalogCompany
+{
+    Id = 1, Name = "Task14 browser seed", Description = "Seeded Company",
+    Currency = "USD", IsSupplier = true, Active = true
+};
+db.CatalogCompanies.Add(seedCompany);
+await db.SaveChangesAsync();
+var companyEditor = await db.AuthUsers.SingleAsync(u => u.Username == "task9-editor");
+foreach (var action in new[] { "view", "add", "change" })
+    db.AuthPermissionGrants.Add(new AuthPermissionGrant
+    { AccountId = companyEditor.Id, Resource = "company", Action = action });
+foreach (var action in new[] { "view", "change" })
+    db.AuthPermissionGrants.Add(new AuthPermissionGrant
+    { AccountId = companyEditor.Id, Resource = "company", Action = action, ResourceId = "1" });
+
 var roots = new[] {
     new CatalogCategory { Name = "Task11 visible root" },
     new CatalogCategory { Name = "Task11 destination" },
@@ -165,6 +202,9 @@ db.AuthPermissionGrants.AddRange(
 // Explicit test seed IDs are installed after migrations; realign identity without
 // resetting any high-water mark, so browser-created IDs follow legacy 42.
 await db.Database.ExecuteSqlRawAsync("""
+    SELECT setval(pg_get_serial_sequence('catalog_companies','id'),
+        GREATEST(COALESCE((SELECT max(id) FROM catalog_companies), 1), (SELECT last_value FROM catalog_companies_id_seq)),
+        EXISTS (SELECT 1 FROM catalog_companies) OR (SELECT is_called FROM catalog_companies_id_seq));
     SELECT setval(pg_get_serial_sequence('catalog_parts','id'),
         GREATEST(COALESCE((SELECT max(id) FROM catalog_parts), 1), (SELECT last_value FROM catalog_parts_id_seq)),
         EXISTS (SELECT 1 FROM catalog_parts) OR (SELECT is_called FROM catalog_parts_id_seq));
