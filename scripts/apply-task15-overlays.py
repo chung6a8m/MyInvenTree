@@ -36,6 +36,7 @@ def patch_manufacturer_table(source: str) -> str:
     if n != 1:
         raise SystemExit("Task 15 expected one ManufacturerPart tags filter.")
     source = source.replace("RowDuplicateAction,\n", "")
+    source = source.replace("import { TagsFilter } from '../../components/tables/Filter';\n", "")
     source, n = re.subn(r"  const duplicateManufacturerPartFields =[\s\S]*?(?=  const deleteManufacturerPart =)", "", source)
     if n != 1:
         raise SystemExit("Task 15 could not remove ManufacturerPart duplicate form.")
