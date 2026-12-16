@@ -1,7 +1,7 @@
 name: Capture Task 14 Company contracts
 on:
   push:
-    branches: ['p2/task-13-parameters']
+    branches: ['p2/task-14-company']
     paths:
       - 'scripts/**'
       - 'tests/scripts/**'
@@ -16,7 +16,7 @@ on:
       - 'tests/scripts/**'
       - 'tests/Compatibility/Fixtures/**'
       - 'UPSTREAM.md'
-      - 'docs/compatibility/task14-upstream-observations.json'
+      - 'docs/compatibility/task14-company-contracts.md'
       - '.github/workflows/capture-p2-catalog.yml'
       - '.github/workflows/capture-task14-company.yml'
   workflow_dispatch:
@@ -48,7 +48,7 @@ jobs:
           python -m unittest discover -s tests/scripts -p 'test_capture_p2_supplement.py'
           python -m unittest discover -s tests/scripts -p 'test_capture_p2_media.py'
           python scripts/capture-p2-catalog.py --validate-manifest
-          python -m unittest discover -s tests/scripts -p 'test_capture_task14_parameters.py'
+          python -m unittest discover -s tests/scripts -p 'test_capture_task14_company.py'
   capture:
     needs: validate
     runs-on: ubuntu-24.04
