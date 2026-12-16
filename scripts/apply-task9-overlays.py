@@ -242,47 +242,23 @@ replace("src/router.tsx",
 "      <Route path='company/' element={<CompanyIndex />} />\n      <Route path='company/:id/*' element={<CompanyDetail />} />")
 
 replace("src/forms/CompanyForms.tsx",
-"""export function companyFields({
-  duplicateCompanyId
-}: {
-  duplicateCompanyId?: number | null;
-}): ApiFormFieldSet {
-  const fields: ApiFormFieldSet = {
+"""export function companyFields(): ApiFormFieldSet {
+  return {
     name: {},
     description: {},
-    website: {
-      icon: <IconGlobe />
-    },
-    currency: {
-      icon: <IconCurrencyDollar />
-    },
-    phone: {
-      icon: <IconPhone />
-    },
-    email: {
-      icon: <IconAt />
-    },
-    tags: TagsField({}),
+    website: { icon: <IconGlobe /> },
+    link: { icon: <IconLink /> },
+    currency: { icon: <IconCurrencyDollar /> },
+    phone: { icon: <IconPhone /> },
+    email: { icon: <IconAt /> },
+    contact: {},
     tax_id: {},
     is_supplier: {},
     is_manufacturer: {},
     is_customer: {},
     is_internal: {},
-    active: {},
-    duplicate: DuplicateField({
-      originalId: duplicateCompanyId,
-      extraFields: {
-        copy_parameters: {},
-        copy_notes: {}
-      }
-    })
+    active: {}
   };
-
-  if (!duplicateCompanyId) {
-    delete fields.duplicate;
-  }
-
-  return fields;
 }""",
 """export function companyFields(): ApiFormFieldSet {
   return {
