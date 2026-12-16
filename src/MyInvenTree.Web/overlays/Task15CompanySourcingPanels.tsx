@@ -18,12 +18,14 @@ export default function Task15CompanySourcingPanels({
   const manufacturerOptions = useQuery({
     queryKey: ['task15', 'manufacturerpart', 'options'],
     queryFn: () => api.options('/api/company/part/manufacturer/'),
-    retry: false
+    retry: false,
+    enabled: isManufacturer
   });
   const supplierOptions = useQuery({
     queryKey: ['task15', 'supplierpart', 'options'],
     queryFn: () => api.options('/api/company/part/'),
-    retry: false
+    retry: false,
+    enabled: isSupplier
   });
 
   return (

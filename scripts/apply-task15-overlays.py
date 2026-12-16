@@ -1,21 +1,18 @@
 #!/usr/bin/env python3
-"""Apply bounded Task 15 sourcing overlays to the pinned InvenTree 1.7.6 frontend."""
+"""Apply the bounded Task 15 sourcing UI to the pinned InvenTree 1.7.6 frontend."""
 from pathlib import Path
 import re
 import shutil
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / ".upstream" / "inventree" / "src" / "frontend" / "src"
 OVERLAYS = ROOT / "src" / "MyInvenTree.Web" / "overlays"
 
-def copy_overlay(source_name: str, target_name: str) -> None:
-    source = OVERLAYS / source_name
-    target = FRONTEND / target_name
-    if not source.is_file():
-        raise SystemExit(f"Missing Task 15 overlay: {source}")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, target)
+def require_replace(source: str, old: str, new: str, count: int = 1, label: str = "pinned source") -> str:
+    actual = source.count(old)
+    if actual != count:
+        raise SystemExit(f"Task 15 expected {count} occurrence(s) of {label}; found {actual}.")
+    return source.replace(old, new)
 
 def patch_file(relative_path: str, transform) -> None:
     path = FRONTEND / relative_path
@@ -24,85 +21,126 @@ def patch_file(relative_path: str, transform) -> None:
     before = path.read_text(encoding="utf-8")
     after = transform(before)
     if after == before:
-        raise SystemExit(f"Task 15 overlay did not change {relative_path}; pinned source may have drifted.")
+        raise SystemExit(f"Task 15 made no change to {relative_path}; pinned source may have drifted.")
     path.write_text(after, encoding="utf-8")
 
-copy_overlay("Task15PartSupplierDetail.tsx", "pages/part/PartSupplierDetail.tsx")
-copy_overlay("Task15ManufacturerPartDetail.tsx", "pages/company/ManufacturerPartDetail.tsx")
-copy_overlay("Task15SupplierPartDetail.tsx", "pages/company/SupplierPartDetail.tsx")
+# Task 14's Company detail overlay imports this component. Copy it beside the
+# router target after apply-task9-overlays.py has installed Task14CompanyDetail.
+company_panel = OVERLAYS / "Task15CompanySourcingPanels.tsx"
+if not company_panel.is_file():
+    raise SystemExit(f"Missing Task 15 overlay: {company_panel}")
+shutil.copyfile(company_panel, FRONTEND / "pages/company/Task15CompanySourcingPanels.tsx")
 
-def patch_table(source: str, resource: str) -> str:
-    model = "manufacturerpart" if resource == "manufacturer" else "supplierpart"
-    source = re.sub(r"^\s*import\s+.*\bTagsFilter\b.*;\s*\n", "", source, flags=re.M)
-    source = re.sub(r"^\s*<TagsFilter\b[\s\S]*?\/>\s*\n", "", source, flags=re.M)
-    source = re.sub(r"^\s*tags:\s*[^,\n]+,?\s*\n", "", source, flags=re.M)
-    source = re.sub(r"^\s*import\s+.*\bNoteColumn\b.*;\s*\n", "", source, flags=re.M)
-    source = re.sub(r"^\s*<NoteColumn\b[^>]*/>\s*\n", "", source, flags=re.M)
-    source = re.sub(r"^\s*<DecimalColumn\b(?=[^>]*(?:accessor|field)=['\"](?:in_stock|on_order)['\"])[^>]*/>\s*\n", "", source, flags=re.M)
-    source = re.sub(r"^\s*<\w+Column\b(?=[^>]*(?:accessor|field)=['\"](?:available|in_stock|on_order)['\"])[^>]*/>\s*\n", "", source, flags=re.M)
-    source = re.sub(r"^\s*.*(?:has_stock|on_order|in_stock|available).*[,]\s*\n", "", source, flags=re.M)
-
-    source = source.replace("user.hasAddRole(UserRoles.purchase_order)", f"user.hasAddPermission(ModelType.{model})")
-    source = source.replace("user.hasAddRole(UserRoles.part)", "user.hasViewPermission(ModelType.part)")
-    source = source.replace("user.hasViewRole(UserRoles.purchase_order)", f"user.hasViewPermission(ModelType.{model})")
-
-    action_match = re.search(r"rowActions\s*=\s*\{\s*\(\s*(\w+)\s*\)\s*=>", source)
-    row = action_match.group(1) if action_match else "record"
-    source = source.replace("user.hasChangeRole(UserRoles.purchase_order)", f"({row} as any).permissions?.change")
-    source = source.replace("user.hasDeleteRole(UserRoles.purchase_order)", f"({row} as any).permissions?.delete")
-    source = source.replace("user.hasChangeRole(UserRoles.part)", "user.hasChangePermission(ModelType.part)")
-    source = source.replace("user.hasDeleteRole(UserRoles.part)", "user.hasDeletePermission(ModelType.part)")
-
-    if "ModelType." in source and "from '@lib/enums/ModelType'" not in source:
-        source = "import { ModelType } from '@lib/enums/ModelType';\n" + source
-    if "UserRoles" not in source:
-        source = re.sub(r"^\s*import\s+.*\bUserRoles\b.*;\s*\n", "", source, flags=re.M)
-    if "NoteColumn" not in source:
-        source = re.sub(r"^\s*import\s+.*\bNoteColumn\b.*;\s*\n", "", source, flags=re.M)
-    if "TagsFilter" not in source:
-        source = re.sub(r"^\s*import\s+.*\bTagsFilter\b.*;\s*\n", "", source, flags=re.M)
+def patch_manufacturer_table(source: str) -> str:
+    source, n = re.subn(r"^\s*TagsFilter\(\{[^}]*\}\),?\s*\n", "", source, flags=re.M)
+    if n != 1:
+        raise SystemExit("Task 15 expected one ManufacturerPart tags filter.")
+    source = source.replace("RowDuplicateAction,\n", "")
+    source, n = re.subn(r"  const duplicateManufacturerPartFields =[\s\S]*?(?=  const deleteManufacturerPart =)", "", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove ManufacturerPart duplicate form.")
+    source, n = re.subn(r"\s*RowDuplicateAction\(\{[\s\S]*?\}\),\n", "\n", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove ManufacturerPart duplicate action.")
+    source = source.replace("      {duplicateManufacturerPart.modal}\n", "")
+    source = source.replace("user.hasAddRole(UserRoles.purchase_order) &&\n      user.hasAddRole(UserRoles.part)",
+        "user.hasAddPermission(ModelType.manufacturerpart) &&\n      user.hasViewPermission(ModelType.part)")
+    source = source.replace("user.hasChangeRole(UserRoles.purchase_order)", "(record as any).permissions?.change")
+    source = source.replace("user.hasDeleteRole(UserRoles.purchase_order)", "(record as any).permissions?.delete")
+    source = source.replace("import { UserRoles } from '@lib/enums/Roles';\n", "")
+    if "TagsFilter" in source or "RowDuplicateAction" in source or "duplicateManufacturerPart" in source:
+        raise SystemExit("Unsupported ManufacturerPart UI affordance remains.")
     return source
 
-patch_file("tables/purchasing/ManufacturerPartTable.tsx", lambda s: patch_table(s, "manufacturer"))
-patch_file("tables/purchasing/SupplierPartTable.tsx", lambda s: patch_table(s, "supplier"))
+def patch_supplier_table(source: str) -> str:
+    source, n = re.subn(r"^\s*TagsFilter\(\{[^}]*\}\),?\s*\n", "", source, flags=re.M)
+    if n != 1:
+        raise SystemExit("Task 15 expected one SupplierPart tags filter.")
+    source, n = re.subn(r"      DecimalColumn\(\{\s*accessor: 'in_stock',[\s\S]*?      \}\),\n", "", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove the SupplierPart in-stock column.")
+    source, n = re.subn(r"      DecimalColumn\(\{\s*accessor: 'on_order',[\s\S]*?      \}\),\n", "", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove the SupplierPart on-order column.")
+    source, n = re.subn(r"      \{\n        accessor: 'available',[\s\S]*?      \},\n", "", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove the SupplierPart availability column.")
+    source = source.replace("      NoteColumn({}),\n", "")
+    for field in ("has_stock", "on_order"):
+        source, n = re.subn(rf"      \{{\n        name: '{field}',[\s\S]*?      \}},\n", "", source)
+        if n != 1:
+            raise SystemExit(f"Task 15 could not remove the SupplierPart {field} filter.")
+    source, n = re.subn(r"  const supplierPlugins = usePluginsWithMixin\('supplier'\);\n  const importPartWizard = ImportPartWizard\(\{\n    partId: partId\n  \}\);\n\n", "", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove supplier import workflow state.")
+    source, n = re.subn(r"      <ActionButton[\s\S]*?      />,\n", "", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove supplier import action.")
+    source, n = re.subn(r"  const duplicateSupplierPartFields =[\s\S]*?(?=  const deleteSupplierPart =)", "", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove SupplierPart duplicate form.")
+    source, n = re.subn(r"\s*RowDuplicateAction\(\{[\s\S]*?\}\),\n", "\n", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove SupplierPart duplicate action.")
+    source = source.replace("      {duplicateSupplierPart.modal}\n", "")
+    source = source.replace("      {importPartWizard.wizard}\n", "")
+    source = source.replace("hidden={!user.hasAddRole(UserRoles.purchase_order)}",
+        "hidden={!user.hasAddPermission(ModelType.supplierpart) || !user.hasViewPermission(ModelType.part)}")
+    source = source.replace("user.hasChangeRole(UserRoles.purchase_order)", "(record as any).permissions?.change")
+    source = source.replace("user.hasDeleteRole(UserRoles.purchase_order)", "(record as any).permissions?.delete")
+    for import_line in (
+        "import { ActionButton } from '@lib/components/ActionButton';\n",
+        "import { UserRoles } from '@lib/enums/Roles';\n",
+        "import { IconPackageImport } from '@tabler/icons-react';\n",
+        "import ImportPartWizard from '../../components/wizards/ImportPartWizard';\n",
+        "import { usePluginsWithMixin } from '../../hooks/UsePlugins';\n",
+        "import { TagsFilter } from '../../components/tables/Filter';\n",
+    ):
+        source = source.replace(import_line, "")
+    source = source.replace("  DecimalColumn,\n", "").replace("  NoteColumn,\n", "")
+    if any(token in source for token in ("TagsFilter", "RowDuplicateAction", "duplicateSupplierPart", "ImportPartWizard", "supplierPlugins", "in_stock", "on_order", "available", "has_stock", "NoteColumn", "DecimalColumn")):
+        raise SystemExit("Unsupported SupplierPart UI affordance remains.")
+    return source
+
+patch_file("tables/purchasing/ManufacturerPartTable.tsx", patch_manufacturer_table)
+patch_file("tables/purchasing/SupplierPartTable.tsx", patch_supplier_table)
+
+def patch_company_forms(source: str) -> str:
+    source = source.replace("      tags: TagsField({}),\n", "")
+    source = source.replace("      note: {\n        icon: <IconNote />\n      },\n", "")
+    source, n = re.subn(r"      duplicate: DuplicateField\(\{\n        originalId: duplicateSupplierPartId,[\s\S]*?      \}\)\n", "", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove SupplierPart duplicate field.")
+    source, n = re.subn(r"      duplicate: DuplicateField\(\{\n        originalId: duplicateManufacturerPartId,[\s\S]*?      \}\)\n", "", source)
+    if n != 1:
+        raise SystemExit("Task 15 could not remove ManufacturerPart duplicate field.")
+    source = source.replace("    if (!duplicateSupplierPartId) {\n      delete fields.duplicate;\n    }\n\n", "")
+    source = source.replace("    if (!duplicateManufacturerPartId) {\n      delete fields.duplicate;\n    }\n\n", "")
+    source = source.replace("  duplicateSupplierPartId\n", "")
+    source = source.replace("  duplicateSupplierPartId?: number | null;\n", "")
+    source = source.replace("  duplicateManufacturerPartId\n", "")
+    source = source.replace("  duplicateManufacturerPartId?: number | null;\n", "")
+    source = source.replace("}: {\n  manufacturerId?: number;\n  manufacturerPartId?: number;\n  partId?: number;\n} = {}) {", "}: {\n  manufacturerId?: number;\n  manufacturerPartId?: number;\n  partId?: number;\n}) {")
+    source = source.replace("export function useManufacturerPartFields({\n}: {\n} = {}) {", "export function useManufacturerPartFields() {")
+    source = source.replace("    duplicateSupplierPartId\n", "")
+    source = source.replace("  }, [duplicateManufacturerPartId]);", "  }, []);")
+    source = source.replace("import { DuplicateField, TagsField } from './CommonFields';\n", "")
+    source = source.replace("  IconNote,\n", "")
+    if any(token in source for token in ("TagsField", "DuplicateField", "IconNote", "duplicateSupplierPartId", "duplicateManufacturerPartId", "copy_parameters", "copy_notes")):
+        raise SystemExit("Unsupported sourcing form metadata remains.")
+    return source
+
+patch_file("forms/CompanyForms.tsx", patch_company_forms)
 
 def patch_part_detail(source: str) -> str:
-    source, hidden_count = re.subn(
-        r"hidden:\s*!part\.purchaseable\s*\|\|\s*!user\.hasViewRole\(UserRoles\.purchase_order\)",
-        "hidden: !part.purchaseable || (!user.hasViewPermission(ModelType.manufacturerpart) && !user.hasViewPermission(ModelType.supplierpart))",
-        source
-    )
-    if hidden_count == 0:
-        raise SystemExit("Task 15 could not locate the purchase-order role gate on the Part supplier panel.")
-    # Preserve the P1 details/parameters allow-list while explicitly admitting the Task 15 supplier panel.
-    needle = "partPanels.filter("
-    start = source.find(needle)
-    if start < 0:
-        raise SystemExit("Task 15 could not locate the P1 Part panel allow-list.")
-    open_paren = source.find("(", start)
-    depth = 0
-    end = -1
-    for index in range(open_paren, len(source)):
-        if source[index] == "(":
-            depth += 1
-        elif source[index] == ")":
-            depth -= 1
-            if depth == 0:
-                end = index
-                break
-    if end < 0:
-        raise SystemExit("Task 15 could not parse the Part panel allow-list.")
-    old_call = source[start:end + 1]
-    if "task13CanView" not in old_call or "'details'" not in old_call:
-        raise SystemExit("Unexpected Part panel allow-list; review the pinned upstream overlay.")
-    replacement = (
-        "partPanels.filter(panel => panel.name === 'details' || "
-        "(panel.name === 'parameters' && task13CanView(user.user, 'value')) || "
-        "((panel.name === 'suppliers' || panel.name === 'supplier' || panel.name === 'supplier_parts') && "
-        "(user.hasViewPermission(ModelType.manufacturerpart) || user.hasViewPermission(ModelType.supplierpart))))"
-    )
-    source = source[:start] + replacement + source[end + 1:]
-    return source
+    old_hidden = "!part.purchaseable || !user.hasViewVisible(UserRoles.purchase_order)"
+    new_hidden = "!part.purchaseable || (!user.hasViewPermission(ModelType.manufacturerpart) && !user.hasViewPermission(ModelType.supplierpart))"
+    if source.count(old_hidden) != 2:
+        raise SystemExit("Task 15 expected the pinned Suppliers and Purchase Orders visibility gates.")
+    source = source.replace(old_hidden, new_hidden, 1)
+    old_panels = "panels={partPanels.filter(panel => panel.name === 'details' || (panel.name === 'parameters' && task13CanView(user.user, 'value')))}"
+    new_panels = "panels={partPanels.filter(panel => panel.name === 'details' || (panel.name === 'parameters' && task13CanView(user.user, 'value')) || (panel.name === 'suppliers' && part.purchaseable && (user.hasViewPermission(ModelType.manufacturerpart) || user.hasViewPermission(ModelType.supplierpart))))}"
+    return require_replace(source, old_panels, new_panels, label="Task 13 Part panel allow-list")
 
 patch_file("pages/part/PartDetail.tsx", patch_part_detail)
 print("Task 15 React sourcing overlays applied.")
