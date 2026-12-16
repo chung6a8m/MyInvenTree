@@ -72,6 +72,8 @@ def patch_part_detail(source: str) -> str:
         "hidden: !part.purchaseable || (!user.hasViewPermission(ModelType.manufacturerpart) && !user.hasViewPermission(ModelType.supplierpart))",
         source
     )
+    if hidden_count == 0:
+        raise SystemExit("Task 15 could not locate the purchase-order role gate on the Part supplier panel.")
     # Preserve the P1 details/parameters allow-list while explicitly admitting the Task 15 supplier panel.
     needle = "partPanels.filter("
     start = source.find(needle)
@@ -100,8 +102,6 @@ def patch_part_detail(source: str) -> str:
         "(user.hasViewPermission(ModelType.manufacturerpart) || user.hasViewPermission(ModelType.supplierpart))))"
     )
     source = source[:start] + replacement + source[end + 1:]
-    if hidden_count == 0 and source == "":
-        raise SystemExit("Task 15 failed to update Part panel visibility.")
     return source
 
 patch_file("pages/part/PartDetail.tsx", patch_part_detail)
