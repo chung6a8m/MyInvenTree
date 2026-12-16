@@ -145,7 +145,7 @@ export default function Task13ParameterPanel({ kind, parentId }: { kind: Kind; p
       <Button color='red' disabled={busy} onClick={() => void save(true)}>Confirm delete</Button>
       <Button variant='default' onClick={() => setConfirmDelete(false)}>Cancel</Button>
     </Group>}
-    {mode && schema && <form onSubmit={event => { event.preventDefault(); void save(); }}><Stack>
+    {mode && schema && <form data-testid={'task13-' + kind + '-form'} onSubmit={event => { event.preventDefault(); void save(); }}><Stack>
       {writable.map(field => {
         const set = (value: any) => setDraft(old => ({ ...old, [field]: value }));
         if (field === 'checkbox' || field === 'enabled')
@@ -161,11 +161,13 @@ export default function Task13ParameterPanel({ kind, parentId }: { kind: Kind; p
             <option value=''>{field === 'default_value' ? 'Blank default' : 'Select value'}</option>
             {(chosenTemplate?.checkbox ? ['True', 'False'] : choices).map(choice => <option key={choice} value={choice}>{choice}</option>)}
           </select></label>;
-        return <TextInput key={field} label={labels[field]} required={schema[field]?.required && !(mode === 'edit' && row?.[field] === '')}
+        // Mantine appends a visual asterisk to required labels. Keep the
+        // accessible name stable for both required and optional fields.
+        return <TextInput key={field} label={labels[field]} aria-label={labels[field]} required={schema[field]?.required && !(mode === 'edit' && row?.[field] === '')}
           maxLength={schema[field]?.max_length} value={String(draft[field] ?? '')} onChange={e => set(e.currentTarget.value)} />;
       })}
       {templates.isError && <Alert color='red'>{message(templates.error)}</Alert>}
-      <Group><Button type='submit' loading={busy}>Save parameters</Button><Button variant='default' disabled={busy} onClick={() => setMode(undefined)}>Cancel</Button></Group>
+      <Group><Button type='submit' loading={busy}>Save parameters</Button><Button type='button' variant='default' disabled={busy} onClick={() => setMode(undefined)}>Cancel</Button></Group>
     </Stack></form>}
     {error && <Alert color='red'>{error}</Alert>}
   </Stack>;
