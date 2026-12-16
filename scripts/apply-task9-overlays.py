@@ -202,12 +202,12 @@ shutil.copyfile(overlay / "Task14CompanyIndex.tsx", frontend / "src/pages/compan
 shutil.copyfile(overlay / "Task14CompanyDetail.tsx", frontend / "src/pages/company/Task14CompanyDetail.tsx")
 
 replace("src/lib/enums/Roles.tsx", "  bom = 'bom',", "  bom = 'bom',\n  company = 'company',")
-replace("src/lib/enums/Roles.tsx", "    case UserRoles.build:", "    case UserRoles.company:\n      return t\`Companies\`;\n    case UserRoles.build:")
+replace("src/lib/enums/Roles.tsx", "    case UserRoles.build:", "    case UserRoles.company:\n      return t`Companies`;\n    case UserRoles.build:")
 
 replace("src/components/nav/NavigationDrawer.tsx",
 """      {
         id: 'parts',
-        title: t\`Parts\`,
+        title: t`Parts`,
         hidden: !user.hasViewPermission(ModelType.part),
         link: '/part',
         icon: 'part'
@@ -216,14 +216,14 @@ replace("src/components/nav/NavigationDrawer.tsx",
         id: 'stock',""",
 """      {
         id: 'parts',
-        title: t\`Parts\`,
+        title: t`Parts`,
         hidden: !user.hasViewPermission(ModelType.part),
         link: '/part',
         icon: 'part'
       },
       {
         id: 'companies',
-        title: t\`Companies\`,
+        title: t`Companies`,
         hidden: !user.hasViewPermission(ModelType.company),
         link: '/company/',
         icon: 'group'
@@ -326,7 +326,7 @@ replace("src/tables/company/CompanyTable.tsx",
   const editCompany = useEditApiFormModal({
     url: ApiEndpoints.company_list,
     pk: selectedCompany,
-    title: t\`Edit Company\`,
+    title: t`Edit Company`,
     fields: companyFields(),
     onFormSuccess: (record: any) => table.updateRecord(record)
   });
