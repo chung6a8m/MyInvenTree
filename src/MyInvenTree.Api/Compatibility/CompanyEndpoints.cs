@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using MyInvenTree.Api.Security;
 using MyInvenTree.Core.Modules.Catalog.Categories;
+using MyInvenTree.Core.Security;
 using MyInvenTree.Infrastructure.Persistence;
 using MyInvenTree.Infrastructure.Security;
 using Npgsql;
@@ -433,7 +434,7 @@ internal static class CompanyEndpoints
             var phone = values.TryGetValue("phone", out var phoneValue)
                 ? StringValue(phoneValue, "phone", 50) : company?.Phone ?? "";
             var email = values.TryGetValue("email", out var emailValue)
-                ? StringValue(emailValue, "email", 254, nullable: true) : company?.Email ?? "";
+                ? StringValue(emailValue, "email", 254, nullable: true) : company is null ? "" : company.Email;
             var contact = values.TryGetValue("contact", out var contactValue)
                 ? StringValue(contactValue, "contact", 100) : company?.Contact ?? "";
             var taxId = values.TryGetValue("tax_id", out var taxValue)
