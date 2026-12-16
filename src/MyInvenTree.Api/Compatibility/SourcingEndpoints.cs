@@ -230,7 +230,7 @@ internal static class SourcingEndpoints
         return value || raw?.ToLowerInvariant() is "false" or "0" or "no" or "n" or "off" or "f";
     }
 
-    private static IResult ManufacturerQuery(HttpContext http, Snapshot snapshot)
+    private static IResult ManufacturerQuery(HttpContext http, Snapshot snapshot, SourcingAccess access)
     {
         var q = http.Request;
         if (!TryQueryId(http, "part", out var partId) ||
@@ -266,10 +266,10 @@ internal static class SourcingEndpoints
             _ => x => x.Id
         };
         var ordered = descending ? rows.OrderByDescending(key, ComparableComparer.Instance) : rows.OrderBy(key, ComparableComparer.Instance);
-        return Page(http, ordered.ThenBy(x => x.Id), x => ManufacturerRow(x, snapshot));
+        return Page(http, ordered.ThenBy(x => x.Id), x => ManufacturerRow(x, snapshot, access));
     }
 
-    private static IResult SupplierQuery(HttpContext http, Snapshot snapshot)
+    private static IResult SupplierQuery(HttpContext http, Snapshot snapshot, SourcingAccess access)
     {
         if (!TryQueryId(http, "part", out var partId) ||
             !TryQueryId(http, "supplier", out var supplierId) ||
@@ -323,7 +323,7 @@ internal static class SourcingEndpoints
             _ => x => x.Id
         };
         var ordered = descending ? rows.OrderByDescending(key, ComparableComparer.Instance) : rows.OrderBy(key, ComparableComparer.Instance);
-        return Page(http, ordered.ThenBy(x => x.Id), x => SupplierRow(x, snapshot));
+        return Page(http, ordered.ThenBy(x => x.Id), x => SupplierRow(x, snapshot, access));
     }
 
     private sealed class ComparableComparer : IComparer<IComparable?>
@@ -501,7 +501,7 @@ internal static class SourcingEndpoints
                 ? ManufacturerRow(snapshot.ManufacturerParts.Single(x => x.Id == detailId), snapshot, access)
                 : SupplierRow(snapshot.SupplierParts.Single(x => x.Id == detailId), snapshot, access));
         else
-            result = manufacturer ? ManufacturerQuery(http, snapshot) : SupplierQuery(http, snapshot);
+            result = manufacturer ? ManufacturerQuery(http, snapshot, access) : SupplierQuery(http, snapshot, access);
 
         await tx.CommitAsync(ct);
         return result;
@@ -702,16 +702,21 @@ internal static class SourcingEndpoints
                 ? new[] { "part", "manufacturer", "MPN", "description", "link" }
                 : new[] { "part", "supplier", "manufacturer_part", "SKU", "description", "link", "active", "primary", "packaging", "pack_quantity" };
             foreach (var key in values.Keys)
-                if (!allowed.Contains(key, StringComparer.Ordinal))
-                    return Error(key, "This field is not supported in Task 15.");
+            {
+                if (allowed.Contains(key, StringComparer.Ordinal)) continue;
+                // Pinned React forms may carry empty legacy metadata-only fields. Accept
+                // only their empty representation; never persist tags, notes or stock data.
+                if (key == "tags" && values[key].ValueKind == JsonValueKind.Array && values[key].GetArrayLength() == 0) continue;
+                if (key == "note" && (values[key].ValueKind == JsonValueKind.Null ||
+                    values[key].ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(values[key].GetString()))) continue;
+                return Error(key, "This field is not supported in Task 15.");
+            }
 
             var creating = id is null;
             if ((creating || HttpMethods.IsPut(http.Request.Method)) && !values.ContainsKey("part"))
                 return Error("part", "This field is required.");
             if (manufacturer)
             {
-                if ((creating || HttpMethods.IsPut(http.Request.Method)) && !values.ContainsKey("manufacturer"))
-                    return Error("manufacturer", "This field is required.");
                 var partId = values.TryGetValue("part", out var partValue) ? IdValue(partValue, "part") : manufacturerPart!.PartId;
                 var manufacturerId = values.TryGetValue("manufacturer", out var manufacturerValue)
                     ? NullableId(manufacturerValue, "manufacturer") : manufacturerPart?.ManufacturerId;
