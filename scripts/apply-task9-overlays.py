@@ -135,7 +135,7 @@ replace("src/pages/part/PartCategoryDetailsPanel.tsx", "{ item: instance, fields
 
 replace("src/pages/part/PartCategoryDetailsPanel.tsx", "value_formatter: () => instance?.part_count || '0'", "value_formatter: () => instance?.part_count ?? '—'")
 
-replace("src/components/nav/NavigationDrawer.tsx", "hidden: !user.hasViewPermission(ModelType.part),", "hidden: !user.hasViewPermission(ModelType.part) && !user.hasViewRole(UserRoles.part_category),")
+replace("src/components/nav/NavigationDrawer.tsx", "hidden: !user.hasViewPermission(ModelType.part) && !user.hasViewRole(UserRoles.part_category),", "hidden: !user.hasViewPermission(ModelType.part) && !user.hasViewRole(UserRoles.part_category),")
 
 # Task 12 selected Part vertical slice. The pinned source remains untouched.
 replace("src/components/forms/ApiForm.tsx", "if (method === 'POST') return path === '/api/part/category/';", "if (method === 'POST') return path === '/api/part/category/' || path === '/api/part/' || path === '/api/company/';")
