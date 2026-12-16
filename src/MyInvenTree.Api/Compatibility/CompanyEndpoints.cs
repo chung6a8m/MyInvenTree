@@ -87,9 +87,15 @@ internal static class CompanyEndpoints
             if (company is null) return Missing();
         }
 
-        http.Response.Headers.Allow = id.HasValue
-            ? "GET, PUT, PATCH, DELETE, HEAD, OPTIONS"
-            : "GET, POST, HEAD, OPTIONS";
+        var allowedMethods = new List<string> { "GET", "HEAD", "OPTIONS" };
+        if (id is null && access.Collection("add")) allowedMethods.Add("POST");
+        if (id is long changeId && access.Object("change", changeId))
+        {
+            allowedMethods.Add("PUT");
+            allowedMethods.Add("PATCH");
+        }
+        if (id is long deleteId && access.Object("delete", deleteId)) allowedMethods.Add("DELETE");
+        http.Response.Headers.Allow = string.Join(", ", allowedMethods);
 
         IResult result;
         if (HttpMethods.IsOptions(http.Request.Method))

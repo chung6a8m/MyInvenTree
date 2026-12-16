@@ -148,7 +148,7 @@ public sealed class CompanyApiTests
         var ct = TestContext.Current.CancellationToken;
         await using var f = await Scenario.Start(ct);
         var actor = await Editor(f, "editor", ct);
-        _ = await Create(f, actor, "T14 duplicate", ct,
+        var id = await Create(f, actor, "T14 duplicate", ct,
             new { name = "T14 duplicate", email = "same@example.invalid" });
         var before = await f.DomainSnapshot(ct);
         using (var incompletePut = await f.Send(HttpMethod.Put, Detail(id), actor, ct,
