@@ -154,6 +154,25 @@ public sealed class SourcingApiTests
             Assert.True((await Body(secondRead, ct))["primary"]!.GetValue<bool>());
         }
 
+        // Exercise reverse promotion order (lower ID promoted over higher ID).
+        using (var reversePromote = await f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), editor, ct,
+            new { primary = true }))
+            Status(HttpStatusCode.OK, reversePromote);
+        using (var firstRead = await f.Send(HttpMethod.Get, Detail(SupplierRoute, first), editor, ct))
+        using (var secondRead = await f.Send(HttpMethod.Get, Detail(SupplierRoute, second), editor, ct))
+        {
+            Assert.True((await Body(firstRead, ct))["primary"]!.GetValue<bool>());
+            Assert.False((await Body(secondRead, ct))["primary"]!.GetValue<bool>());
+        }
+
+        await f.GrantResource("editor", SupplierResource, "delete", first, ct);
+        using (var deletePrimary = await f.Send(HttpMethod.Delete, Detail(SupplierRoute, first), editor, ct))
+            Status(HttpStatusCode.NoContent, deletePrimary);
+        using (var promotedAfterDelete = await f.Send(HttpMethod.Get, Detail(SupplierRoute, second), editor, ct))
+        {
+            Status(HttpStatusCode.OK, promotedAfterDelete);
+            Assert.True((await Body(promotedAfterDelete, ct))["primary"]!.GetValue<bool>());
+        }
         using (var duplicate = await f.Send(HttpMethod.Post, SupplierRoute, editor, ct,
             new { part, supplier = supplierTwo, manufacturer_part = manufacturerPart, SKU = "SKU-T15-TWO" }))
             Status(HttpStatusCode.BadRequest, duplicate);
