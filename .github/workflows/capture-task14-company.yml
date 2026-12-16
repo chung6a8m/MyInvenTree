@@ -131,8 +131,8 @@ jobs:
           done
           test "$ready" = 1
           python scripts/capture-task14-company.py
-      - name: Upload only bounded candidates and digest
-        if: ${{ !cancelled() }}
+      - name: Upload only bounded candidates and digest after verified capture
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: task14-company-review-candidates
@@ -140,5 +140,5 @@ jobs:
             .upstream/task14-company-candidates/
             .upstream/task14-company-digest.json
           include-hidden-files: true
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
