@@ -250,11 +250,7 @@ internal static class SourcingEndpoints
         if (!string.IsNullOrWhiteSpace(search))
         {
             foreach (var term in search.Split([' ', ',', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                rows = rows.Where(x => (x.Mpn ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    (x.Description ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    snapshot.PartsById[x.PartId].Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    (snapshot.PartsById[x.PartId].InternalPartNumber ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    (x.ManufacturerId is long mid && snapshot.CompaniesById[mid].Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+                rows = rows.Where(x => MatchesManufacturerSearch(x, snapshot, term));
         }
 
         var ordering = (QueryValue(http, "ordering") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
@@ -304,15 +300,7 @@ internal static class SourcingEndpoints
         if (!string.IsNullOrWhiteSpace(search))
         {
             foreach (var term in search.Split([' ', ',', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                rows = rows.Where(x => x.Sku.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    (x.Description ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    (x.Packaging ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    snapshot.PartsById[x.PartId].Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    (snapshot.PartsById[x.PartId].InternalPartNumber ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    snapshot.CompaniesById[x.SupplierId].Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    (x.ManufacturerPartId is long mid && snapshot.ManufacturerPartsById.TryGetValue(mid, out var mp) &&
-                        ((mp.Mpn ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                         (mp.ManufacturerId is long mfr && snapshot.CompaniesById[mfr].Name.Contains(term, StringComparison.OrdinalIgnoreCase))));
+                rows = rows.Where(x => MatchesSupplierSearch(x, snapshot, term));
         }
 
         var ordering = (QueryValue(http, "ordering") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
