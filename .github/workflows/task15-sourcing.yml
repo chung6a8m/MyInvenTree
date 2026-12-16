@@ -1,0 +1,88 @@
+name: Task 15 Manufacturer and Supplier Parts
+on:
+  push:
+    branches: ['p2/task-15-manufacturer-supplier-parts', 'main']
+    paths:
+      - 'src/**'
+      - 'tests/Integration/**'
+      - 'scripts/**'
+      - 'MyInvenTree.slnx'
+      - 'global.json'
+      - '.github/workflows/task15-sourcing.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/Integration/**'
+      - 'scripts/**'
+      - 'MyInvenTree.slnx'
+      - 'global.json'
+      - '.github/workflows/task15-sourcing.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sourcing-http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        build_profile: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare pinned upstream icon assets
+        run: |
+          git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
+          bash scripts/import-task8-icons.sh
+      - name: Build full solution
+        run: dotnet build MyInvenTree.slnx --configuration ${{ matrix.build_profile }}
+      - name: Execute Task 15 real PostgreSQL and HTTP acceptance
+        run: dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration ${{ matrix.build_profile }} --no-build --filter 'FullyQualifiedName~SourcingApiTests' --logger 'trx;LogFileName=sourcing.trx'
+      - name: Verify named Task 15 case inventory and zero skips
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path('tests/Integration/TestResults/sourcing.trx')
+          if not path.exists():
+              raise SystemExit('No Task 15 TRX; build, infrastructure or discovery failure is not valid RED evidence')
+          root = ET.parse(path)
+          counters = root.find('.//{*}ResultSummary/{*}Counters')
+          if counters is None:
+              raise SystemExit('Missing Task 15 test counters')
+          expected = {
+            'ManufacturerPartLifecycle_CreatorGrantsPersistAndRestrictiveDelete',
+            'SupplierPartLifecycle_ValidatesPackUnitsAndMaintainsOnePrimaryPerPart',
+            'SourcingEligibility_RejectsWrongCompanyRolesAndMismatchedBasePart',
+            'SourcingVisibility_FiltersBeforeCountAndRequiresVisibleParents',
+            'SourcingOptionsAndCsrf_AdvertiseOnlyGrantedMutations',
+            'ManufacturerPartConcurrentDuplicateTuple_OnlyOneCreateCommits',
+            'SourcingGrantManager_ProvisionsAndRevokesExactObjectGrantsWithAudit',
+          }
+          results = root.findall('.//{*}UnitTestResult')
+          names = {r.attrib.get('testName', '').split('.')[-1] for r in results}
+          if names != expected or len(results) != len(expected):
+              raise SystemExit(f'Incomplete Task 15 case inventory: missing={sorted(expected-names)}, extra={sorted(names-expected)}')
+          if int(counters.attrib['total']) != len(expected) or int(counters.attrib['executed']) != len(expected) or int(counters.attrib['notExecuted']) != 0:
+              raise SystemExit('Task 15 must execute all seven cases with zero skips')
+          if int(counters.attrib['passed']) + int(counters.attrib['failed']) != len(expected):
+              raise SystemExit('Task 15 result totals are inconsistent')
+          print(f"Task 15: {counters.attrib['passed']}/{len(expected)} passed, {counters.attrib['failed']} failed, zero skipped")
+          PY
+      - name: Execute Task 14, Part and migration regressions
+        run: dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration ${{ matrix.build_profile }} --no-build --filter 'FullyQualifiedName~CompanyApiTests|FullyQualifiedName~PartApiTests|FullyQualifiedName~ParameterPersistenceTests' --logger 'trx;LogFileName=regression.trx'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: task15-sourcing-${{ matrix.build_profile }}
+          path: tests/Integration/TestResults/*.trx
+          if-no-files-found: warn
+          retention-days: 7
