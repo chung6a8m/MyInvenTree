@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 namespace MyInvenTree.Infrastructure.Persistence;
 
 /// <summary>
-/// Shared lock protocol for Category, future category-affecting Part writes and
-/// grant provisioning. Acquire accounts in ascending order, then session rows,
-/// then grants, then the catalog lock, then category/part rows in ascending ID.
+/// Shared lock protocol for catalog and Company writes plus grant provisioning.
+/// Acquire accounts in ascending order, then session rows, then grants, then the
+/// relevant domain lock and domain rows in ascending ID.
 /// All callers must keep the same PostgreSQL transaction until commit/rollback.
 /// </summary>
 public static class CatalogWriteLocks
@@ -34,6 +34,14 @@ public static class CatalogWriteLocks
         if (ids.Length == 0) return;
         _ = await db.Database.SqlQuery<long>(
             $"SELECT account_id AS \"Value\" FROM auth_permission_grants WHERE account_id = ANY({ids}) ORDER BY account_id, resource, action, resource_id FOR UPDATE")
+            .ToListAsync(ct);
+    }
+
+    public static async Task LockCompaniesAsync(MyInvenTreeDbContext db, CancellationToken ct)
+    {
+        RequireTransaction(db);
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(1296651264, 14)", ct);
+        _ = await db.Database.SqlQueryRaw<long>("SELECT id AS \"Value\" FROM catalog_companies ORDER BY id FOR UPDATE")
             .ToListAsync(ct);
     }
 

@@ -12,7 +12,7 @@ public static class AuthEndpoints
     private static readonly TimeSpan AnonymousLifetime = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(14);
     private static readonly string[] Roles =
-        ["admin", "part_category", "part", "pricing", "bom", "stock_location", "stock",
+        ["admin", "part_category", "part", "company", "pricing", "bom", "stock_location", "stock",
          "build", "purchase_order", "sales_order", "return_order", "transfer_order"];
     private static readonly string[] Actions = ["view", "add", "change", "delete"];
 

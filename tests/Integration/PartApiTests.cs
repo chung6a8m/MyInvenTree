@@ -680,6 +680,27 @@ public sealed class PartApiTests
                 .SetAsync(opId, recipientId, action, pk, enabled, ct);
         }
 
+        internal async Task<bool> ManageCompanyGrant(string op, string recipient, string action,
+            long? companyId, bool enabled, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var opId = await db.AuthUsers.Where(u => u.Username == op).Select(u => u.Id).SingleAsync(ct);
+            var recipientId = await db.AuthUsers.Where(u => u.Username == recipient).Select(u => u.Id).SingleAsync(ct);
+            return await new MyInvenTree.Infrastructure.Security.CompanyGrantManager(db, TimeProvider.System)
+                .SetAsync(opId, recipientId, action, companyId, enabled, ct);
+        }
+
+        internal async Task<string[]> ResourceAuditOperations(string username, string resource, long pk, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var recipientId = await db.AuthUsers.Where(u => u.Username == username).Select(u => u.Id).SingleAsync(ct);
+            var id = Id(pk);
+            return await db.CatalogAuditEvents.AsNoTracking().Where(e => e.RecipientId == recipientId &&
+                e.Resource == resource && e.ResourceId == id).Select(e => e.Operation).ToArrayAsync(ct);
+        }
+
         public async Task<string[]> ExactActions(string username, long pk, CancellationToken ct)
         {
             await using var scope = host.Services.CreateAsyncScope();

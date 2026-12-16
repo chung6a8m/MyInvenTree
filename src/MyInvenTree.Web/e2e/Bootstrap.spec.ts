@@ -55,6 +55,7 @@ async function login(page: Page, username = 'task9-editor', alreadyOpen = false)
   expect(actor.is_superuser).toBe(false);
   expect(actor.is_staff).toBe(false);
   expect(Boolean(actor.roles?.part?.includes('view'))).toBe(['task9-editor', 'task12-reader', 'task13-editor', 'task13-reader'].includes(username));
+  expect(Boolean(actor.roles?.company?.includes('view'))).toBe(username === 'task9-editor');
   expect((await global).status()).toBe(200);
   expect((await user).status()).toBe(200);
   await expect(page.getByRole('tab', { name: 'Dashboard' })).toBeVisible();
@@ -290,12 +291,18 @@ test('restricted authenticated browser cannot view Part metadata or edit values'
   await login(page, 'task9-restricted');
   expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(200);
   expect((await wire(page, '/api/part/', 'OPTIONS')).status).toBe(403);
+  expect((await wire(page, '/api/company/')).status).toBe(403);
+  expect((await wire(page, '/api/company/', 'OPTIONS')).status).toBe(403);
   expect((await wire(page, '/api/part/42/')).status).toBe(403);
   expect((await wire(page, '/api/label/print/', 'OPTIONS')).status).toBe(403);
   await expect(page.getByRole('tab', { name: 'Parts', exact: true })).not.toBeVisible();
   await page.goto('/web/part/category/index/parts');
   await expect(page.getByText('Part metadata is not available to this account.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create Part', exact: true })).toHaveCount(0);
+
+  await page.goto('/web/company/');
+  await expect(page.getByText('Company catalog is not available to this account.', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('task14-company-index')).toHaveCount(0);
 });
 
 test('actual logout revokes the old browser cookie; missing CSRF cannot revoke', async ({ page, context }) => {
@@ -323,6 +330,74 @@ test('expired persisted session differs from logout and cannot authorize', async
   execFileSync('dotnet', [seedDll, 'expire'], { stdio: 'pipe' });
   expect((await wire(page, '/api/auth/v1/auth/session')).status).toBe(401);
   expect((await wire(page, '/api/part/', 'OPTIONS')).status).toBe(401);
+});
+
+test('Task 14 actual Company create, edit, reload and scoped metadata', async ({ page }) => {
+  await login(page);
+  await page.goto('/web/company/');
+  await expect(page.getByRole('heading', { name: 'Companies', exact: true })).toBeVisible();
+  await expect(page.getByText('Task14 browser seed', { exact: true })).toBeVisible();
+
+  const collectionOptions = responseFor(page, '/api/company/', 'OPTIONS');
+  await page.getByLabel('action-button-add-company').click();
+  const metadata = await collectionOptions;
+  expect(metadata.status()).toBe(200);
+  const actions = (await metadata.json()).actions;
+  expect(actions.POST.name.required).toBe(true);
+  expect(actions.POST.currency.default).toBe('USD');
+  expect(actions.POST.duplicate).toBeUndefined();
+  expect(actions.POST.tags).toBeUndefined();
+
+  const name = 'Task14 browser created';
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('text-field-name', { exact: true }).fill(name);
+  await dialog.getByLabel('text-field-description', { exact: true }).fill('Task14 persisted from React');
+  const createdResponse = responseFor(page, '/api/company/', 'POST');
+  await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+  const created = await createdResponse;
+  expect(created.status()).toBe(201);
+  const row = await created.json();
+  expect(row.pk).toBeGreaterThan(1);
+  expect(row.name).toBe(name);
+  expect(row.currency).toBe('USD');
+  await expect(page.getByRole('heading', { name: 'Company: ' + name, exact: true })).toBeVisible();
+  await expect(page.getByLabel('task14-edit-company')).toBeVisible();
+  await expect(page.getByLabel('task14-delete-company')).toHaveCount(0);
+
+  await page.goto('/web/company/');
+  await expect(page.getByRole('heading', { name: 'Companies', exact: true })).toBeVisible();
+  const companySearch = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/company/' && url.searchParams.get('search') === name;
+  });
+  await page.getByLabel('table-search-input').fill(name);
+  const searched = await companySearch;
+  expect(searched.status()).toBe(200);
+  const searchResult = await searched.json();
+  expect(searchResult.count).toBe(1);
+  expect(searchResult.results.map((company: any) => company.pk)).toEqual([row.pk]);
+  await page.getByRole('row').filter({ has: page.getByText(name, { exact: true }) }).click();
+  await expect(page.getByLabel('task14-edit-company')).toBeVisible();
+
+  await page.getByLabel('task14-edit-company').click();
+  const edit = page.getByRole('dialog');
+  await expect(edit.getByLabel('text-field-description', { exact: true })).toHaveValue('Task14 persisted from React');
+  await edit.getByLabel('text-field-description', { exact: true }).fill('Task14 browser updated');
+  const patch = responseFor(page, '/api/company/' + row.pk + '/', 'PATCH');
+  await edit.getByRole('button', { name: 'Submit', exact: true }).click();
+  const updated = await patch;
+  expect(updated.status()).toBe(200);
+  expect((await updated.json()).description).toBe('Task14 browser updated');
+  await page.reload();
+  await expect(page.getByText('Description: Task14 browser updated', { exact: true })).toBeVisible();
+  const persisted = await wire(page, '/api/company/' + row.pk + '/');
+  expect(persisted.status).toBe(200);
+  expect(persisted.data.name).toBe(name);
+  expect(persisted.data.description).toBe('Task14 browser updated');
+
+  const seedDll = process.env.TASK9_SEED_DLL;
+  if (!seedDll) throw new Error('Isolated Task 14 verifier is required');
+  execFileSync('dotnet', [seedDll, 'verify-task14', String(row.pk)], { stdio: 'pipe' });
 });
 
 const categoryRoute = '/api/part/category/';

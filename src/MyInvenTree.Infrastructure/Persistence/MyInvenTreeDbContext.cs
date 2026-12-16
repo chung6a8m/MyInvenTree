@@ -18,6 +18,7 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
     public DbSet<CatalogParameterTemplate> CatalogParameterTemplates => Set<CatalogParameterTemplate>();
     public DbSet<CatalogCategoryParameterTemplate> CatalogCategoryParameterTemplates => Set<CatalogCategoryParameterTemplate>();
     public DbSet<CatalogPartParameter> CatalogPartParameters => Set<CatalogPartParameter>();
+    public DbSet<CatalogCompany> CatalogCompanies => Set<CatalogCompany>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -203,6 +204,33 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
         catalogPartParameters.HasIndex(x => new { x.TemplateId, x.NormalizedData }).HasDatabaseName("ix_catalog_part_parameters_template_data");
         catalogPartParameters.HasIndex(x => new { x.TemplateId, x.DataNumeric }).HasDatabaseName("ix_catalog_part_parameters_template_numeric");
         catalogPartParameters.HasIndex(x => x.UpdatedById).HasDatabaseName("ix_catalog_part_parameters_updated_by");
+
+        var company = modelBuilder.Entity<CatalogCompany>();
+        company.ToTable("catalog_companies", t =>
+        {
+            t.HasCheckConstraint("ck_catalog_companies_id", "id BETWEEN 1 AND 9007199254740991");
+            t.HasCheckConstraint("ck_catalog_companies_name", "length(btrim(name)) > 0");
+            t.HasCheckConstraint("ck_catalog_companies_currency", "currency IN ('AUD','CAD','CNY','EUR','GBP','JPY','NZD','USD')");
+        });
+        company.HasKey(x => x.Id).HasName("pk_catalog_companies");
+        company.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
+        company.Property(x => x.Name).HasColumnName("name").HasMaxLength(100).UseCollation("C").IsRequired();
+        company.Property(x => x.Description).HasColumnName("description").HasMaxLength(500).IsRequired();
+        company.Property(x => x.Website).HasColumnName("website").HasMaxLength(2000).IsRequired();
+        company.Property(x => x.Phone).HasColumnName("phone").HasMaxLength(50).IsRequired();
+        company.Property(x => x.Email).HasColumnName("email").HasMaxLength(254).UseCollation("C");
+        company.Property(x => x.Contact).HasColumnName("contact").HasMaxLength(100).IsRequired();
+        company.Property(x => x.Link).HasColumnName("link").HasMaxLength(2000).IsRequired();
+        company.Property(x => x.Active).HasColumnName("active");
+        company.Property(x => x.IsSupplier).HasColumnName("is_supplier");
+        company.Property(x => x.IsManufacturer).HasColumnName("is_manufacturer");
+        company.Property(x => x.IsCustomer).HasColumnName("is_customer");
+        company.Property(x => x.IsInternal).HasColumnName("is_internal");
+        company.Property(x => x.Currency).HasColumnName("currency").HasMaxLength(3).IsRequired();
+        company.Property(x => x.TaxId).HasColumnName("tax_id").HasMaxLength(50).IsRequired();
+        company.HasIndex(x => new { x.Name, x.Email }).IsUnique()
+            .HasDatabaseName("ux_catalog_companies_name_email");
+        company.HasIndex(x => new { x.Active, x.Name }).HasDatabaseName("ix_catalog_companies_active_name");
 
         var grant = modelBuilder.Entity<AuthPermissionGrant>();
         grant.ToTable("auth_permission_grants");

@@ -213,8 +213,9 @@ public sealed class AuthContractTests
         var rolesFixture = (await Fixture("auth-roles-01", ct))["expected"]!["body"]!;
         Assert.Equal(rolesFixture.AsObject().Select(x => x.Key).OrderBy(x => x),
             roleBody.AsObject().Select(x => x.Key).OrderBy(x => x));
-        Assert.Equal(rolesFixture["roles"]!.AsObject().Select(x => x.Key).OrderBy(x => x),
-            roleBody["roles"]!.AsObject().Select(x => x.Key).OrderBy(x => x));
+        var expectedRoleKeys = rolesFixture["roles"]!.AsObject().Select(x => x.Key)
+            .Append("company").OrderBy(x => x);
+        Assert.Equal(expectedRoleKeys, roleBody["roles"]!.AsObject().Select(x => x.Key).OrderBy(x => x));
         // Values intentionally follow persisted explicit grants rather than the upstream
         // superuser's 116 model permissions. This is an open projection divergence.
         Assert.Single(roleBody["permissions"]!.AsObject());
