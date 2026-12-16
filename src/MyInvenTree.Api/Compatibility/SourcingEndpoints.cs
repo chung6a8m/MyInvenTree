@@ -410,8 +410,8 @@ internal static class SourcingEndpoints
             {
                 ["pk"] = Field("integer", "ID", readOnly: true),
                 ["part"] = Related("Base Part", "part", "/api/part/", required: true, nullable: false),
-                ["manufacturer"] = Related("Manufacturer", "company", "/api/company/"),
-                ["MPN"] = Text("Manufacturer Part Number", 100, nullable: true),
+                ["manufacturer"] = Related("Manufacturer", "company", "/api/company/", required: true, nullable: false),
+                ["MPN"] = Text("Manufacturer Part Number", 100, required: true, nullable: true),
                 ["description"] = Text("Description", 250, nullable: true),
                 ["link"] = Text("Link", 2000, nullable: true, type: "url")
             }
@@ -719,9 +719,15 @@ internal static class SourcingEndpoints
                 return Error("part", "This field is required.");
             if (manufacturer)
             {
+                if ((creating || HttpMethods.IsPut(http.Request.Method)) && !values.ContainsKey("manufacturer"))
+                    return Error("manufacturer", "This field is required.");
+                if ((creating || HttpMethods.IsPut(http.Request.Method)) && !values.ContainsKey("MPN"))
+                    return Error("MPN", "This field is required.");
                 var partId = values.TryGetValue("part", out var partValue) ? IdValue(partValue, "part") : manufacturerPart!.PartId;
                 var manufacturerId = values.TryGetValue("manufacturer", out var manufacturerValue)
-                    ? NullableId(manufacturerValue, "manufacturer") : manufacturerPart?.ManufacturerId;
+                    ? IdValue(manufacturerValue, "manufacturer") : manufacturerPart?.ManufacturerId;
+                if ((creating || values.ContainsKey("manufacturer")) && manufacturerId is null)
+                    return Error("manufacturer", "This field may not be null.");
                 if (!snapshot.PartsById.TryGetValue(partId, out var part))
                     return Error("part", "Select a visible Part.");
                 if (!part.Purchaseable) return Error("part", "Part must be purchaseable.");

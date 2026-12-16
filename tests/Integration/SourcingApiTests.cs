@@ -181,6 +181,15 @@ public sealed class SourcingApiTests
         var validManufacturerPart = await CreateManufacturerPart(f, editor, partTwo, manufacturerOnly, "MPN-T15-OTHER", ct);
         var before = await f.DomainSnapshot(ct);
 
+        using (var missingManufacturer = await f.Send(HttpMethod.Post, ManufacturerRoute, editor, ct,
+            new { part = partOne, MPN = "MPN-T15-NO-MANUFACTURER" }))
+            Status(HttpStatusCode.BadRequest, missingManufacturer);
+        using (var missingMpn = await f.Send(HttpMethod.Post, ManufacturerRoute, editor, ct,
+            new { part = partOne, manufacturer = manufacturerOnly }))
+            Status(HttpStatusCode.BadRequest, missingMpn);
+        using (var nullManufacturer = await f.Send(HttpMethod.Post, ManufacturerRoute, editor, ct,
+            new { part = partOne, manufacturer = (long?)null, MPN = "MPN-T15-NULL-MANUFACTURER" }))
+            Status(HttpStatusCode.BadRequest, nullManufacturer);
         using (var wrongManufacturer = await f.Send(HttpMethod.Post, ManufacturerRoute, editor, ct,
             new { part = partOne, manufacturer = supplierOnly, MPN = "MPN-T15-WRONG" }))
             Status(HttpStatusCode.BadRequest, wrongManufacturer);
@@ -191,6 +200,9 @@ public sealed class SourcingApiTests
             new { part = partOne, supplier = supplierOnly, manufacturer_part = validManufacturerPart, SKU = "SKU-T15-MISMATCH" }))
             Status(HttpStatusCode.BadRequest, mismatched);
         Assert.Equal(before, await f.DomainSnapshot(ct));
+        using (var nullableMpn = await f.Send(HttpMethod.Post, ManufacturerRoute, editor, ct,
+            new { part = partOne, manufacturer = manufacturerOnly, MPN = (string?)null }))
+            Status(HttpStatusCode.Created, nullableMpn);
     }
 
     [Fact]
