@@ -71,7 +71,7 @@ jobs:
               raise SystemExit('Missing Task 15 test counters')
           expected = {
             'ManufacturerPartLifecycle_CreatorGrantsPersistAndRestrictiveDelete',
-            'SupplierPartLifecycle_ValidatesPackUnitsAndMaintainsOnePrimaryPerPart',
+            'SupplierPartLifecycle_ValidatesPackQuantityAndMaintainsOnePrimaryPerPart',
             'SourcingEligibility_RejectsWrongCompanyRolesAndMismatchedBasePart',
             'SourcingVisibility_FiltersBeforeCountAndRequiresVisibleParents',
             'SourcingOptionsAndCsrf_AdvertiseOnlyGrantedMutations',

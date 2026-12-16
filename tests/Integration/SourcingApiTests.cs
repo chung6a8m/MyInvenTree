@@ -113,7 +113,7 @@ public sealed class SourcingApiTests
     }
 
     [Fact]
-    public async Task SupplierPartLifecycle_ValidatesPackUnitsAndMaintainsOnePrimaryPerPart()
+    public async Task SupplierPartLifecycle_ValidatesPackQuantityAndMaintainsOnePrimaryPerPart()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var f = await Scenario.Start(ct);
