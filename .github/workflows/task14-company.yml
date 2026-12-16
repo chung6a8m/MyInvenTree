@@ -1,0 +1,79 @@
+name: Task 14 Company target acceptance
+on:
+  push:
+    branches: ['p2/task-14-company', 'main']
+    paths:
+      - 'src/**'
+      - 'tests/Integration/CompanyApiTests.cs'
+      - 'MyInvenTree.slnx'
+      - 'global.json'
+      - '.github/workflows/task14-company.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/Integration/CompanyApiTests.cs'
+      - 'MyInvenTree.slnx'
+      - 'global.json'
+      - '.github/workflows/task14-company.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  company-http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        build_profile: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare pinned upstream icon assets
+        run: |
+          git clone --depth 1 --single-branch --branch 1.7.6 https://github.com/inventree/InvenTree.git .upstream/inventree
+          bash scripts/import-task8-icons.sh
+      - name: Build full solution
+        run: dotnet build MyInvenTree.slnx --configuration ${{ matrix.build_profile }}
+      - name: Execute Task 14 HTTP/real PostgreSQL tests
+        run: dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration ${{ matrix.build_profile }} --no-build --filter 'FullyQualifiedName~CompanyApiTests' --logger 'trx;LogFileName=company.trx'
+      - name: Verify named case inventory (RED preparation; success is not yet claimed)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path('tests/Integration/TestResults/company.trx')
+          if not path.exists():
+              raise SystemExit('No executable Company results; build/infra failure is not assertion RED')
+          root = ET.parse(path)
+          summary = root.find('.//{*}ResultSummary/{*}Counters')
+          if summary is None:
+              raise SystemExit('Missing test counters')
+          expected = {
+            'CompanyLifecycle_CreatorGrantsPersistEditReloadAndRestrictiveDelete',
+            'CompanyVisibility_FiltersBeforeCountPaginationAndHidesObjects',
+            'CompanyRoleFilters_ReflectRealMultiRoleTransitions',
+            'CompanyValidation_RejectsInvalidAndDuplicateWithoutStateChange',
+            'CompanyMutation_RequiresCsrfAndAdvertisesOnlyAuthorizedOptions',
+          }
+          results = root.findall('.//{*}UnitTestResult')
+          names = {r.attrib.get('testName', '').split('.')[-1] for r in results}
+          if not expected.issubset(names) or len(results) != len(expected):
+              raise SystemExit(f'Incomplete mandatory Company case inventory: {sorted(expected - names)}')
+          if int(summary.attrib['total']) != len(expected) or int(summary.attrib['executed']) != len(expected) or int(summary.attrib['notExecuted']) or int(summary.attrib['passed']) + int(summary.attrib['failed']) != len(expected):
+              raise SystemExit('Invalid execution totals; not valid RED/GREEN evidence')
+          print(f'Company cases: {summary.attrib["passed"]}/{len(expected)} pass, {summary.attrib["failed"]} assertion failures; zero skipped')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: task14-company-${{ matrix.build_profile }}
+          path: tests/Integration/TestResults/company.trx
+          if-no-files-found: warn
