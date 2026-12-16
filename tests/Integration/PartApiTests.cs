@@ -130,7 +130,6 @@ public sealed class PartApiTests
         {
             new { name = "Part T12 stock", initial_stock = new { quantity = 1 } },
             new { name = "Part T12 supplier", initial_supplier = new { supplier = 1, sku = "X" } },
-            new { name = "Part T12 parameters", copy_category_parameters = true },
             new { name = "Part T12 duplicate", duplicate = new { original = 1, copy_bom = true } },
             new { name = "Part T12 revision", revision_of = 1, revision = "A" },
             new { name = "Part T12 variant", variant_of = 1 },
@@ -461,10 +460,10 @@ public sealed class PartApiTests
         Assert.Null((await f.Persisted(pk, ct))!.CategoryId);
     }
 
-    private sealed record Cookies(string SessionKey, string CsrfToken);
-    private sealed record Counts(int Parts, int Grants, int Audit);
+    internal sealed record Cookies(string SessionKey, string CsrfToken);
+    internal sealed record Counts(int Parts, int Grants, int Audit);
 
-    private sealed class Scenario : IAsyncDisposable
+    internal sealed class Scenario : IAsyncDisposable
     {
         private readonly PostgreSqlContainer postgres;
         private WebApplicationFactory<Program> factory;
@@ -624,6 +623,32 @@ public sealed class PartApiTests
             await db.SaveChangesAsync(ct);
         }
 
+        // Test-only explicit grants for Task 13; this does not extend production grant provisioning.
+        internal async Task GrantResource(string username, string resource, string action, long? pk, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var account = await db.AuthUsers.SingleAsync(u => u.Username == username, ct);
+            var resourceId = pk is long id ? Id(id) : "";
+            if (!await db.AuthPermissionGrants.AnyAsync(g => g.AccountId == account.Id &&
+                g.Resource == resource && g.Action == action && g.ResourceId == resourceId, ct))
+            {
+                db.AuthPermissionGrants.Add(new AuthPermissionGrant { AccountId = account.Id,
+                    Resource = resource, Action = action, ResourceId = resourceId });
+                await db.SaveChangesAsync(ct);
+            }
+        }
+
+        internal async Task<string[]> ResourceActions(string username, string resource, long pk, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var account = await db.AuthUsers.SingleAsync(u => u.Username == username, ct);
+            var id = Id(pk);
+            return await db.AuthPermissionGrants.Where(g => g.AccountId == account.Id && g.Resource == resource &&
+                g.ResourceId == id).OrderBy(g => g.Action).Select(g => g.Action).ToArrayAsync(ct);
+        }
+
         public async Task<bool> ManageGrant(string op, string recipient, string action, long pk, bool enabled, CancellationToken ct)
         {
             await using var scope = host.Services.CreateAsyncScope();
@@ -632,6 +657,17 @@ public sealed class PartApiTests
             var recipientId = await db.AuthUsers.Where(u => u.Username == recipient).Select(u => u.Id).SingleAsync(ct);
             return await new MyInvenTree.Infrastructure.Security.PartGrantManager(db, TimeProvider.System)
                 .SetAsync(opId, recipientId, action, pk, enabled, ct);
+        }
+
+        public async Task<bool> ManageParameterGrant(string op, string recipient, string resource, string action,
+            long pk, bool enabled, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var opId = await db.AuthUsers.Where(u => u.Username == op).Select(u => u.Id).SingleAsync(ct);
+            var recipientId = await db.AuthUsers.Where(u => u.Username == recipient).Select(u => u.Id).SingleAsync(ct);
+            return await new MyInvenTree.Infrastructure.Security.ParameterGrantManager(db, TimeProvider.System)
+                .SetAsync(opId, recipientId, resource, action, pk, enabled, ct);
         }
 
         public async Task<bool> ManageCategoryGrant(string op, string recipient, string action, long pk, bool enabled, CancellationToken ct)
@@ -667,6 +703,30 @@ public sealed class PartApiTests
             var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
             return new Counts(await db.CatalogParts.CountAsync(ct), await db.AuthPermissionGrants.CountAsync(ct),
                 await db.CatalogAuditEvents.CountAsync(ct));
+        }
+
+        // Independent SQL observation of all domain tables, including new tables
+        // introduced by Task 13. Exclude authentication secrets/session bookkeeping.
+        internal async Task<string> DomainSnapshot(CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            await db.Database.OpenConnectionAsync(ct);
+            var connection = db.Database.GetDbConnection();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT quote_ident(tablename) FROM pg_tables WHERE schemaname = 'public' "
+                + "AND tablename NOT IN ('auth_users', 'auth_sessions', '__EFMigrationsHistory') ORDER BY tablename";
+            var tables = new List<string>();
+            await using (var reader = await command.ExecuteReaderAsync(ct))
+                while (await reader.ReadAsync(ct))
+                    tables.Add(reader.GetString(0));
+            var snapshots = new List<string>();
+            foreach (var table in tables)
+            {
+                command.CommandText = $"SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM public.{table} AS t";
+                snapshots.Add(table + ":" + (string)(await command.ExecuteScalarAsync(ct))!);
+            }
+            return string.Join("\n", snapshots);
         }
 
         public async ValueTask DisposeAsync()

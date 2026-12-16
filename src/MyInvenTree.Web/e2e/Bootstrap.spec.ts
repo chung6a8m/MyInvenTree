@@ -54,7 +54,7 @@ async function login(page: Page, username = 'task9-editor', alreadyOpen = false)
   expect(actor.username).toBe(username);
   expect(actor.is_superuser).toBe(false);
   expect(actor.is_staff).toBe(false);
-  expect(Boolean(actor.roles?.part?.includes('view'))).toBe(['task9-editor', 'task12-reader'].includes(username));
+  expect(Boolean(actor.roles?.part?.includes('view'))).toBe(['task9-editor', 'task12-reader', 'task13-editor', 'task13-reader'].includes(username));
   expect((await global).status()).toBe(200);
   expect((await user).status()).toBe(200);
   await expect(page.getByRole('tab', { name: 'Dashboard' })).toBeVisible();
@@ -460,4 +460,129 @@ test('Task 12 actual readonly Part UI and server deny writes', async ({ page }) 
   expect((await wire(page, '/api/part/42/', 'PATCH', { name: 'Reader forbidden' })).status).toBe(403);
   expect((await wire(page, '/api/part/42/', 'DELETE')).status).toBe(403);
   expect((await wire(page, '/api/part/42/')).data.name).toBe(partName);
+});
+
+test.describe('Task 13 Parameters acceptance', () => {
+  test.beforeAll(async () => {
+    // Keep the genuine one-minute login rate limiter, no test bypass.
+    await new Promise<void>(resolve => setTimeout(resolve, 61000));
+  });
+
+  test('Task 13 actual React template default and inherited Parameter save reload', async ({ page }) => {
+    test.setTimeout(150000);
+    await login(page, 'task13-editor');
+    await page.goto('/web/part/category/index/parameter_templates');
+    const templates = page.getByTestId('task13-template-panel');
+    await templates.getByRole('button', { name: 'Create template', exact: true }).click();
+    const templateForm = templates.getByTestId('task13-template-form');
+    await expect(templateForm, 'Create template must render its writable OPTIONS form').toBeVisible({ timeout: 10000 });
+    const name = templateForm.getByRole('textbox', { name: 'Name', exact: true });
+    await expect(name, 'Required Name has a stable accessible name').toBeVisible({ timeout: 10000 });
+    await expect(name).toHaveJSProperty('required', true);
+    await name.fill('Task13 browser length');
+    await templateForm.getByRole('textbox', { name: 'Units', exact: true }).fill('mm');
+    const createdTemplate = responseFor(page, '/api/parameter/template/', 'POST');
+    await templates.getByRole('button', { name: 'Save parameters' }).click();
+    const templateResponse = await createdTemplate;
+    expect(templateResponse.status()).toBe(201);
+    const template = (await templateResponse.json()).pk;
+    await expect(templates.getByText('Task13 browser length', { exact: true })).toBeVisible();
+
+    const categories = await wire(page, categoryRoute);
+    expect(categories.status).toBe(200);
+    const category = categories.data.find((r: any) => r.name === 'Task13 browser category').pk;
+    await page.goto('/web/part/category/' + category + '/category_parameters');
+    const assignments = page.getByTestId('task13-assignment-panel');
+    await assignments.getByRole('button', { name: 'Create default', exact: true }).click();
+    const assignmentForm = assignments.getByTestId('task13-assignment-form');
+    await expect(assignmentForm).toBeVisible({ timeout: 10000 });
+    await assignmentForm.getByLabel('Template', { exact: true }).selectOption(String(template));
+    await assignmentForm.getByRole('textbox', { name: 'Default value', exact: true }).fill('1 cm');
+    const assigned = responseFor(page, '/api/part/category/parameters/', 'POST');
+    await assignments.getByRole('button', { name: 'Save parameters' }).click();
+    expect((await assigned).status()).toBe(201);
+    await page.reload();
+    await expect(assignments.getByText('1 cm', { exact: true })).toBeVisible();
+
+    // Use the actual pinned Part form. No direct API mutation substitutes for UI.
+    await page.goto('/web/part/category/' + category + '/parts');
+    await page.getByRole('button', { name: 'Create Part', exact: true }).click();
+    const form = page.getByRole('dialog');
+    await form.getByLabel('text-field-name', { exact: true }).fill('Task13 browser inherited part');
+    const copy = form.getByLabel('boolean-field-copy_category_parameters');
+    await expect(copy).toBeVisible();
+    await copy.check();
+    const createdPart = responseFor(page, '/api/part/', 'POST');
+    await form.getByRole('button', { name: 'Submit', exact: true }).click();
+    const partResponse = await createdPart;
+    expect(partResponse.status()).toBe(201);
+    expect(partResponse.request().postDataJSON().copy_category_parameters).toBe(true);
+    const part = (await partResponse.json()).pk;
+    await page.goto('/web/part/' + part + '/parameters');
+    const parameters = page.getByTestId('task13-value-panel');
+    await expect(parameters.getByText('1 cm', { exact: true })).toBeVisible();
+    await expect(parameters.getByText('Normalized: 10 mm')).toBeVisible();
+    await parameters.getByRole('button', { name: 'Select Task13 browser length' }).click();
+    await expect(parameters.getByRole('button', { name: 'Edit selected' })).toBeVisible();
+    await expect(parameters.getByRole('button', { name: 'Delete selected' })).toHaveCount(0);
+    await parameters.getByRole('button', { name: 'Edit selected' }).click();
+    const values = await wire(page, '/api/parameter/?model_type=part&model_id=' + part);
+    expect(values.status).toBe(200);
+    const pk = values.data.find((r: any) => r.template === template).pk;
+    const editForm = parameters.getByTestId('task13-value-form');
+    await expect(editForm).toBeVisible({ timeout: 10000 });
+    const editData = editForm.getByRole('textbox', { name: 'Data', exact: true });
+    await expect(editData).toHaveJSProperty('required', true);
+    await editData.fill('1 kg');
+    const rejected = responseFor(page, '/api/parameter/' + pk + '/', 'PATCH');
+    await parameters.getByRole('button', { name: 'Save parameters' }).click();
+    expect((await rejected).status()).toBe(400);
+    await expect(parameters.getByText(/Invalid physical value or incompatible units/)).toBeVisible();
+    expect((await wire(page, '/api/parameter/' + pk + '/')).data.data_numeric).toBe(10);
+    await editData.fill('2 cm');
+    const updated = responseFor(page, '/api/parameter/' + pk + '/', 'PATCH');
+    await parameters.getByRole('button', { name: 'Save parameters' }).click();
+    expect((await updated).status()).toBe(200);
+    await page.reload();
+    await expect(parameters.getByText('2 cm', { exact: true })).toBeVisible();
+    await expect(parameters.getByText('Normalized: 20 mm')).toBeVisible();
+    const seedDll = process.env.TASK9_SEED_DLL;
+    if (!seedDll) throw new Error('Isolated seed utility is required');
+    execFileSync('dotnet', [seedDll, 'verify-task13', String(part), String(template)], { stdio: 'pipe' });
+
+    // Exercise a manual value on a different already-persisted authorized Part.
+    await page.goto('/web/part/42/parameters');
+    const manual = page.getByTestId('task13-value-panel');
+    await manual.getByRole('button', { name: 'Create parameter', exact: true }).click();
+    const manualForm = manual.getByTestId('task13-value-form');
+    await expect(manualForm).toBeVisible({ timeout: 10000 });
+    await manualForm.getByLabel('Template', { exact: true }).selectOption(String(template));
+    const manualData = manualForm.getByRole('textbox', { name: 'Data', exact: true });
+    await expect(manualData).toHaveJSProperty('required', true);
+    await manualData.fill('3 cm');
+    const manualResponse = responseFor(page, '/api/parameter/', 'POST');
+    await manual.getByRole('button', { name: 'Save parameters' }).click();
+    const manualCreated = await manualResponse;
+    expect(manualCreated.status()).toBe(201);
+    expect((await manualCreated.json()).data_numeric).toBe(30);
+    await page.reload();
+    await expect(manual.getByText('3 cm', { exact: true })).toBeVisible();
+  });
+
+  test('Task 13 actual React collection-only reader cannot see or mutate templates', async ({ page }) => {
+    await login(page, 'task13-reader');
+    await page.goto('/web/part/category/index/parameter_templates');
+    const panel = page.getByTestId('task13-template-panel');
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Create template' })).toHaveCount(0);
+    const list = await wire(page, '/api/parameter/template/?limit=20');
+    expect(list.status).toBe(200);
+    expect(list.data.count).toBe(0);
+    await expect(panel.getByText('Task13 browser length', { exact: true })).toHaveCount(0);
+    expect((await wire(page, '/api/parameter/template/', 'POST', { name: 'Denied' })).status).toBe(403);
+    await page.goto('/web/part/42/parameters');
+    const parameters = page.getByTestId('task13-value-panel');
+    await expect(parameters).toBeVisible();
+    await expect(parameters.getByRole('button', { name: 'Create parameter' })).toHaveCount(0);
+  });
 });

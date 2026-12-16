@@ -56,21 +56,30 @@ try {
     $web = & (Join-Path $PSScriptRoot 'build-task9-web.ps1')
     Invoke-Native bash @('scripts/import-task8-icons.sh')
     Invoke-Native dotnet @('build','MyInvenTree.slnx','--configuration',$BuildProfile)
-    Invoke-Native dotnet @('test','MyInvenTree.slnx','--configuration',$BuildProfile,'--no-build','--logger','trx;LogFileName=task9.trx')
-    # All three real test projects must run; a filtered/empty/skipped run is not green.
-    $total = 0
-    foreach ($suite in @('Unit','Integration','Compatibility')) {
-        $result = Join-Path $repo "tests/$suite/TestResults/task9.trx"
-        if (-not (Test-Path $result)) { throw "Missing $suite TRX results" }
-        [xml]$trx = Get-Content -Raw $result
-        $counts = $trx.TestRun.ResultSummary.Counters
-        if ([int]$counts.total -le 0 -or [int]$counts.total -ne [int]$counts.passed) {
-            throw "$suite contains skipped or unsuccessful tests"
+    # Keep full backend acceptance mandatory, but collect browser evidence even
+    # when a new owning-task RED fails. Never filter tests or report overall GREEN.
+    $backendFailure = $null
+    try {
+        Invoke-Native dotnet @('test','MyInvenTree.slnx','--configuration',$BuildProfile,'--no-build','--logger','trx;LogFileName=task9.trx')
+        # All three real test projects must run; a filtered/empty/skipped run is not green.
+        $total = 0
+        foreach ($suite in @('Unit','Integration','Compatibility')) {
+            $result = Join-Path $repo "tests/$suite/TestResults/task9.trx"
+            if (-not (Test-Path $result)) { throw "Missing $suite TRX results" }
+            [xml]$trx = Get-Content -Raw $result
+            $counts = $trx.TestRun.ResultSummary.Counters
+            if ([int]$counts.total -le 0 -or [int]$counts.total -ne [int]$counts.passed) {
+                throw "$suite contains skipped or unsuccessful tests"
+            }
+            $total += [int]$counts.total
         }
-        $total += [int]$counts.total
+        if ($total -lt 36) { throw "Backend test inventory decreased below 36 ($total)" }
+        Write-Host "TASK9 .NET test inventory: $total passed, zero skipped or failed"
+    
+    } catch {
+        $backendFailure = $_
+        Write-Warning 'Full .NET acceptance failed; collecting independent browser evidence. Overall gate remains failed.'
     }
-    if ($total -lt 36) { throw "Backend test inventory decreased below 36 ($total)" }
-    Write-Host "TASK9 .NET test inventory: $total passed, zero skipped or failed"
 
     $dbPassword = New-RandomSecret
     $testPassword = New-RandomSecret
@@ -131,12 +140,13 @@ try {
         Invoke-Native yarn @('playwright','install','--with-deps','chromium')
         Invoke-Native yarn @('playwright','test','--config','playwright.task9.config.ts','--project','chromium')
         $report = Get-Content -Raw 'task9-results.json' | ConvertFrom-Json
-        if ($report.stats.expected -ne 11 -or $report.stats.unexpected -ne 0 -or $report.stats.flaky -ne 0 -or $report.stats.skipped -ne 0) {
-            throw 'Browser inventory did not pass exactly 11/11 without skips/retries'
+        if ($report.stats.expected -ne 13 -or $report.stats.unexpected -ne 0 -or $report.stats.flaky -ne 0 -or $report.stats.skipped -ne 0) {
+            throw 'Browser inventory did not pass exactly 13/13 without skips/retries'
         }
         if (-not (Test-Path $projectionOutput)) { throw 'Missing bounded public contract projection' }
-        Write-Host 'TASK9/11/12 browser inventory: 11/11 passed, zero skipped/flaky'
+        Write-Host 'TASK9/11/12/13 browser inventory: 13/13 passed, zero skipped/flaky'
     } finally { Pop-Location }
+    if ($null -ne $backendFailure) { throw $backendFailure }
 } finally {
     if ($null -ne $process) {
         $process.Refresh()

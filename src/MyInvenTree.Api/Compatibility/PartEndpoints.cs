@@ -109,7 +109,11 @@ internal static class PartEndpoints
         if (bodyError is not null) return bodyError;
         http.Response.Headers.Allow = id.HasValue ? "GET, PUT, PATCH, DELETE, HEAD, OPTIONS" : "GET, POST, HEAD, OPTIONS";
         IResult result;
-        if (options) result = Metadata(http, access, part, settings);
+        if (options)
+        {
+            var referenced = part is not null && await db.CatalogPartParameters.AnyAsync(p => p.PartId == part.Id, ct);
+            result = Metadata(http, access, part, settings, referenced);
+        }
         else if (part is not null)
             result = HttpMethods.IsHead(http.Request.Method) ? Head(http) : Results.Json(Row(part, categories,
                 Truth(http.Request.Query["category_detail"].LastOrDefault()), Truth(http.Request.Query["path_detail"].LastOrDefault())));
@@ -257,7 +261,7 @@ internal static class PartEndpoints
             results = all.Skip(offset).Take(limit).Select(Project).ToArray() });
     }
 
-    private static IResult Metadata(HttpContext http, CategoryAccess access, CatalogPart? part, PartSettings settings)
+    private static IResult Metadata(HttpContext http, CategoryAccess access, CatalogPart? part, PartSettings settings, bool referenced)
     {
         JsonObject Fields(OptionsAction action)
         {
@@ -276,8 +280,11 @@ internal static class PartEndpoints
             }
             fields["default_expiry"]!["max_value"] = CategoryRules.MaxId;
             if (action == OptionsAction.Post)
+            {
+                var canCopy = ParameterMutation.CanCopy(access) && access.Collection("change", Resource);
                 fields["copy_category_parameters"] = new JsonObject { ["type"] = "boolean", ["label"] = "Copy Category Parameters",
-                    ["required"] = false, ["allow_null"] = false, ["read_only"] = true, ["default"] = false };
+                    ["required"] = false, ["allow_null"] = false, ["read_only"] = !canCopy, ["default"] = canCopy };
+            }
             // Strip nested fields belonging to deferred modules from category metadata.
             if (fields["category_detail"]?["children"] is JsonObject children)
                 foreach (var name in new[] { "default_location", "parent_default_location", "parameters", "starred" }) children.Remove(name);
@@ -286,7 +293,7 @@ internal static class PartEndpoints
         var actions = new JsonObject { ["GET"] = Fields(OptionsAction.Get) };
         if (part is null && access.Collection("add", Resource)) actions["POST"] = Fields(OptionsAction.Post);
         if (part is not null && access.Object("change", part.Id, Resource)) actions["PUT"] = Fields(OptionsAction.Put);
-        if (part is not null && access.Object("delete", part.Id, Resource) && PartRules.MayDelete(part.Active, part.Locked, settings.EnableLocking))
+        if (part is not null && !referenced && access.Object("delete", part.Id, Resource) && PartRules.MayDelete(part.Active, part.Locked, settings.EnableLocking))
             actions["DELETE"] = new JsonObject();
         var result = new JsonObject
         {
@@ -359,8 +366,9 @@ internal static class PartEndpoints
                     if (!PartRules.MayDelete(part!.Active, part.Locked, settings.EnableLocking))
                         return Error("non_field_errors", part.Locked && settings.EnableLocking ?
                             "Cannot delete this part as it is locked" : "Cannot delete this part as it is still active");
-                    // No referenced Part models exist in this stage. Future modules
-                    // must use restrictive FK constraints; never enable cascade.
+                    if (await db.CatalogPartParameters.AnyAsync(p => p.PartId == id, ct))
+                        return Error("non_field_errors", "Only unreferenced Parts can be deleted.");
+                    // Never cascade to related catalog or future domain rows.
                     var grants = await db.AuthPermissionGrants.Where(g => g.Resource == Resource && g.ResourceId == resourceId).ToArrayAsync(ct);
                     db.AuthPermissionGrants.RemoveRange(grants);
                     foreach (var grant in grants) db.CatalogAuditEvents.Add(Audit(actor, resourceId, "revoke_on_delete",
@@ -413,6 +421,8 @@ internal static class PartEndpoints
                         db.CatalogAuditEvents.Add(Audit(actor, savedId, "creator_grant", new { action }, clock, actor));
                     }
                 db.CatalogAuditEvents.Add(Audit(actor, savedId, creating ? "create" : "update", new { before = old, after = part }, clock));
+                if (creating && (!values.TryGetValue("copy_category_parameters", out var copy) || PartInput.Bool(copy, "copy_category_parameters")))
+                    await ParameterMutation.CopyDefaultsAsync(db, access, categories, part, actor, clock, ct);
                 await db.SaveChangesAsync(ct);
                 var snapshot = await CategorySnapshot.LoadAsync(db, await CategoryAccess.LoadAsync(db, actor, ct), ct);
                 var row = Row(part, snapshot, true, true);

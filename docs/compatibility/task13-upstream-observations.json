@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "scope": "Upstream observations only; not target parity or a canonical P0 fixture",
+  "upstream_sha": "0a803ef22a736a479439a73d4776ed26abb59924",
+  "reviewed_head": "24c373866ae4ffe6e19cf617f0ed66916526171e",
+  "capture_merge_sha": "9d3a0e96593d2d0dd91533427fa8a2bbbe5a5fc5",
+  "run_id": 49509247842,
+  "artifact_id": 16864790946,
+  "artifact_sha256": "d7645ec4133a4c6a227ee348b328fb179e1df45ca4d4a5b0c54c86fe7f2454fb",
+  "case_count": 170,
+  "status_map_sha256": "6af0b2162e0eb6eee37d29d5843391a992d7a14c8abc699b795e0b101acd126c",
+  "statuses": {
+    "t13-assignment-anonymous-detail": 401,
+    "t13-assignment-anonymous-detail-options": 401,
+    "t13-assignment-anonymous-list": 401,
+    "t13-assignment-anonymous-missing": 401,
+    "t13-assignment-anonymous-options": 401,
+    "t13-assignment-cascade": 200,
+    "t13-assignment-category": 200,
+    "t13-assignment-create": 201,
+    "t13-assignment-delete": 204,
+    "t13-assignment-duplicate": 400,
+    "t13-assignment-edit": 200,
+    "t13-assignment-editor-detail": 200,
+    "t13-assignment-editor-detail-options": 200,
+    "t13-assignment-editor-list": 200,
+    "t13-assignment-editor-missing": 404,
+    "t13-assignment-editor-options": 200,
+    "t13-assignment-invalid-choice": 201,
+    "t13-assignment-invalid-parent": 400,
+    "t13-assignment-invalid-template": 400,
+    "t13-assignment-invalid-unit": 400,
+    "t13-assignment-readonly-detail": 200,
+    "t13-assignment-readonly-detail-options": 200,
+    "t13-assignment-readonly-list": 200,
+    "t13-assignment-readonly-missing": 404,
+    "t13-assignment-readonly-options": 200,
+    "t13-assignment-restricted-detail": 403,
+    "t13-assignment-restricted-detail-options": 403,
+    "t13-assignment-restricted-list": 403,
+    "t13-assignment-restricted-missing": 403,
+    "t13-assignment-restricted-options": 403,
+    "t13-assignment-revoked-detail": 401,
+    "t13-assignment-revoked-detail-options": 401,
+    "t13-assignment-revoked-list": 401,
+    "t13-assignment-revoked-missing": 401,
+    "t13-assignment-revoked-options": 401,
+    "t13-assignment-superuser-detail": 200,
+    "t13-assignment-superuser-detail-options": 200,
+    "t13-assignment-superuser-list": 200,
+    "t13-assignment-superuser-missing": 404,
+    "t13-assignment-superuser-options": 200,
+    "t13-assignment-valid-unit": 201,
+    "t13-inherit-explicit": 201,
+    "t13-inherit-false": 201,
+    "t13-inherit-omitted": 201,
+    "t13-parameter-anonymous-create": 401,
+    "t13-parameter-anonymous-detail": 401,
+    "t13-parameter-anonymous-detail-options": 401,
+    "t13-parameter-anonymous-list": 401,
+    "t13-parameter-anonymous-missing": 401,
+    "t13-parameter-anonymous-options": 401,
+    "t13-parameter-checkbox": 201,
+    "t13-parameter-compatible-unit": 201,
+    "t13-parameter-create": 201,
+    "t13-parameter-delete": 204,
+    "t13-parameter-dotted": 200,
+    "t13-parameter-duplicate": 400,
+    "t13-parameter-edit": 200,
+    "t13-parameter-editor-detail": 200,
+    "t13-parameter-editor-detail-options": 200,
+    "t13-parameter-editor-list": 200,
+    "t13-parameter-editor-missing": 404,
+    "t13-parameter-editor-options": 200,
+    "t13-parameter-expansion": 200,
+    "t13-parameter-global-case": 400,
+    "t13-parameter-global-first": 201,
+    "t13-parameter-invalid-choice": 400,
+    "t13-parameter-invalid-csrf": 403,
+    "t13-parameter-invalid-unit": 400,
+    "t13-parameter-missing-parent": 201,
+    "t13-parameter-native-unit": 201,
+    "t13-parameter-normalized-1-distinct": 201,
+    "t13-parameter-normalized-1-duplicate": 400,
+    "t13-parameter-normalized-1-first": 201,
+    "t13-parameter-normalized-1-patch-duplicate": 400,
+    "t13-parameter-normalized-2-distinct": 201,
+    "t13-parameter-normalized-2-duplicate": 400,
+    "t13-parameter-normalized-2-first": 201,
+    "t13-parameter-normalized-2-patch-duplicate": 400,
+    "t13-parameter-put": 200,
+    "t13-parameter-readonly-create": 403,
+    "t13-parameter-readonly-detail": 200,
+    "t13-parameter-readonly-detail-options": 200,
+    "t13-parameter-readonly-list": 200,
+    "t13-parameter-readonly-missing": 404,
+    "t13-parameter-readonly-options": 200,
+    "t13-parameter-restricted-create": 403,
+    "t13-parameter-restricted-detail": 404,
+    "t13-parameter-restricted-detail-options": 200,
+    "t13-parameter-restricted-list": 200,
+    "t13-parameter-restricted-missing": 404,
+    "t13-parameter-restricted-options": 200,
+    "t13-parameter-revoked-create": 401,
+    "t13-parameter-revoked-detail": 401,
+    "t13-parameter-revoked-detail-options": 401,
+    "t13-parameter-revoked-list": 401,
+    "t13-parameter-revoked-missing": 401,
+    "t13-parameter-revoked-options": 401,
+    "t13-parameter-short": 200,
+    "t13-parameter-short-model": 201,
+    "t13-parameter-spoof-filter": 200,
+    "t13-parameter-spoof-model": 400,
+    "t13-parameter-superuser-detail": 200,
+    "t13-parameter-superuser-detail-options": 200,
+    "t13-parameter-superuser-list": 200,
+    "t13-parameter-superuser-missing": 404,
+    "t13-parameter-superuser-options": 200,
+    "t13-parameter-unique-case": 400,
+    "t13-parameter-unique-first": 201,
+    "t13-parameter-valid-choice": 201,
+    "t13-template-anonymous-create": 401,
+    "t13-template-anonymous-detail": 401,
+    "t13-template-anonymous-detail-options": 401,
+    "t13-template-anonymous-list": 401,
+    "t13-template-anonymous-missing": 401,
+    "t13-template-anonymous-options": 401,
+    "t13-template-bad-unique": 400,
+    "t13-template-bad-units": 400,
+    "t13-template-blank": 400,
+    "t13-template-case-duplicate": 400,
+    "t13-template-checkbox": 200,
+    "t13-template-checkbox-choice": 400,
+    "t13-template-checkbox-units": 400,
+    "t13-template-choice": 200,
+    "t13-template-create": 201,
+    "t13-template-delete": 204,
+    "t13-template-disabled": 200,
+    "t13-template-dotted": 200,
+    "t13-template-duplicate-choice": 400,
+    "t13-template-editor-create": 403,
+    "t13-template-editor-detail": 200,
+    "t13-template-editor-detail-options": 200,
+    "t13-template-editor-list": 200,
+    "t13-template-editor-missing": 404,
+    "t13-template-editor-options": 200,
+    "t13-template-for-model": 200,
+    "t13-template-generic": 201,
+    "t13-template-missing": 400,
+    "t13-template-normalized-1": 201,
+    "t13-template-normalized-2": 201,
+    "t13-template-other-model": 201,
+    "t13-template-patch": 200,
+    "t13-template-put": 200,
+    "t13-template-readonly-create": 403,
+    "t13-template-readonly-detail": 200,
+    "t13-template-readonly-detail-options": 200,
+    "t13-template-readonly-list": 200,
+    "t13-template-readonly-missing": 404,
+    "t13-template-readonly-options": 200,
+    "t13-template-referenced-delete": 204,
+    "t13-template-restricted-create": 403,
+    "t13-template-restricted-detail": 200,
+    "t13-template-restricted-detail-options": 200,
+    "t13-template-restricted-list": 200,
+    "t13-template-restricted-missing": 404,
+    "t13-template-restricted-options": 200,
+    "t13-template-revoked-create": 401,
+    "t13-template-revoked-detail": 401,
+    "t13-template-revoked-detail-options": 401,
+    "t13-template-revoked-list": 401,
+    "t13-template-revoked-missing": 401,
+    "t13-template-revoked-options": 401,
+    "t13-template-search": 200,
+    "t13-template-selectionlist": 400,
+    "t13-template-spoof-model": 400,
+    "t13-template-superuser-detail": 200,
+    "t13-template-superuser-detail-options": 200,
+    "t13-template-superuser-list": 200,
+    "t13-template-superuser-missing": 404,
+    "t13-template-superuser-options": 200,
+    "t13-template-units": 200
+  },
+  "error_fields": {
+    "t13-assignment-duplicate": [
+      "non_field_errors"
+    ],
+    "t13-assignment-invalid-parent": [
+      "category"
+    ],
+    "t13-assignment-invalid-template": [
+      "template"
+    ],
+    "t13-assignment-invalid-unit": [
+      "default_value"
+    ],
+    "t13-parameter-duplicate": [
+      "non_field_errors"
+    ],
+    "t13-parameter-global-case": [
+      "data"
+    ],
+    "t13-parameter-invalid-choice": [
+      "data"
+    ],
+    "t13-parameter-invalid-unit": [
+      "data"
+    ],
+    "t13-parameter-normalized-1-duplicate": [
+      "data"
+    ],
+    "t13-parameter-normalized-1-patch-duplicate": [
+      "data"
+    ],
+    "t13-parameter-normalized-2-duplicate": [
+      "data"
+    ],
+    "t13-parameter-normalized-2-patch-duplicate": [
+      "data"
+    ],
+    "t13-parameter-spoof-model": [
+      "model_type"
+    ],
+    "t13-parameter-unique-case": [
+      "data"
+    ],
+    "t13-template-bad-unique": [
+      "unique"
+    ],
+    "t13-template-bad-units": [
+      "units"
+    ],
+    "t13-template-blank": [
+      "name"
+    ],
+    "t13-template-case-duplicate": [
+      "name"
+    ],
+    "t13-template-checkbox-choice": [
+      "choices"
+    ],
+    "t13-template-checkbox-units": [
+      "units"
+    ],
+    "t13-template-duplicate-choice": [
+      "choices"
+    ],
+    "t13-template-missing": [
+      "name"
+    ],
+    "t13-template-selectionlist": [
+      "selectionlist"
+    ],
+    "t13-template-spoof-model": [
+      "model_type"
+    ]
+  }
+}
