@@ -517,6 +517,10 @@ internal static class CompanyEndpoints
         {
             return Error("non_field_errors", "The Company change violates a data integrity constraint.");
         }
+        catch (DbUpdateException)
+        {
+            return Error("non_field_errors", "The Company change violates a uniqueness or integrity constraint.");
+        }
     }
 
     private static CatalogAuditEvent Audit(long actor, string id, string operation, object detail,
