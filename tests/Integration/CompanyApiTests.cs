@@ -167,6 +167,18 @@ public sealed class CompanyApiTests
             Status(HttpStatusCode.BadRequest, denied);
             Assert.Equal(before, await f.DomainSnapshot(ct));
         }
+
+        var concurrentPayload = new { name = "T14 concurrent duplicate", email = "race@example.invalid" };
+        var concurrent = await Task.WhenAll(
+            f.Send(HttpMethod.Post, Route, actor, ct, concurrentPayload),
+            f.Send(HttpMethod.Post, Route, actor, ct, concurrentPayload));
+        using var first = concurrent[0];
+        using var second = concurrent[1];
+        Assert.Equal(1, concurrent.Count(response => response.StatusCode == HttpStatusCode.Created));
+        Assert.Equal(1, concurrent.Count(response => response.StatusCode == HttpStatusCode.BadRequest));
+        using var single = await f.Send(HttpMethod.Get, Route + "?name=T14 concurrent duplicate", actor, ct);
+        Status(HttpStatusCode.OK, single);
+        Assert.Single((await Body(single, ct)).AsArray());
     }
 
     [Fact]
