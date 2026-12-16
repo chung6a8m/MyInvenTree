@@ -360,6 +360,21 @@ test('Task 14 actual Company create, edit, reload and scoped metadata', async ({
   await expect(page.getByLabel('task14-edit-company')).toBeVisible();
   await expect(page.getByLabel('task14-delete-company')).toHaveCount(0);
 
+  await page.goto('/web/company/');
+  await expect(page.getByRole('heading', { name: 'Companies', exact: true })).toBeVisible();
+  const companySearch = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/company/' && url.searchParams.get('search') === name;
+  });
+  await page.getByLabel('table-search-input').fill(name);
+  const searched = await companySearch;
+  expect(searched.status()).toBe(200);
+  const searchResult = await searched.json();
+  expect(searchResult.count).toBe(1);
+  expect(searchResult.results.map((company: any) => company.pk)).toEqual([row.pk]);
+  await page.getByRole('row').filter({ has: page.getByText(name, { exact: true }) }).click();
+  await expect(page.getByLabel('task14-edit-company')).toBeVisible();
+
   await page.getByLabel('task14-edit-company').click();
   const edit = page.getByRole('dialog');
   await expect(edit.getByLabel('text-field-description', { exact: true })).toHaveValue('Task14 persisted from React');
@@ -379,6 +394,15 @@ test('Task 14 actual Company create, edit, reload and scoped metadata', async ({
   const seedDll = process.env.TASK9_SEED_DLL;
   if (!seedDll) throw new Error('Isolated Task 14 verifier is required');
   execFileSync('dotnet', [seedDll, 'verify-task14', String(row.pk)], { stdio: 'pipe' });
+});
+
+test('Task 14 Company UI and API deny an account without Company view grants', async ({ page }) => {
+  await login(page, 'task9-restricted');
+  await page.goto('/web/company/');
+  await expect(page.getByText('Company catalog is not available to this account.', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('task14-company-index')).toHaveCount(0);
+  expect((await wire(page, '/api/company/')).status).toBe(403);
+  expect((await wire(page, '/api/company/', 'OPTIONS')).status).toBe(403);
 });
 
 const categoryRoute = '/api/part/category/';
