@@ -685,13 +685,23 @@ internal static class SourcingEndpoints
                 }
                 else
                 {
+                    var deletedRow = SupplierRow(supplierPart!, snapshot, access);
                     if (supplierPart!.Primary)
                     {
                         var replacement = await db.CatalogSupplierParts.Where(x => x.PartId == supplierPart.PartId && x.Id != supplierPart.Id)
                             .OrderBy(x => x.Id).FirstOrDefaultAsync(ct);
-                        if (replacement is not null) replacement.Primary = true;
+                        // Release the filtered unique index slot before promoting a replacement.
+                        supplierPart.Primary = false;
+                        var releaseError = await PersistAsync(db, ct);
+                        if (releaseError is not null) return releaseError;
+                        if (replacement is not null)
+                        {
+                            replacement.Primary = true;
+                            var promoteError = await PersistAsync(db, ct);
+                            if (promoteError is not null) return promoteError;
+                        }
                     }
-                    db.CatalogAuditEvents.Add(Audit(actor, resource, wireId, "delete", SupplierRow(supplierPart!, snapshot, access), clock));
+                    db.CatalogAuditEvents.Add(Audit(actor, resource, wireId, "delete", deletedRow, clock));
                     db.CatalogSupplierParts.Remove(supplierPart!);
                 }
                 var deleteError = await PersistAsync(db, ct);
@@ -822,6 +832,12 @@ internal static class SourcingEndpoints
 
                 var before = supplierPart is null ? null : SupplierRow(supplierPart, snapshot, access);
                 var oldPartId = supplierPart?.PartId;
+                var wasPrimary = supplierPart?.Primary ?? false;
+                CatalogSupplierPart? oldPartReplacement = null;
+                if (oldPartId is long oldId && oldId != partId && wasPrimary)
+                    oldPartReplacement = await db.CatalogSupplierParts.Where(x => x.PartId == oldId && x.Id != supplierPart!.Id)
+                        .OrderBy(x => x.Id).FirstOrDefaultAsync(ct);
+
                 if (creating)
                 {
                     supplierPart = new CatalogSupplierPart { Sku = sku };
@@ -838,18 +854,28 @@ internal static class SourcingEndpoints
                 supplierPart.PackQuantityNative = pack.Native;
                 supplierPart.Active = active;
 
-                if (oldPartId is long oldId && oldId != partId && supplierPart.Primary)
-                {
-                    var replacement = await db.CatalogSupplierParts.Where(x => x.PartId == oldId && x.Id != supplierPart.Id)
-                        .OrderBy(x => x.Id).FirstOrDefaultAsync(ct);
-                    if (replacement is not null) replacement.Primary = true;
-                }
                 var otherRows = await db.CatalogSupplierParts.Where(x => x.PartId == partId && x.Id != supplierPart.Id).ToArrayAsync(ct);
                 if (otherRows.Length == 0 || !otherRows.Any(x => x.Primary)) primary = true;
                 if (primary)
                     foreach (var other in otherRows.Where(x => x.Primary)) other.Primary = false;
-                supplierPart.Primary = primary;
 
+                // Two-phase primary transition: first clear every conflicting slot,
+                // then promote the replacement/current row. EF update ordering must
+                // never determine whether a filtered unique index violation occurs.
+                supplierPart.Primary = false;
+                var releaseError = await PersistAsync(db, ct);
+                if (releaseError is not null) return releaseError;
+                if (supplierPart.Id is <= 0 or > CategoryRules.MaxId)
+                    return Error("non_field_errors", "Supplier Part identifier is outside the supported range.");
+
+                if (oldPartReplacement is not null)
+                {
+                    oldPartReplacement.Primary = true;
+                    var oldPromoteError = await PersistAsync(db, ct);
+                    if (oldPromoteError is not null) return oldPromoteError;
+                }
+
+                supplierPart.Primary = primary;
                 var saveError = await PersistAsync(db, ct);
                 if (saveError is not null) return saveError;
                 if (supplierPart.Id is <= 0 or > CategoryRules.MaxId)
