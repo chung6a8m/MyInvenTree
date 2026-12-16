@@ -28,6 +28,26 @@ COMPANY_FIELDS = ("name", "description", "website", "phone", "email", "contact",
                   "link", "active", "is_supplier", "is_manufacturer", "is_customer",
                   "is_internal", "currency", "tax_id")
 
+# Independent, fail-closed inventory for the owning-task capture. A removed or
+# renamed observation must be reviewed explicitly rather than silently reducing
+# coverage while still producing a successful artifact.
+EXPECTED_CASES = (
+    frozenset(f"t14-{actor}-{action}"
+              for actor in ("superuser", "editor", "readonly", "restricted", "anonymous", "revoked")
+              for action in ("list", "detail", "options", "detail-options", "missing"))
+    | frozenset(f"t14-filter-{name}" for name in (
+        "search", "supplier", "nonsupplier", "manufacturer", "customer", "internal",
+        "inactive", "active", "name", "tax", "limit", "bad-order", "bad-flag",
+        "address-detail"))
+    | frozenset(f"t14-{name}" for name in (
+        "head", "detail-head", "linked-delete", "create", "detail-created", "patch",
+        "put", "duplicate", "same-name-other-email", "delete",
+        "validation-blank-name", "validation-missing-name", "validation-bad-email",
+        "validation-bad-website", "validation-bad-contact", "validation-blank-roles",
+        "actor-editor-post", "actor-readonly-post", "actor-restricted-post",
+        "actor-anonymous-post", "actor-revoked-post", "invalid-csrf", "role-toggle"))
+)
+
 def detail(pk):
     check(type(pk) is int and 0 < pk <= 9007199254740991, "company-id")
     return ROUTE + str(pk) + "/"
@@ -78,10 +98,11 @@ def check_state(before, after, method, status, pk=None, allowed=()):
         check(pk in before_ids and before_ids == after_ids, "update-state")
 
 def observe_inventory(statuses, hashes):
-    check(bool(statuses) and set(statuses)==set(hashes), "inventory-ids")
-    check(len(statuses)==len(set(statuses)), "duplicate-case")
-    check(all(100 <= x < 600 for x in statuses.values()), "invalid-status")
-    check(all(re.fullmatch(r"t14-[a-z0-9-]+", key) for key in statuses), "invalid-case-id")
+    check(len(EXPECTED_CASES) == 67, "expected-inventory-definition")
+    check(set(statuses) == EXPECTED_CASES and set(hashes) == EXPECTED_CASES,
+          "mandatory-case-inventory")
+    check(all(type(x) is int and 100 <= x < 600 for x in statuses.values()), "invalid-status")
+    check(all(re.fullmatch(r"[0-9a-f]{64}", h) for h in hashes.values()), "invalid-digest")
     return sorted(statuses.items())
 
 def run():
