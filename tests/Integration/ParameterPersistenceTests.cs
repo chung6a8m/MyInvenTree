@@ -12,6 +12,7 @@ public sealed class ParameterPersistenceTests
 {
     private const string Prior = "20261215054000_CatalogPartConstraints";
     private const string Current = "20261215103800_CatalogParameters";
+    private const string Latest = "20261216120000_CatalogCompanies";
     private static PostgreSqlContainer Container() => new PostgreSqlBuilder("postgres:17-bookworm")
         .WithDatabase("myinventree").WithUsername("myinventree").WithPassword(Guid.NewGuid().ToString("N")).Build();
     private static MyInvenTreeDbContext Context(string connection) =>
@@ -39,7 +40,7 @@ public sealed class ParameterPersistenceTests
         {
             Assert.False(db.Database.HasPendingModelChanges());
             await db.Database.MigrateAsync(ct);
-            Assert.Equal(Current, (await db.Database.GetAppliedMigrationsAsync(ct)).Last());
+            Assert.Equal(Latest, (await db.Database.GetAppliedMigrationsAsync(ct)).Last());
             var category = new CatalogCategory { Name = "Parameters" };
             var template = new CatalogParameterTemplate { Name = "Length", Units = "mm" };
             db.AddRange(category, template);

@@ -532,10 +532,16 @@ internal static class CompanyEndpoints
             CreatedAtUtc = clock.GetUtcNow()
         };
 
+    private static async Task<IResult> GuardWriteAsync(Func<Task<IResult>> operation)
+    {
+        try { return await operation(); }
+        catch (Validation error) { return Error(error.Field, error.Message); }
+    }
+
     private static Task<IResult> CreateAsync(HttpContext http, MyInvenTreeDbContext db, ICurrentActor actor,
         OpaqueSessionStore sessions, TimeProvider clock, CancellationToken ct) =>
-        WriteAsync(http, db, actor, sessions, clock, null, ct);
+        GuardWriteAsync(() => WriteAsync(http, db, actor, sessions, clock, null, ct));
     private static Task<IResult> ChangeAsync(long id, HttpContext http, MyInvenTreeDbContext db, ICurrentActor actor,
         OpaqueSessionStore sessions, TimeProvider clock, CancellationToken ct) =>
-        WriteAsync(http, db, actor, sessions, clock, id, ct);
+        GuardWriteAsync(() => WriteAsync(http, db, actor, sessions, clock, id, ct));
 }

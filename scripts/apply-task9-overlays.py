@@ -201,8 +201,8 @@ replace("src/tables/part/PartTable.tsx", "processFormData: (data) => ({ ...data,
 shutil.copyfile(overlay / "Task14CompanyIndex.tsx", frontend / "src/pages/company/Task14CompanyIndex.tsx")
 shutil.copyfile(overlay / "Task14CompanyDetail.tsx", frontend / "src/pages/company/Task14CompanyDetail.tsx")
 
-replace("src/lib/enums/Roles.tsx", "  bom = 'bom',", "  bom = 'bom',\n  company = 'company',")
-replace("src/lib/enums/Roles.tsx", "    case UserRoles.build:", "    case UserRoles.company:\n      return t`Companies`;\n    case UserRoles.build:")
+replace("lib/enums/Roles.tsx", "  bom = 'bom',", "  bom = 'bom',\n  company = 'company',")
+replace("lib/enums/Roles.tsx", "    case UserRoles.build:", "    case UserRoles.company:\n      return t`Companies`;\n    case UserRoles.build:")
 
 replace("src/components/nav/NavigationDrawer.tsx",
 """      {
