@@ -151,7 +151,7 @@ internal static class SourcingEndpoints
         ["tax_id"] = c.TaxId, ["website"] = c.Website
     };
 
-    private static Dictionary<string, object?> ManufacturerRow(CatalogManufacturerPart item, Snapshot snapshot)
+    private static Dictionary<string, object?> ManufacturerRow(CatalogManufacturerPart item, Snapshot snapshot, SourcingAccess access)
     {
         snapshot.PartsById.TryGetValue(item.PartId, out var part);
         CatalogCompany? company = null;
@@ -162,11 +162,12 @@ internal static class SourcingEndpoints
             ["MPN"] = item.Mpn, ["description"] = item.Description, ["link"] = item.Link,
             ["part_detail"] = part is null ? null : PartBrief(part),
             ["manufacturer_detail"] = company is null ? null : CompanyBrief(company),
-            ["pretty_name"] = company is null ? item.Mpn : string.Join(" | ", new[] { company.Name, item.Mpn }.Where(x => !string.IsNullOrWhiteSpace(x)))
+            ["pretty_name"] = company is null ? item.Mpn : string.Join(" | ", new[] { company.Name, item.Mpn }.Where(x => !string.IsNullOrWhiteSpace(x))),
+            ["permissions"] = new Dictionary<string, object?> { ["view"] = true, ["change"] = access.Object(ManufacturerResource, "change", item.Id), ["delete"] = access.Object(ManufacturerResource, "delete", item.Id) }
         };
     }
 
-    private static Dictionary<string, object?> SupplierRow(CatalogSupplierPart item, Snapshot snapshot)
+    private static Dictionary<string, object?> SupplierRow(CatalogSupplierPart item, Snapshot snapshot, SourcingAccess access)
     {
         snapshot.PartsById.TryGetValue(item.PartId, out var part);
         snapshot.CompaniesById.TryGetValue(item.SupplierId, out var supplier);
@@ -195,7 +196,8 @@ internal static class SourcingEndpoints
             },
             ["manufacturer_detail"] = manufacturer is null ? null : CompanyBrief(manufacturer),
             ["pretty_name"] = string.Join(" | ", new[] { supplier?.Name, manufacturer?.Name, manufacturerPart?.Mpn, item.Sku }
-                .Where(x => !string.IsNullOrWhiteSpace(x)))
+                .Where(x => !string.IsNullOrWhiteSpace(x))),
+            ["permissions"] = new Dictionary<string, object?> { ["view"] = true, ["change"] = access.Object(SupplierResource, "change", item.Id), ["delete"] = access.Object(SupplierResource, "delete", item.Id) }
         };
     }
 
@@ -496,8 +498,8 @@ internal static class SourcingEndpoints
             result = Head(http);
         else if (id is long detailId)
             result = Results.Json(manufacturer
-                ? ManufacturerRow(snapshot.ManufacturerParts.Single(x => x.Id == detailId), snapshot)
-                : SupplierRow(snapshot.SupplierParts.Single(x => x.Id == detailId), snapshot));
+                ? ManufacturerRow(snapshot.ManufacturerParts.Single(x => x.Id == detailId), snapshot, access)
+                : SupplierRow(snapshot.SupplierParts.Single(x => x.Id == detailId), snapshot, access));
         else
             result = manufacturer ? ManufacturerQuery(http, snapshot) : SupplierQuery(http, snapshot);
 
@@ -676,7 +678,7 @@ internal static class SourcingEndpoints
 
                 if (manufacturer)
                 {
-                    db.CatalogAuditEvents.Add(Audit(actor, resource, wireId, "delete", ManufacturerRow(manufacturerPart!, snapshot), clock));
+                    db.CatalogAuditEvents.Add(Audit(actor, resource, wireId, "delete", ManufacturerRow(manufacturerPart!, snapshot, access), clock));
                     db.CatalogManufacturerParts.Remove(manufacturerPart!);
                 }
                 else
@@ -687,7 +689,7 @@ internal static class SourcingEndpoints
                             .OrderBy(x => x.Id).FirstOrDefaultAsync(ct);
                         if (replacement is not null) replacement.Primary = true;
                     }
-                    db.CatalogAuditEvents.Add(Audit(actor, resource, wireId, "delete", SupplierRow(supplierPart!, snapshot), clock));
+                    db.CatalogAuditEvents.Add(Audit(actor, resource, wireId, "delete", SupplierRow(supplierPart!, snapshot, access), clock));
                     db.CatalogSupplierParts.Remove(supplierPart!);
                 }
                 var deleteError = await PersistAsync(db, ct);
@@ -734,7 +736,7 @@ internal static class SourcingEndpoints
                     await db.CatalogSupplierParts.AnyAsync(x => x.ManufacturerPartId == manufacturerPart.Id, ct))
                     return Error("part", "Cannot change the base Part while Supplier Parts reference this Manufacturer Part.");
 
-                var before = manufacturerPart is null ? null : ManufacturerRow(manufacturerPart, snapshot);
+                var before = manufacturerPart is null ? null : ManufacturerRow(manufacturerPart, snapshot, access);
                 if (creating)
                 {
                     manufacturerPart = new CatalogManufacturerPart();
@@ -803,7 +805,7 @@ internal static class SourcingEndpoints
                 var primary = values.TryGetValue("primary", out var primaryValue)
                     ? BoolValue(primaryValue, "primary") : supplierPart?.Primary ?? false;
 
-                var before = supplierPart is null ? null : SupplierRow(supplierPart, snapshot);
+                var before = supplierPart is null ? null : SupplierRow(supplierPart, snapshot, access);
                 var oldPartId = supplierPart?.PartId;
                 if (creating)
                 {
