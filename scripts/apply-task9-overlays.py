@@ -242,6 +242,14 @@ replace("src/router.tsx",
 "      <Route path='company/' element={<CompanyIndex />} />\n      <Route path='company/:id/*' element={<CompanyDetail />} />")
 
 # Company forms are limited to the persisted P2 scalar contract.
+# Keep the unused upstream detail module type-safe; the router uses the scoped Task 14 replacement.
+replace("src/pages/company/CompanyDetail.tsx",
+"fields: useMemo(() => companyFields({}), []),",
+"fields: useMemo(() => companyFields(), []),")
+replace("src/pages/company/CompanyDetail.tsx",
+"() => companyFields({ duplicateCompanyId: company?.pk }),",
+"() => companyFields(),")
+
 replace("src/forms/CompanyForms.tsx",
 """export function companyFields({
   duplicateCompanyId
