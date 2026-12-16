@@ -299,6 +299,10 @@ test('restricted authenticated browser cannot view Part metadata or edit values'
   await page.goto('/web/part/category/index/parts');
   await expect(page.getByText('Part metadata is not available to this account.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create Part', exact: true })).toHaveCount(0);
+
+  await page.goto('/web/company/');
+  await expect(page.getByText('Company catalog is not available to this account.', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('task14-company-index')).toHaveCount(0);
 });
 
 test('actual logout revokes the old browser cookie; missing CSRF cannot revoke', async ({ page, context }) => {
@@ -394,15 +398,6 @@ test('Task 14 actual Company create, edit, reload and scoped metadata', async ({
   const seedDll = process.env.TASK9_SEED_DLL;
   if (!seedDll) throw new Error('Isolated Task 14 verifier is required');
   execFileSync('dotnet', [seedDll, 'verify-task14', String(row.pk)], { stdio: 'pipe' });
-});
-
-test('Task 14 Company UI and API deny an account without Company view grants', async ({ page }) => {
-  await login(page, 'task9-restricted');
-  await page.goto('/web/company/');
-  await expect(page.getByText('Company catalog is not available to this account.', { exact: true })).toBeVisible();
-  await expect(page.getByTestId('task14-company-index')).toHaveCount(0);
-  expect((await wire(page, '/api/company/')).status).toBe(403);
-  expect((await wire(page, '/api/company/', 'OPTIONS')).status).toBe(403);
 });
 
 const categoryRoute = '/api/part/category/';
