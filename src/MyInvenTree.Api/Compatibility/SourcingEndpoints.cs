@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using MyInvenTree.Api.Security;
 using MyInvenTree.Core.Modules.Catalog.Categories;
+using MyInvenTree.Core.Security;
 using MyInvenTree.Infrastructure.Persistence;
+using MyInvenTree.Infrastructure.Security;
 using Npgsql;
 
 namespace MyInvenTree.Api.Compatibility;
@@ -759,12 +761,14 @@ internal static class SourcingEndpoints
                 var savedId = manufacturerPart.Id.ToString(CultureInfo.InvariantCulture);
                 if (creating) AddCreatorGrants(db, actor, resource, savedId, access.Collection(resource, "change"), clock);
                 db.CatalogAuditEvents.Add(Audit(actor, resource, savedId, creating ? "create" : "update",
-                    new { before, after = ManufacturerRow(manufacturerPart, snapshot) }, clock));
+                    new { before, after = ManufacturerRow(manufacturerPart, snapshot, access) }, clock));
                 var auditError = await PersistAsync(db, ct);
                 if (auditError is not null) return auditError;
-                await tx.CommitAsync(ct);
+                if (creating) access = await SourcingAccess.LoadAsync(db, actor, ct);
                 var currentSnapshot = await LoadSnapshotAsync(db, access, actor, ct);
-                return Results.Json(ManufacturerRow(manufacturerPart, currentSnapshot), statusCode: creating ? 201 : 200);
+                var response = ManufacturerRow(manufacturerPart, currentSnapshot, access);
+                await tx.CommitAsync(ct);
+                return Results.Json(response, statusCode: creating ? 201 : 200);
             }
             else
             {
@@ -847,12 +851,14 @@ internal static class SourcingEndpoints
                 var savedId = supplierPart.Id.ToString(CultureInfo.InvariantCulture);
                 if (creating) AddCreatorGrants(db, actor, resource, savedId, access.Collection(resource, "change"), clock);
                 db.CatalogAuditEvents.Add(Audit(actor, resource, savedId, creating ? "create" : "update",
-                    new { before, after = SupplierRow(supplierPart, snapshot) }, clock));
+                    new { before, after = SupplierRow(supplierPart, snapshot, access) }, clock));
                 var auditError = await PersistAsync(db, ct);
                 if (auditError is not null) return auditError;
-                await tx.CommitAsync(ct);
+                if (creating) access = await SourcingAccess.LoadAsync(db, actor, ct);
                 var currentSnapshot = await LoadSnapshotAsync(db, access, actor, ct);
-                return Results.Json(SupplierRow(supplierPart, currentSnapshot), statusCode: creating ? 201 : 200);
+                var response = SupplierRow(supplierPart, currentSnapshot, access);
+                await tx.CommitAsync(ct);
+                return Results.Json(response, statusCode: creating ? 201 : 200);
             }
         }
         return Conflict("Concurrent authorization change; retry.");
