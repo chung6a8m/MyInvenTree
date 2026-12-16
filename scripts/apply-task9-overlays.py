@@ -241,24 +241,49 @@ replace("src/router.tsx",
 "      <Route path='company/:id/*' element={<CompanyDetail />} />",
 "      <Route path='company/' element={<CompanyIndex />} />\n      <Route path='company/:id/*' element={<CompanyDetail />} />")
 
+# Company forms are limited to the persisted P2 scalar contract.
 replace("src/forms/CompanyForms.tsx",
-"""export function companyFields(): ApiFormFieldSet {
-  return {
+"""export function companyFields({
+  duplicateCompanyId
+}: {
+  duplicateCompanyId?: number | null;
+} = {}): ApiFormFieldSet {
+  const fields: ApiFormFieldSet = {
     name: {},
     description: {},
-    website: { icon: <IconGlobe /> },
-    link: { icon: <IconLink /> },
-    currency: { icon: <IconCurrencyDollar /> },
-    phone: { icon: <IconPhone /> },
-    email: { icon: <IconAt /> },
-    contact: {},
+    website: {
+      icon: <IconGlobe />
+    },
+    currency: {
+      icon: <IconCurrencyDollar />
+    },
+    phone: {
+      icon: <IconPhone />
+    },
+    email: {
+      icon: <IconAt />
+    },
+    tags: TagsField({}),
     tax_id: {},
     is_supplier: {},
     is_manufacturer: {},
     is_customer: {},
     is_internal: {},
-    active: {}
+    active: {},
+    duplicate: DuplicateField({
+      originalId: duplicateCompanyId,
+      extraFields: {
+        copy_parameters: {},
+        copy_notes: {}
+      }
+    })
   };
+
+  if (!duplicateCompanyId) {
+    delete fields.duplicate;
+  }
+
+  return fields;
 }""",
 """export function companyFields(): ApiFormFieldSet {
   return {
@@ -279,6 +304,7 @@ replace("src/forms/CompanyForms.tsx",
   };
 }""")
 
+# Company list editing is deliberately delegated to per-object OPTIONS on the detail route.
 replace("src/tables/company/CompanyTable.tsx",
 "import { useCallback, useMemo, useState } from 'react';",
 "import { useMemo } from 'react';")
@@ -326,10 +352,12 @@ replace("src/tables/company/CompanyTable.tsx",
 
 ""","")
 replace("src/tables/company/CompanyTable.tsx",
-"""      user.hasAddRole(UserRoles.purchase_order) ||
+"""    const can_add =
+      user.hasAddRole(UserRoles.purchase_order) ||
       user.hasAddRole(UserRoles.sales_order);""",
-"""      user.hasAddRole(UserRoles.company);""")
-replace("src/tables/company/CompanyTable.tsx","      {editCompany.modal}\n","")
+"""    const can_add = user.hasAddRole(UserRoles.company);""")
+replace("src/tables/company/CompanyTable.tsx",
+"      {editCompany.modal}\n","")
 replace("src/tables/company/CompanyTable.tsx",
 """          enableDownload: true,
           enableSelection: true,
@@ -338,4 +366,3 @@ replace("src/tables/company/CompanyTable.tsx",
 """          enableDownload: false,
           enableSelection: false,
           enableReports: false""")
-
