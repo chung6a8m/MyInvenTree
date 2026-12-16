@@ -98,7 +98,7 @@ def patch_part_detail(source: str) -> str:
     replacement = (
         "partPanels.filter(panel => panel.name === 'details' || "
         "(panel.name === 'parameters' && task13CanView(user.user, 'value')) || "
-        "((panel.name === 'suppliers' || panel.name === 'supplier') && "
+        "((panel.name === 'suppliers' || panel.name === 'supplier' || panel.name === 'supplier_parts') && "
         "(user.hasViewPermission(ModelType.manufacturerpart) || user.hasViewPermission(ModelType.supplierpart))))"
     )
     source = source[:start] + replacement + source[end + 1:]
