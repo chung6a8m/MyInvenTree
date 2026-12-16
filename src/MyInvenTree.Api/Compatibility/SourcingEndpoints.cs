@@ -749,7 +749,7 @@ internal static class SourcingEndpoints
                     if (!company.IsManufacturer) return Error("manufacturer", "Selected Company is not a manufacturer.");
                 }
                 var mpn = values.TryGetValue("MPN", out var mpnValue)
-                    ? StringValue(mpnValue, "MPN", 100, nullable: true) : manufacturerPart?.Mpn;
+                    ? StringValue(mpnValue, "MPN", 100, nullable: true, required: true) : manufacturerPart?.Mpn;
                 var description = values.TryGetValue("description", out var descValue)
                     ? StringValue(descValue, "description", 250, nullable: true) : manufacturerPart?.Description;
                 var link = values.TryGetValue("link", out var linkValue)

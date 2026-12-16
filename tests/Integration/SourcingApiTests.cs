@@ -206,6 +206,9 @@ public sealed class SourcingApiTests
         using (var missingMpn = await f.Send(HttpMethod.Post, ManufacturerRoute, editor, ct,
             new { part = partOne, manufacturer = manufacturerOnly }))
             Status(HttpStatusCode.BadRequest, missingMpn);
+        using (var blankMpn = await f.Send(HttpMethod.Post, ManufacturerRoute, editor, ct,
+            new { part = partOne, manufacturer = manufacturerOnly, MPN = "" }))
+            Status(HttpStatusCode.BadRequest, blankMpn);
         using (var nullManufacturer = await f.Send(HttpMethod.Post, ManufacturerRoute, editor, ct,
             new { part = partOne, manufacturer = (long?)null, MPN = "MPN-T15-NULL-MANUFACTURER" }))
             Status(HttpStatusCode.BadRequest, nullManufacturer);
