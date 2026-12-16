@@ -138,9 +138,9 @@ replace("src/pages/part/PartCategoryDetailsPanel.tsx", "value_formatter: () => i
 replace("src/components/nav/NavigationDrawer.tsx", "hidden: !user.hasViewPermission(ModelType.part),", "hidden: !user.hasViewPermission(ModelType.part) && !user.hasViewRole(UserRoles.part_category),")
 
 # Task 12 selected Part vertical slice. The pinned source remains untouched.
-replace("src/components/forms/ApiForm.tsx", "if (method === 'POST') return path === '/api/part/category/';", "if (method === 'POST') return path === '/api/part/category/' || path === '/api/part/';")
+replace("src/components/forms/ApiForm.tsx", "if (method === 'POST') return path === '/api/part/category/';", "if (method === 'POST') return path === '/api/part/category/' || path === '/api/part/' || path === '/api/company/';")
 
-replace("src/components/forms/ApiForm.tsx", "new RegExp('^/api/part/category/[1-9][0-9]*/$').test(path);", "new RegExp('^/api/part/(category/)?[1-9][0-9]*/$').test(path);")
+replace("src/components/forms/ApiForm.tsx", "new RegExp('^/api/part/category/[1-9][0-9]*/$').test(path);", "new RegExp('^/api/(?:part/(?:category/)?|company/)[1-9][0-9]*/$').test(path);")
 
 replace("src/forms/PartForms.tsx", "import { useGlobalSettingsState } from '../states/SettingsStates';", "import { useGlobalSettingsState } from '../states/SettingsStates';\nimport { UserRoles } from '@lib/enums/Roles';\nimport { useUserState } from '../states/UserState';")
 
@@ -195,3 +195,171 @@ replace("src/forms/PartForms.tsx", "  const canViewCategory = useUserState().has
 replace("src/forms/PartForms.tsx", "    if (canViewCategory) selected.push('category');", "    if (canViewCategory) selected.push('category');\n    if (create && canCopyParameters) selected.push('copy_category_parameters');")
 replace("src/forms/PartForms.tsx", "    canViewCategory,\n    partId,", "    canViewCategory,\n    canCopyParameters,\n    partId,")
 replace("src/tables/part/PartTable.tsx", "processFormData: (data) => ({ ...data, copy_category_parameters: false }),", "processFormData: (data) => ({ ...data, copy_category_parameters: actions.data?.POST?.copy_category_parameters?.read_only === false && data.copy_category_parameters === true }),")
+
+
+# Task 14: Companies are a first-class P2 resource, independent of Purchasing/Sales.
+shutil.copyfile(overlay / "Task14CompanyIndex.tsx", frontend / "src/pages/company/Task14CompanyIndex.tsx")
+shutil.copyfile(overlay / "Task14CompanyDetail.tsx", frontend / "src/pages/company/Task14CompanyDetail.tsx")
+
+replace("src/lib/enums/Roles.tsx", "  bom = 'bom',", "  bom = 'bom',\n  company = 'company',")
+replace("src/lib/enums/Roles.tsx", "    case UserRoles.build:", "    case UserRoles.company:\n      return t\`Companies\`;\n    case UserRoles.build:")
+
+replace("src/components/nav/NavigationDrawer.tsx",
+"""      {
+        id: 'parts',
+        title: t\`Parts\`,
+        hidden: !user.hasViewPermission(ModelType.part),
+        link: '/part',
+        icon: 'part'
+      },
+      {
+        id: 'stock',""",
+"""      {
+        id: 'parts',
+        title: t\`Parts\`,
+        hidden: !user.hasViewPermission(ModelType.part),
+        link: '/part',
+        icon: 'part'
+      },
+      {
+        id: 'companies',
+        title: t\`Companies\`,
+        hidden: !user.hasViewPermission(ModelType.company),
+        link: '/company/',
+        icon: 'group'
+      },
+      {
+        id: 'stock',""")
+
+replace("src/router.tsx",
+"lazy(() => import('./pages/company/CompanyDetail'))",
+"lazy(() => import('./pages/company/Task14CompanyDetail'))")
+replace("src/router.tsx",
+"export const CustomerDetail = Loadable(",
+"export const CompanyIndex = Loadable(\n  lazy(() => import('./pages/company/Task14CompanyIndex'))\n);\n\nexport const CustomerDetail = Loadable(")
+replace("src/router.tsx",
+"      <Route path='company/:id/*' element={<CompanyDetail />} />",
+"      <Route path='company/' element={<CompanyIndex />} />\n      <Route path='company/:id/*' element={<CompanyDetail />} />")
+
+replace("src/forms/CompanyForms.tsx",
+"""export function companyFields({
+  duplicateCompanyId
+}: {
+  duplicateCompanyId?: number | null;
+}): ApiFormFieldSet {
+  const fields: ApiFormFieldSet = {
+    name: {},
+    description: {},
+    website: {
+      icon: <IconGlobe />
+    },
+    currency: {
+      icon: <IconCurrencyDollar />
+    },
+    phone: {
+      icon: <IconPhone />
+    },
+    email: {
+      icon: <IconAt />
+    },
+    tags: TagsField({}),
+    tax_id: {},
+    is_supplier: {},
+    is_manufacturer: {},
+    is_customer: {},
+    is_internal: {},
+    active: {},
+    duplicate: DuplicateField({
+      originalId: duplicateCompanyId,
+      extraFields: {
+        copy_parameters: {},
+        copy_notes: {}
+      }
+    })
+  };
+
+  if (!duplicateCompanyId) {
+    delete fields.duplicate;
+  }
+
+  return fields;
+}""",
+"""export function companyFields(): ApiFormFieldSet {
+  return {
+    name: {},
+    description: {},
+    website: { icon: <IconGlobe /> },
+    link: { icon: <IconLink /> },
+    currency: { icon: <IconCurrencyDollar /> },
+    phone: { icon: <IconPhone /> },
+    email: { icon: <IconAt /> },
+    contact: {},
+    tax_id: {},
+    is_supplier: {},
+    is_manufacturer: {},
+    is_customer: {},
+    is_internal: {},
+    active: {}
+  };
+}""")
+
+replace("src/tables/company/CompanyTable.tsx",
+"import { useCallback, useMemo, useState } from 'react';",
+"import { useMemo } from 'react';")
+replace("src/tables/company/CompanyTable.tsx",
+"import { type RowAction, RowEditAction } from '@lib/components/RowActions';\n","")
+replace("src/tables/company/CompanyTable.tsx",
+"""import {
+  useCreateApiFormModal,
+  useEditApiFormModal
+} from '../../hooks/UseForm';""",
+"""import { useCreateApiFormModal } from '../../hooks/UseForm';""")
+replace("src/tables/company/CompanyTable.tsx",
+"import { TagsFilter } from '../../components/tables/Filter';\n","")
+replace("src/tables/company/CompanyTable.tsx",
+"      TagsFilter({ modelType: ModelType.company })\n","")
+replace("src/tables/company/CompanyTable.tsx",
+"""  const [selectedCompany, setSelectedCompany] = useState<number>(0);
+
+  const editCompany = useEditApiFormModal({
+    url: ApiEndpoints.company_list,
+    pk: selectedCompany,
+    title: t\`Edit Company\`,
+    fields: companyFields(),
+    onFormSuccess: (record: any) => table.updateRecord(record)
+  });
+
+""","")
+replace("src/tables/company/CompanyTable.tsx",
+"""  const rowActions = useCallback(
+    (record: any): RowAction[] => {
+      return [
+        RowEditAction({
+          hidden:
+            !user.hasChangeRole(UserRoles.purchase_order) &&
+            !user.hasChangeRole(UserRoles.sales_order),
+          onClick: () => {
+            setSelectedCompany(record.pk);
+            editCompany.open();
+          }
+        })
+      ];
+    },
+    [user]
+  );
+
+""","")
+replace("src/tables/company/CompanyTable.tsx",
+"""      user.hasAddRole(UserRoles.purchase_order) ||
+      user.hasAddRole(UserRoles.sales_order);""",
+"""      user.hasAddRole(UserRoles.company);""")
+replace("src/tables/company/CompanyTable.tsx","      {editCompany.modal}\n","")
+replace("src/tables/company/CompanyTable.tsx",
+"""          enableDownload: true,
+          enableSelection: true,
+          enableReports: true,
+          rowActions: rowActions""",
+"""          enableDownload: false,
+          enableSelection: false,
+          enableReports: false""")
+
