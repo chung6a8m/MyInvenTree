@@ -45,6 +45,18 @@ public static class CatalogWriteLocks
             .ToListAsync(ct);
     }
 
+
+    public static async Task LockSourcingAsync(MyInvenTreeDbContext db, CancellationToken ct)
+    {
+        RequireTransaction(db);
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(1296651264, 15)", ct);
+        // Task 15 serializes sourcing writes and locks referenced rows. This keeps
+        // primary-supplier selection, relationship validation and restrictive deletes atomic.
+        _ = await db.Database.SqlQueryRaw<long>("""SELECT id AS "Value" FROM catalog_parts ORDER BY id FOR UPDATE""").ToListAsync(ct);
+        _ = await db.Database.SqlQueryRaw<long>("""SELECT id AS "Value" FROM catalog_manufacturer_parts ORDER BY id FOR UPDATE""").ToListAsync(ct);
+        _ = await db.Database.SqlQueryRaw<long>("""SELECT id AS "Value" FROM catalog_supplier_parts ORDER BY id FOR UPDATE""").ToListAsync(ct);
+    }
+
     public static async Task LockTreeAsync(MyInvenTreeDbContext db, CancellationToken ct)
     {
         RequireTransaction(db);
