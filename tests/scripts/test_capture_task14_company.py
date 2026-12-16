@@ -41,15 +41,20 @@ class CompanyCaptureTests(unittest.TestCase):
         mod.check_state(self.before, after, "DELETE", 204, 1, allowed=("suppliers",))
 
     def test_mandatory_candidate_identity_validation(self):
-        statuses = {"t14-create":201,"t14-invalid":400}
-        hashes = {"t14-create":"a","t14-invalid":"b"}
-        self.assertEqual([("t14-create",201),("t14-invalid",400)],mod.observe_inventory(statuses,hashes))
+        self.assertEqual(67, len(mod.EXPECTED_CASES))
+        statuses = {key: 200 for key in mod.EXPECTED_CASES}
+        hashes = {key: "a" * 64 for key in mod.EXPECTED_CASES}
+        self.assertEqual(sorted(statuses.items()), mod.observe_inventory(statuses, hashes))
         for invalid in (
-            {"t14-create":201,"t14-INVALID":400},
-            {"t14-create":201},
+            {key: val for key, val in statuses.items() if key != "t14-create"},
+            {**statuses, "t14-unknown-case": 200},
         ):
             with self.assertRaises(mod.p2.CaptureError):
-                mod.observe_inventory(invalid,hashes)
+                mod.observe_inventory(invalid, hashes)
+        with self.assertRaises(mod.p2.CaptureError):
+            mod.observe_inventory(statuses, {**hashes, "t14-create": "corrupt"})
+        with self.assertRaises(mod.p2.CaptureError):
+            mod.observe_inventory({**statuses, "t14-create": True}, hashes)
 
 if __name__ == "__main__":
     unittest.main()
