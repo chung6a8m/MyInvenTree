@@ -48,8 +48,8 @@ def patch_table(source: str, resource: str) -> str:
 
     action_match = re.search(r"rowActions\s*=\s*\{\s*\(\s*(\w+)\s*\)\s*=>", source)
     row = action_match.group(1) if action_match else "record"
-    source = source.replace("user.hasChangeRole(UserRoles.purchase_order)", f"{row}.permissions?.change")
-    source = source.replace("user.hasDeleteRole(UserRoles.purchase_order)", f"{row}.permissions?.delete")
+    source = source.replace("user.hasChangeRole(UserRoles.purchase_order)", f"({row} as any).permissions?.change")
+    source = source.replace("user.hasDeleteRole(UserRoles.purchase_order)", f"({row} as any).permissions?.delete")
     source = source.replace("user.hasChangeRole(UserRoles.part)", "user.hasChangePermission(ModelType.part)")
     source = source.replace("user.hasDeleteRole(UserRoles.part)", "user.hasDeletePermission(ModelType.part)")
 
