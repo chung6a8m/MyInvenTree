@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 namespace MyInvenTree.Infrastructure.Persistence;
 
 /// <summary>
-/// Shared lock protocol for Category, future category-affecting Part writes and
-/// grant provisioning. Acquire accounts in ascending order, then session rows,
-/// then grants, then the catalog lock, then category/part rows in ascending ID.
+/// Shared lock protocol for catalog and Company writes plus grant provisioning.
+/// Acquire accounts in ascending order, then session rows, then grants, then the
+/// relevant domain lock and domain rows in ascending ID.
 /// All callers must keep the same PostgreSQL transaction until commit/rollback.
 /// </summary>
 public static class CatalogWriteLocks

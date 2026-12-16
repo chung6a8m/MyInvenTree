@@ -151,6 +151,10 @@ public sealed class CompanyApiTests
         _ = await Create(f, actor, "T14 duplicate", ct,
             new { name = "T14 duplicate", email = "same@example.invalid" });
         var before = await f.DomainSnapshot(ct);
+        using (var incompletePut = await f.Send(HttpMethod.Put, Detail(id), actor, ct,
+            new { name = "T14 duplicate", description = "Currency intentionally omitted" }))
+            Status(HttpStatusCode.BadRequest, incompletePut);
+        Assert.Equal(before, await f.DomainSnapshot(ct));
         foreach (var payload in new object[] {
             new { name = "" },
             new { name = "T14 duplicate", email = "same@example.invalid" },

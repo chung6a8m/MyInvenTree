@@ -405,7 +405,8 @@ internal static class CompanyEndpoints
                         new { action = grant.Action }, clock, grant.AccountId));
                 db.CatalogCompanies.Remove(company!);
                 db.CatalogAuditEvents.Add(Audit(actor, resourceId, "delete", Row(company!), clock));
-                await db.SaveChangesAsync(ct);
+                var deleteError = await PersistAsync(db, ct);
+                if (deleteError is not null) return deleteError;
                 await tx.CommitAsync(ct);
                 return Results.NoContent();
             }
@@ -461,7 +462,8 @@ internal static class CompanyEndpoints
             company.IsCustomer = Flag(values, "is_customer", company.IsCustomer, false);
             company.IsInternal = Flag(values, "is_internal", company.IsInternal, false);
 
-            await db.SaveChangesAsync(ct);
+            var createOrUpdateError = await PersistAsync(db, ct);
+            if (createOrUpdateError is not null) return createOrUpdateError;
             if (company.Id is <= 0 or > CategoryRules.MaxId)
                 return Error("non_field_errors", "Company identifier is outside the supported range.");
             var savedId = CompanyAccess.WireId(company.Id);
@@ -476,11 +478,38 @@ internal static class CompanyEndpoints
             }
             db.CatalogAuditEvents.Add(Audit(actor, savedId, creating ? "create" : "update",
                 new { before, after = Row(company) }, clock));
-            await db.SaveChangesAsync(ct);
+            var grantOrAuditError = await PersistAsync(db, ct);
+            if (grantOrAuditError is not null) return grantOrAuditError;
             await tx.CommitAsync(ct);
             return Results.Json(Row(company), statusCode: creating ? 201 : 200);
         }
         return Results.Json(new { detail = "Concurrent authorization change; retry." }, statusCode: 409);
+    }
+
+    private static async Task<IResult?> PersistAsync(MyInvenTreeDbContext db, CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return null;
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException postgres &&
+            postgres.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return postgres.ConstraintName == "ux_catalog_companies_name_email"
+                ? Error("non_field_errors", "Company with this name and email already exists.")
+                : Error("non_field_errors", "The Company change violates a data integrity constraint.");
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException postgres &&
+            postgres.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+        {
+            return Results.Json(new { detail = "The Company is still referenced and cannot be deleted." }, statusCode: 409);
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException postgres &&
+            postgres.SqlState == PostgresErrorCodes.CheckViolation)
+        {
+            return Error("non_field_errors", "The Company change violates a data integrity constraint.");
+        }
     }
 
     private static CatalogAuditEvent Audit(long actor, string id, string operation, object detail,
