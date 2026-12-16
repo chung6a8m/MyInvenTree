@@ -43,7 +43,7 @@ jobs:
         run: dotnet build MyInvenTree.slnx --configuration ${{ matrix.build_profile }}
       - name: Execute Task 14 HTTP/real PostgreSQL tests
         run: dotnet test tests/Integration/MyInvenTree.IntegrationTests.csproj --configuration ${{ matrix.build_profile }} --no-build --filter 'FullyQualifiedName~CompanyApiTests' --logger 'trx;LogFileName=company.trx'
-      - name: Verify named case inventory (RED preparation; success is not yet claimed)
+      - name: Verify named case inventory (exact execution count; zero skips)
         if: always()
         run: |
           python3 - <<'PY'
@@ -62,6 +62,7 @@ jobs:
             'CompanyRoleFilters_ReflectRealMultiRoleTransitions',
             'CompanyValidation_RejectsInvalidAndDuplicateWithoutStateChange',
             'CompanyMutation_RequiresCsrfAndAdvertisesOnlyAuthorizedOptions',
+            'CompanyGrantManager_ProvisionsAndRevokesExactObjectGrantsWithAudit',
           }
           results = root.findall('.//{*}UnitTestResult')
           names = {r.attrib.get('testName', '').split('.')[-1] for r in results}

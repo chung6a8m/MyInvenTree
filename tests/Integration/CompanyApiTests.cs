@@ -170,6 +170,42 @@ public sealed class CompanyApiTests
     }
 
     [Fact]
+    public async Task CompanyGrantManager_ProvisionsAndRevokesExactObjectGrantsWithAudit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var f = await Scenario.Start(ct);
+        var editor = await Editor(f, "editor", ct);
+        var id = await Create(f, editor, "T14 grant target", ct);
+        await f.GrantResource("reader", Resource, "view", null, ct);
+        var reader = await f.SignIn("reader", ct);
+
+        Assert.True(await f.ManageCompanyGrant("editor", "reader", "view", id, true, ct));
+        Assert.False(await f.ManageCompanyGrant("editor", "reader", "view", id, true, ct));
+        Assert.True(await f.ManageCompanyGrant("editor", "reader", "change", id, true, ct));
+        Assert.Equal(new[] { "change", "view" }, await f.ResourceActions("reader", Resource, id, ct));
+
+        using (var read = await f.Send(HttpMethod.Get, Detail(id), reader, ct))
+            Status(HttpStatusCode.OK, read);
+        using (var edit = await f.Send(HttpMethod.Patch, Detail(id), reader, ct, new { description = "Delegated edit" }))
+            Status(HttpStatusCode.OK, edit);
+
+        Assert.True(await f.ManageCompanyGrant("editor", "reader", "change", id, false, ct));
+        using (var deniedEdit = await f.Send(HttpMethod.Patch, Detail(id), reader, ct, new { description = "Must not persist" }))
+            Status(HttpStatusCode.Forbidden, deniedEdit);
+        using (var stillVisible = await f.Send(HttpMethod.Get, Detail(id), reader, ct))
+            Status(HttpStatusCode.OK, stillVisible);
+
+        Assert.True(await f.ManageCompanyGrant("editor", "reader", "view", id, false, ct));
+        Assert.Empty(await f.ResourceActions("reader", Resource, id, ct));
+        using (var hidden = await f.Send(HttpMethod.Get, Detail(id), reader, ct))
+            Status(HttpStatusCode.NotFound, hidden);
+
+        var audit = await f.ResourceAuditOperations("reader", Resource, id, ct);
+        Assert.Equal(2, audit.Count(operation => operation == "grant"));
+        Assert.Equal(2, audit.Count(operation => operation == "revoke"));
+    }
+
+    [Fact]
     public async Task CompanyMutation_RequiresCsrfAndAdvertisesOnlyAuthorizedOptions()
     {
         var ct = TestContext.Current.CancellationToken;
