@@ -464,8 +464,18 @@ internal static class CompanyEndpoints
             company.TaxId = taxId;
             company.Currency = currency;
             company.Active = Flag(values, "active", company.Active, creating);
-            company.IsSupplier = Flag(values, "is_supplier", company.IsSupplier, creating);
-            company.IsManufacturer = Flag(values, "is_manufacturer", company.IsManufacturer, false);
+            var nextIsSupplier = Flag(values, "is_supplier", company.IsSupplier, creating);
+            var nextIsManufacturer = Flag(values, "is_manufacturer", company.IsManufacturer, false);
+            // Role flags are FK eligibility for Task 15. The Company advisory lock
+            // serializes this check with sourcing writes, preventing a role-removal race.
+            if (!creating && company.IsSupplier && !nextIsSupplier &&
+                await db.CatalogSupplierParts.AnyAsync(x => x.SupplierId == company.Id, ct))
+                return Error("is_supplier", "Cannot remove the supplier role while Supplier Parts reference this Company.");
+            if (!creating && company.IsManufacturer && !nextIsManufacturer &&
+                await db.CatalogManufacturerParts.AnyAsync(x => x.ManufacturerId == company.Id, ct))
+                return Error("is_manufacturer", "Cannot remove the manufacturer role while Manufacturer Parts reference this Company.");
+            company.IsSupplier = nextIsSupplier;
+            company.IsManufacturer = nextIsManufacturer;
             company.IsCustomer = Flag(values, "is_customer", company.IsCustomer, false);
             company.IsInternal = Flag(values, "is_internal", company.IsInternal, false);
 
