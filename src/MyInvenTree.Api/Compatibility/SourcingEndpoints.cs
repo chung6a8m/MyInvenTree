@@ -433,7 +433,7 @@ internal static class SourcingEndpoints
                 ["pk"] = Field("integer", "ID", readOnly: true),
                 ["part"] = Related("Base Part", "part", "/api/part/", required: true, nullable: false),
                 ["manufacturer"] = Related("Manufacturer", "company", "/api/company/", required: true, nullable: false),
-                ["MPN"] = Text("Manufacturer Part Number", 100, required: true, nullable: true),
+                ["MPN"] = Text("Manufacturer Part Number", 100, required: true, nullable: false),
                 ["description"] = Text("Description", 250, nullable: true),
                 ["link"] = Text("Link", 2000, nullable: true, type: "url")
             }
@@ -732,6 +732,7 @@ internal static class SourcingEndpoints
                         if (replacement is not null)
                         {
                             replacement.Primary = true;
+                            db.CatalogAuditEvents.Add(Audit(actor, SupplierResource, replacement.Id.ToString(CultureInfo.InvariantCulture), "primary_transition", new { before = false, after = true, reason = "delete" }, clock));
                             var promoteError = await PersistAsync(db, ct);
                             if (promoteError is not null) return promoteError;
                         }
@@ -784,7 +785,7 @@ internal static class SourcingEndpoints
                     if (!company.IsManufacturer) return Error("manufacturer", "Selected Company is not a manufacturer.");
                 }
                 var mpn = values.TryGetValue("MPN", out var mpnValue)
-                    ? StringValue(mpnValue, "MPN", 100, nullable: true, required: true) : manufacturerPart?.Mpn;
+                    ? StringValue(mpnValue, "MPN", 100, nullable: false, required: true) : manufacturerPart?.Mpn;
                 var description = values.TryGetValue("description", out var descValue)
                     ? StringValue(descValue, "description", 250, nullable: true) : manufacturerPart?.Description;
                 var link = values.TryGetValue("link", out var linkValue)
@@ -890,9 +891,13 @@ internal static class SourcingEndpoints
                 supplierPart.Active = active;
 
                 var otherRows = await db.CatalogSupplierParts.Where(x => x.PartId == partId && x.Id != supplierPart.Id).ToArrayAsync(ct);
-                if (otherRows.Length == 0 || !otherRows.Any(x => x.Primary)) primary = true;
+                if (!values.ContainsKey("primary") && creating && !otherRows.Any(x => x.Primary)) primary = true;
                 if (primary)
-                    foreach (var other in otherRows.Where(x => x.Primary)) other.Primary = false;
+                    foreach (var other in otherRows.Where(x => x.Primary))
+                    {
+                        other.Primary = false;
+                        db.CatalogAuditEvents.Add(Audit(actor, resource, other.Id.ToString(CultureInfo.InvariantCulture), "primary_transition", new { before = true, after = false, reason = "promotion" }, clock));
+                    }
 
                 // Two-phase primary transition: first clear every conflicting slot,
                 // then promote the replacement/current row. EF update ordering must
@@ -906,6 +911,7 @@ internal static class SourcingEndpoints
                 if (oldPartReplacement is not null)
                 {
                     oldPartReplacement.Primary = true;
+                    db.CatalogAuditEvents.Add(Audit(actor, resource, oldPartReplacement.Id.ToString(CultureInfo.InvariantCulture), "primary_transition", new { before = false, after = true, reason = "move" }, clock));
                     var oldPromoteError = await PersistAsync(db, ct);
                     if (oldPromoteError is not null) return oldPromoteError;
                 }
