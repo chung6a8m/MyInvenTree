@@ -203,9 +203,9 @@ internal static class SourcingEndpoints
         };
     }
 
-    private static string? QueryValue(HttpRequest http, string key) => http.Request.Query[key].LastOrDefault();
+    private static string? QueryValue(HttpContext http, string key) => http.Request.Query[key].LastOrDefault();
 
-    private static bool TryQueryId(HttpRequest http, string key, out long? id)
+    private static bool TryQueryId(HttpContext http, string key, out long? id)
     {
         id = null;
         var raw = QueryValue(http, key);
@@ -216,7 +216,7 @@ internal static class SourcingEndpoints
         return true;
     }
 
-    private static bool TryQueryBool(HttpRequest http, string key, out bool? flag)
+    private static bool TryQueryBool(HttpContext http, string key, out bool? flag)
     {
         flag = null;
         var raw = QueryValue(http, key);
@@ -232,9 +232,31 @@ internal static class SourcingEndpoints
         return value || raw?.ToLowerInvariant() is "false" or "0" or "no" or "n" or "off" or "f";
     }
 
+    // Search only fields belonging to resources the actor is allowed to see.
+    // Snapshot contains no inaccessible Part, Company, or linked manufacturer record.
+    private static bool Includes(string? value, string term) =>
+        value?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
+
+    private static bool MatchesManufacturerSearch(CatalogManufacturerPart item, Snapshot snapshot, string term) =>
+        Includes(item.Mpn, term) || Includes(item.Description, term) ||
+        snapshot.PartsById.TryGetValue(item.PartId, out var part) &&
+            (Includes(part.Name, term) || Includes(part.InternalPartNumber, term)) ||
+        item.ManufacturerId is long manufacturerId &&
+            snapshot.CompaniesById.TryGetValue(manufacturerId, out var manufacturer) &&
+            Includes(manufacturer.Name, term);
+
+    private static bool MatchesSupplierSearch(CatalogSupplierPart item, Snapshot snapshot, string term) =>
+        Includes(item.Sku, term) || Includes(item.Description, term) || Includes(item.Packaging, term) ||
+        snapshot.PartsById.TryGetValue(item.PartId, out var part) &&
+            (Includes(part.Name, term) || Includes(part.InternalPartNumber, term)) ||
+        snapshot.CompaniesById.TryGetValue(item.SupplierId, out var supplier) &&
+            Includes(supplier.Name, term) ||
+        item.ManufacturerPartId is long manufacturerPartId &&
+            snapshot.ManufacturerPartsById.TryGetValue(manufacturerPartId, out var manufacturerPart) &&
+            Includes(manufacturerPart.Mpn, term);
+
     private static IResult ManufacturerQuery(HttpContext http, Snapshot snapshot, SourcingAccess access)
     {
-        var q = http.Request;
         if (!TryQueryId(http, "part", out var partId) ||
             !TryQueryId(http, "manufacturer", out var manufacturerId) ||
             !TryQueryBool(http, "part_active", out var partActive) ||
@@ -519,7 +541,7 @@ internal static class SourcingEndpoints
         if (request.ContentLength is > MaxBodyBytes) throw new Validation("non_field_errors", "Request body is too large.");
         var size = request.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
         if (size is { IsReadOnly: false }) size.MaxRequestBodySize = MaxBodyBytes;
-        if (request.ContentLength is null or 0) return new(StringComparer.Ordinal);
+        if (request.ContentLength == 0) return new(StringComparer.Ordinal);
         using var document = await JsonDocument.ParseAsync(request.Body, cancellationToken: ct);
         if (document.RootElement.ValueKind != JsonValueKind.Object)
             throw new Validation("non_field_errors", "Expected a JSON object.");
