@@ -91,6 +91,19 @@ public sealed class SourcingApiTests
             Assert.Equal("Task15 Manufacturer Life", body["manufacturer_detail"]!["name"]!.GetValue<string>());
         }
 
+        // A referenced Part is not deletable, and OPTIONS must not advertise it.
+        await f.GrantResource("editor", "part", "delete", part, ct);
+        using (var deactivate = await f.Send(HttpMethod.Patch, Detail("/api/part/", part), editor, ct,
+            new { active = false }))
+            Status(HttpStatusCode.OK, deactivate);
+        using (var partOptions = await f.Send(Options, Detail("/api/part/", part), editor, ct))
+        {
+            Status(HttpStatusCode.OK, partOptions);
+            Assert.Null((await Body(partOptions, ct))["actions"]!["DELETE"]);
+        }
+        using (var partDelete = await f.Send(HttpMethod.Delete, Detail("/api/part/", part), editor, ct))
+            Status(HttpStatusCode.BadRequest, partDelete);
+
         using (var patch = await f.Send(HttpMethod.Patch, Detail(ManufacturerRoute, id), editor, ct,
             new { description = "Updated MPN description", MPN = "MPN-T15-UPDATED" }))
             Status(HttpStatusCode.OK, patch);
