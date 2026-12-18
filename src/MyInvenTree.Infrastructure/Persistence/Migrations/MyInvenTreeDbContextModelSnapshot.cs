@@ -409,6 +409,7 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                     b.HasIndex("PartId", "SupplierId", "Sku").IsUnique().HasDatabaseName("ux_catalog_supplier_parts_identity");
                     b.HasIndex("PartId").IsUnique().HasFilter("is_primary = TRUE").HasDatabaseName("ux_catalog_supplier_parts_primary");
                     b.HasIndex("SupplierId").HasDatabaseName("ix_catalog_supplier_parts_supplier");
+                    b.HasIndex("ManufacturerPartId").HasDatabaseName("ix_catalog_supplier_parts_manufacturer_part");
                     b.ToTable("catalog_supplier_parts", (string)null, t =>
                     {
                         t.HasCheckConstraint("ck_catalog_supplier_parts_id", "id BETWEEN 1 AND 9007199254740991");
