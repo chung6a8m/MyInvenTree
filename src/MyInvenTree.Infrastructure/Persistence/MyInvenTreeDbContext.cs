@@ -285,6 +285,7 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
         supplierPart.HasIndex(x => x.PartId).IsUnique().HasFilter("is_primary = TRUE")
             .HasDatabaseName("ux_catalog_supplier_parts_primary");
         supplierPart.HasIndex(x => x.SupplierId).HasDatabaseName("ix_catalog_supplier_parts_supplier");
+        supplierPart.HasIndex(x => x.ManufacturerPartId).HasDatabaseName("ix_catalog_supplier_parts_manufacturer_part");
 
         var grant = modelBuilder.Entity<AuthPermissionGrant>();
         grant.ToTable("auth_permission_grants");
