@@ -17,10 +17,10 @@ Collection/detail adapters implement GET, HEAD, OPTIONS, POST, PUT, PATCH and DE
 
 - Both resources reference a purchaseable base Part.
 - ManufacturerPart requires a visible Company with `is_manufacturer=true` on create and full update. The `manufacturer` request field is required and non-null.
-- ManufacturerPart requires the `MPN` field in create/full-update payloads; a JSON null value is accepted, matching the nullable upstream model field.
+- ManufacturerPart requires the `MPN` field in create/full-update payloads; a JSON null value is rejected by the API, as observed in the live upstream capture.
 - SupplierPart requires a visible Company with `is_supplier=true` and a nonblank SKU.
 - SupplierPart may optionally reference a ManufacturerPart, but the linked ManufacturerPart must use the same base Part.
-- MPN uniqueness is `(part, manufacturer, MPN)`; SKU uniqueness is `(part, supplier, SKU)`. PostgreSQL NULL semantics for nullable MPN are retained.
+- MPN uniqueness is `(part, manufacturer, MPN)`; SKU uniqueness is `(part, supplier, SKU)`. The API rejects null MPN; existing nullable database storage is retained for now.
 - Company role removal is rejected while SupplierPart/ManufacturerPart rows still reference that Company. The Company advisory lock serializes the check with sourcing writes.
 - Parent deletion is restrictive. A ManufacturerPart cannot be deleted while SupplierParts reference it.
 
@@ -29,7 +29,7 @@ Collection/detail adapters implement GET, HEAD, OPTIONS, POST, PUT, PATCH and DE
 - `pack_quantity` retains the raw text form and `pack_quantity_native` stores a positive `decimal(20,10)` value.
 - Empty/null pack quantity defaults to `1`; numeric quantity must be positive and has at most 10 decimal places.
 - If a unit suffix is supplied, it must match the Part's native `units` value. Cross-unit conversion is not implemented in this slice; advanced units remain conditional on captured compatibility and an explicit scope decision.
-- The first SupplierPart for a Part becomes primary. At most one row per Part may be primary, enforced by a PostgreSQL partial unique index.
+- A create without an explicit primary value defaults to primary when no other primary exists. Explicit demotion can leave zero primary rows. At most one row per Part may be primary, enforced by a PostgreSQL partial unique index.
 - Primary changes are saved in phases: clear existing primary slots first, then promote the target row. Deleting a primary row clears its slot before promoting a replacement.
 
 ## Authorization and audit
@@ -60,7 +60,7 @@ Collection/detail adapters implement GET, HEAD, OPTIONS, POST, PUT, PATCH and DE
 
 The PostgreSQL/HTTP suite covers ManufacturerPart lifecycle and required fields, SupplierPart pack quantity and primary transitions, eligibility and same-Part validation, exact-grant visibility, OPTIONS/CSRF, concurrent duplicate creation, grant audit, and Company role retention. The Task 15 workflow runs Debug and Release plus Task 14/Part/migration regression tests and builds the pinned React frontend.
 
-**Not yet complete:** Task 15's approved plan requires capture of both upstream collection/detail/OPTIONS/write paths, related-detail/filter behavior, uniqueness/null/case semantics, role and purchaseable constraints, pack-quantity units, primary/multiple/packaging behavior, and a comparison against the target adapter. The current PR contains source-derived behavior and target acceptance tests, but does not yet include live upstream HTTP capture or a differential contract suite. Keep the PR Draft until that evidence is added and differences are reviewed.
+**Not yet complete:** Task 15's approved plan requires capture of both upstream collection/detail/OPTIONS/write paths, related-detail/filter behavior, uniqueness/null/case semantics, role and purchaseable constraints, pack-quantity units, primary/multiple/packaging behavior, and a comparison against the target adapter. The first live capture contains 60 review candidates (run 50365570197, artifact 17258500630). Full differential coverage is still pending. Keep the PR Draft until that evidence is added and differences are reviewed.
 
 ## Key files
 
@@ -72,3 +72,7 @@ The PostgreSQL/HTTP suite covers ManufacturerPart lifecycle and required fields,
 - `tests/Integration/SourcingApiTests.cs`
 - `.github/workflows/task15-sourcing.yml`
 - `scripts/apply-task15-overlays.py`
+
+## Follow-up review evidence
+
+Run 50365570197 captured 60 cases on synthetic merge SHA `d7d23c8916eda295af2e5b64f0e9806f2387c72e` (merge of PR head `f33418b99075f7d3a5d443ed4f0eece6f7a54af5` into `571a7a33d94c8a7b8806a1120abcaf67e52bb3c0`). MPN null returned 400; explicit primary demotion left zero primary rows; linked manufacturer deletion cascaded upstream. Target retains restrictive deletion under D-P2-03. Primary sibling changes are treated as transactional aggregate side effects and audited separately; authorization policy for invisible siblings still requires review and tests. New target regressions cover null MPN, demotion, concurrent duplicate SKU and concurrent promotion. Two-actor concurrency, rollback, browser acceptance and full differential coverage remain open.
