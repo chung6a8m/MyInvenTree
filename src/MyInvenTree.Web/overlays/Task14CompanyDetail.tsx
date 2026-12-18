@@ -4,7 +4,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { apiUrl } from '@lib/functions/Api';
 import { useApi } from '../../contexts/ApiContext';
-import Task15CompanySourcingPanels from './Task15CompanySourcingPanels';
 import { companyFields } from '../../forms/CompanyForms';
 import { useDeleteApiFormModal, useEditApiFormModal } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
@@ -73,8 +72,7 @@ export default function Task14CompanyDetail() {
       <Text><strong>Manufacturer:</strong> {company.is_manufacturer ? 'Yes' : 'No'}</Text>
       <Text><strong>Customer:</strong> {company.is_customer ? 'Yes' : 'No'}</Text>
       <Text><strong>Internal:</strong> {company.is_internal ? 'Yes' : 'No'}</Text>
-      <Text size='xs' c='dimmed'>Company scalar fields (Task 14) and authorized sourcing records (Task 15). Contacts, addresses, attachments, notes and reporting remain unavailable.</Text>
-      <Task15CompanySourcingPanels companyId={company.pk} isManufacturer={!!company.is_manufacturer} isSupplier={!!company.is_supplier} />
+      <Text size='xs' c='dimmed'>Only Company scalar fields are enabled. Sourcing, contacts, addresses, attachments, notes and reporting are not part of Task 14.</Text>
     </Stack>
   </>;
 }
