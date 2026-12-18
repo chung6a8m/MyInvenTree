@@ -541,8 +541,21 @@ internal static class SourcingEndpoints
         if (request.ContentLength is > MaxBodyBytes) throw new Validation("non_field_errors", "Request body is too large.");
         var size = request.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
         if (size is { IsReadOnly: false }) size.MaxRequestBodySize = MaxBodyBytes;
-        if (request.ContentLength == 0) return new(StringComparer.Ordinal);
-        using var document = await JsonDocument.ParseAsync(request.Body, cancellationToken: ct);
+        // A missing Content-Length can mean either chunked JSON or a bodyless DELETE.
+        // Read at most MaxBodyBytes before parsing to handle both without unbounded buffering.
+        using var body = new MemoryStream();
+        var chunk = new byte[4096];
+        while (true)
+        {
+            var count = await request.Body.ReadAsync(chunk.AsMemory(), ct);
+            if (count == 0) break;
+            if (body.Length + count > MaxBodyBytes)
+                throw new Validation("non_field_errors", "Request body is too large.");
+            body.Write(chunk, 0, count);
+        }
+        if (body.Length == 0) return new(StringComparer.Ordinal);
+        body.Position = 0;
+        using var document = await JsonDocument.ParseAsync(body, cancellationToken: ct);
         if (document.RootElement.ValueKind != JsonValueKind.Object)
             throw new Validation("non_field_errors", "Expected a JSON object.");
         var result = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
