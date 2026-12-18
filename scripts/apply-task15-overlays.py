@@ -87,6 +87,9 @@ def patch_supplier_table(source: str) -> str:
         raise SystemExit("Task 15 could not remove SupplierPart duplicate action.")
     source = source.replace("      {duplicateSupplierPart.modal}\n", "")
     source = source.replace("      {importPartWizard.wizard}\n", "")
+    source = source.replace("  RowDuplicateAction,\n", "")
+    source = source.replace("  }, [user, partId, supplierPlugins]);",
+                            "  }, [user, partId, addSupplierPart]);")
     source = source.replace("hidden={!user.hasAddRole(UserRoles.purchase_order)}",
         "hidden={!user.hasAddPermission(ModelType.supplierpart) || !user.hasViewPermission(ModelType.part)}")
     source = source.replace("user.hasChangeRole(UserRoles.purchase_order)", "(record as any).permissions?.change")
