@@ -91,6 +91,16 @@ public sealed class SourcingApiTests
             Assert.Equal("Task15 Manufacturer Life", body["manufacturer_detail"]!["name"]!.GetValue<string>());
         }
 
+        // Existing sourcing links also forbid disabling purchasing.
+        using (var disable = await f.Send(HttpMethod.Patch, Detail("/api/part/", part), editor, ct,
+            new { purchaseable = false }))
+            Status(HttpStatusCode.BadRequest, disable);
+        using (var stillPurchaseable = await f.Send(HttpMethod.Get, Detail("/api/part/", part), editor, ct))
+        {
+            Status(HttpStatusCode.OK, stillPurchaseable);
+            Assert.True((await Body(stillPurchaseable, ct))["purchaseable"]!.GetValue<bool>());
+        }
+
         // A referenced Part is not deletable, and OPTIONS must not advertise it.
         await f.GrantResource("editor", "part", "delete", part, ct);
         using (var deactivate = await f.Send(HttpMethod.Patch, Detail("/api/part/", part), editor, ct,
