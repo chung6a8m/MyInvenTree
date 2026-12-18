@@ -67,6 +67,7 @@ public partial class CatalogSourcing : Migration
         migrationBuilder.CreateIndex("ux_catalog_supplier_parts_primary", "catalog_supplier_parts", "part_id",
             unique: true, filter: "is_primary = TRUE");
         migrationBuilder.CreateIndex("ix_catalog_supplier_parts_supplier", "catalog_supplier_parts", "supplier_id");
+        migrationBuilder.CreateIndex("ix_catalog_supplier_parts_manufacturer_part", "catalog_supplier_parts", "manufacturer_part_id");
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
