@@ -123,6 +123,7 @@ def patch_company_forms(source: str) -> str:
     source = source.replace("    if (!duplicateSupplierPartId) {\n      delete fields.duplicate;\n    }\n\n", "")
     source = source.replace("    if (!duplicateManufacturerPartId) {\n      delete fields.duplicate;\n    }\n\n", "")
     source = source.replace("  duplicateSupplierPartId\n", "")
+    source = source.replace("  duplicateManufacturerPartId\n", "")
     source = source.replace("  duplicateSupplierPartId?: number | null;\n", "")
     source = source.replace("  duplicateManufacturerPartId\n", "")
     source = source.replace("  duplicateManufacturerPartId?: number | null;\n", "")
