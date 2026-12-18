@@ -174,6 +174,40 @@ def patch_company_forms(source: str) -> str:
 
 patch_file("forms/CompanyForms.tsx", patch_company_forms)
 
+# The original detail modules remain in the TypeScript build even when the scoped
+# sourcing tables are used. Remove duplicate controls there as well; leaving the
+# old hooks would either fail type checking or expose unsupported duplication.
+def patch_legacy_detail(source: str, kind: str) -> str:
+    lower = kind[0].lower() + kind[1:]
+    duplicate = "duplicate" + kind
+    if kind == "ManufacturerPart":
+        source, count = re.subn(
+            rf"  const {duplicate}Fields = useManufacturerPartFields\\(\\{{[\\s\\S]*?(?=  const deleteManufacturerPart =)",
+            "", source)
+    else:
+        source, count = re.subn(
+            rf"  const {duplicate}Fields = useSupplierPartFields\\(\\{{[\\s\\S]*?(?=  const breadcrumbs =)",
+            "", source)
+    if count != 1:
+        raise SystemExit(f"Task 15 expected one {kind} duplicate form in legacy detail.")
+    source, count = re.subn(
+        r"\\s*DuplicateItemAction\\(\\{[\\s\\S]*?\\}\\),\\n", "\\n", source)
+    if count != 1:
+        raise SystemExit(f"Task 15 expected one {kind} duplicate action in legacy detail.")
+    source = require_replace(source, f"      {{{duplicate}.modal}}\\n", "",
+                             label=f"{kind} duplicate modal")
+    source = require_replace(source, "  DuplicateItemAction,\\n", "",
+                             label=f"{kind} duplicate import")
+    source = require_replace(source, "  useCreateApiFormModal,\\n", "",
+                             label=f"{kind} duplicate hook import")
+    return source
+
+patch_file("pages/company/ManufacturerPartDetail.tsx",
+           lambda source: patch_legacy_detail(source, "ManufacturerPart"))
+patch_file("pages/company/SupplierPartDetail.tsx",
+           lambda source: patch_legacy_detail(source, "SupplierPart"))
+
+
 def patch_part_detail(source: str) -> str:
     old_hidden = "!part.purchaseable || !user.hasViewVisible(UserRoles.purchase_order)"
     new_hidden = "!part.purchaseable || (!user.hasViewPermission(ModelType.manufacturerpart) && !user.hasViewPermission(ModelType.supplierpart))"
