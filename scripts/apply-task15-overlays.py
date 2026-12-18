@@ -63,7 +63,7 @@ def patch_supplier_table(source: str) -> str:
     source, n = re.subn(r"      DecimalColumn\(\{\s*accessor: 'on_order',[\s\S]*?      \}\),\n", "", source)
     if n != 1:
         raise SystemExit("Task 15 could not remove the SupplierPart on-order column.")
-    source, n = re.subn(r"      \{\n        accessor: 'available',[\s\S]*?      \},\n", "", source)
+    source, n = re.subn(r"      \{\n        accessor: 'available',[\s\S]*?      \}\n(?=    \];)", "", source)
     if n != 1:
         raise SystemExit("Task 15 could not remove the SupplierPart availability column.")
     source = source.replace("      NoteColumn({}),\n", "")
