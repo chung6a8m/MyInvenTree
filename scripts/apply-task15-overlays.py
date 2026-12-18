@@ -68,7 +68,9 @@ def patch_supplier_table(source: str) -> str:
         raise SystemExit("Task 15 could not remove the SupplierPart availability column.")
     source = source.replace("      NoteColumn({}),\n", "")
     for field in ("has_stock", "on_order"):
-        source, n = re.subn(rf"      \{{\n        name: '{field}',[\s\S]*?      \}},\n", "", source)
+        # The final filter has no trailing comma in pinned upstream.
+        end = r",\n" if field == "has_stock" else r"\n(?=    \];)"
+        source, n = re.subn(rf"      \{{\n        name: '{field}',[\s\S]*?      \}}" + end, "", source)
         if n != 1:
             raise SystemExit(f"Task 15 could not remove the SupplierPart {field} filter.")
     source, n = re.subn(r"  const supplierPlugins = usePluginsWithMixin\('supplier'\);\n  const importPartWizard = ImportPartWizard\(\{\n    partId: partId\n  \}\);\n\n", "", source)
