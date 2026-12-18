@@ -111,7 +111,10 @@ internal static class PartEndpoints
         IResult result;
         if (options)
         {
-            var referenced = part is not null && await db.CatalogPartParameters.AnyAsync(p => p.PartId == part.Id, ct);
+            var referenced = part is not null &&
+                (await db.CatalogPartParameters.AnyAsync(p => p.PartId == part.Id, ct) ||
+                 await db.CatalogManufacturerParts.AnyAsync(p => p.PartId == part.Id, ct) ||
+                 await db.CatalogSupplierParts.AnyAsync(p => p.PartId == part.Id, ct));
             result = Metadata(http, access, part, settings, referenced);
         }
         else if (part is not null)
@@ -366,7 +369,9 @@ internal static class PartEndpoints
                     if (!PartRules.MayDelete(part!.Active, part.Locked, settings.EnableLocking))
                         return Error("non_field_errors", part.Locked && settings.EnableLocking ?
                             "Cannot delete this part as it is locked" : "Cannot delete this part as it is still active");
-                    if (await db.CatalogPartParameters.AnyAsync(p => p.PartId == id, ct))
+                    if (await db.CatalogPartParameters.AnyAsync(p => p.PartId == id, ct) ||
+                        await db.CatalogManufacturerParts.AnyAsync(p => p.PartId == id, ct) ||
+                        await db.CatalogSupplierParts.AnyAsync(p => p.PartId == id, ct))
                         return Error("non_field_errors", "Only unreferenced Parts can be deleted.");
                     // Never cascade to related catalog or future domain rows.
                     var grants = await db.AuthPermissionGrants.Where(g => g.Resource == Resource && g.ResourceId == resourceId).ToArrayAsync(ct);
