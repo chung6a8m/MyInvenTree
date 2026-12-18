@@ -49,6 +49,23 @@ if not company_panel.is_file():
     raise SystemExit(f"Missing Task 15 overlay: {company_panel}")
 shutil.copyfile(company_panel, FRONTEND / "pages/company/Task15CompanySourcingPanels.tsx")
 
+def patch_company_detail(source: str) -> str:
+    source = require_replace(
+        source,
+        "import { companyFields } from '../../forms/CompanyForms';",
+        "import Task15CompanySourcingPanels from './Task15CompanySourcingPanels';\nimport { companyFields } from '../../forms/CompanyForms';",
+        label="Task 14 Company detail import"
+    )
+    return require_replace(
+        source,
+        "      <Text size='xs' c='dimmed'>Only Company scalar fields are enabled. Sourcing, contacts, addresses, attachments, notes and reporting are not part of Task 14.</Text>",
+        "      <Text size='xs' c='dimmed'>Company scalar fields (Task 14) and authorized sourcing records (Task 15). Contacts, addresses, attachments, notes and reporting remain unavailable.</Text>\n      <Task15CompanySourcingPanels companyId={company.pk} isManufacturer={!!company.is_manufacturer} isSupplier={!!company.is_supplier} />",
+        label="Task 14 Company detail sourcing slot"
+    )
+
+patch_file("pages/company/Task14CompanyDetail.tsx", patch_company_detail)
+
+
 def patch_manufacturer_table(source: str) -> str:
     source, n = re.subn(r"^\s*TagsFilter\(\{[^}]*\}\),?\s*\n", "", source, flags=re.M)
     if n != 1:
