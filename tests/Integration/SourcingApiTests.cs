@@ -188,6 +188,39 @@ public sealed class SourcingApiTests
             Assert.False((await Body(secondRead, ct))["primary"]!.GetValue<bool>());
         }
 
+        using (var demote = await f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), editor, ct, new { primary = false }))
+            Status(HttpStatusCode.OK, demote);
+        using (var firstRead = await f.Send(HttpMethod.Get, Detail(SupplierRoute, first), editor, ct))
+        using (var secondRead = await f.Send(HttpMethod.Get, Detail(SupplierRoute, second), editor, ct))
+        {
+            Assert.False((await Body(firstRead, ct))["primary"]!.GetValue<bool>());
+            Assert.False((await Body(secondRead, ct))["primary"]!.GetValue<bool>());
+        }
+        using (var restore = await f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), editor, ct, new { primary = true }))
+            Status(HttpStatusCode.OK, restore);
+        var racePayload = new { part, supplier = supplierTwo, SKU = "SKU-T15-RACE" };
+        var race = await Task.WhenAll(
+            f.Send(HttpMethod.Post, SupplierRoute, editor, ct, racePayload),
+            f.Send(HttpMethod.Post, SupplierRoute, editor, ct, racePayload));
+        try
+        {
+            Assert.Single(race.Where(x => x.StatusCode == HttpStatusCode.Created));
+            Assert.Single(race.Where(x => x.StatusCode == HttpStatusCode.BadRequest));
+        }
+        finally { foreach (var response in race) response.Dispose(); }
+        var promotions = await Task.WhenAll(
+            f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), editor, ct, new { primary = true }),
+            f.Send(HttpMethod.Patch, Detail(SupplierRoute, second), editor, ct, new { primary = true }));
+        try { foreach (var response in promotions) Status(HttpStatusCode.OK, response); }
+        finally { foreach (var response in promotions) response.Dispose(); }
+        using (var list = await f.Send(HttpMethod.Get, SupplierRoute + "?part=" + part, editor, ct))
+        {
+            Status(HttpStatusCode.OK, list);
+            Assert.Single((await Body(list, ct)).AsArray().Where(row => row!["primary"]!.GetValue<bool>()));
+        }
+        using (var restore = await f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), editor, ct, new { primary = true }))
+            Status(HttpStatusCode.OK, restore);
+
         await f.GrantResource("editor", SupplierResource, "delete", first, ct);
         using (var deletePrimary = await f.Send(HttpMethod.Delete, Detail(SupplierRoute, first), editor, ct))
             Status(HttpStatusCode.NoContent, deletePrimary);
@@ -247,7 +280,8 @@ public sealed class SourcingApiTests
         Assert.Equal(before, await f.DomainSnapshot(ct));
         using (var nullableMpn = await f.Send(HttpMethod.Post, ManufacturerRoute, editor, ct,
             new { part = partOne, manufacturer = manufacturerOnly, MPN = (string?)null }))
-            Status(HttpStatusCode.Created, nullableMpn);
+            Status(HttpStatusCode.BadRequest, nullableMpn);
+        Assert.Equal(before, await f.DomainSnapshot(ct));
     }
 
     [Fact]
