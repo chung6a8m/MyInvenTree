@@ -74,7 +74,7 @@ def patch_supplier_table(source: str) -> str:
     source, n = re.subn(r"  const supplierPlugins = usePluginsWithMixin\('supplier'\);\n  const importPartWizard = ImportPartWizard\(\{\n    partId: partId\n  \}\);\n\n", "", source)
     if n != 1:
         raise SystemExit("Task 15 could not remove supplier import workflow state.")
-    source, n = re.subn(r"      <ActionButton[\s\S]*?      />,\n", "", source)
+    source, n = re.subn(r"      <ActionButton[\s\S]*?      />\n(?=    \];)", "", source)
     if n != 1:
         raise SystemExit("Task 15 could not remove supplier import action.")
     source, n = re.subn(r"  const duplicateSupplierPartFields =[\s\S]*?(?=  const deleteSupplierPart =)", "", source)
