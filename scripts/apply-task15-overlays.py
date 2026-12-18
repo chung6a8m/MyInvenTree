@@ -178,27 +178,23 @@ patch_file("forms/CompanyForms.tsx", patch_company_forms)
 # sourcing tables are used. Remove duplicate controls there as well; leaving the
 # old hooks would either fail type checking or expose unsupported duplication.
 def patch_legacy_detail(source: str, kind: str) -> str:
-    lower = kind[0].lower() + kind[1:]
     duplicate = "duplicate" + kind
-    if kind == "ManufacturerPart":
-        source, count = re.subn(
-            rf"  const {duplicate}Fields = useManufacturerPartFields\\(\\{{[\\s\\S]*?(?=  const deleteManufacturerPart =)",
-            "", source)
-    else:
-        source, count = re.subn(
-            rf"  const {duplicate}Fields = useSupplierPartFields\\(\\{{[\\s\\S]*?(?=  const breadcrumbs =)",
-            "", source)
-    if count != 1:
+    prefix = f"  const {duplicate}Fields = "
+    stop = "  const deleteManufacturerPart =" if kind == "ManufacturerPart" else "  const breadcrumbs ="
+    start = source.find(prefix)
+    finish = source.find(stop, start)
+    if start < 0 or finish < 0:
         raise SystemExit(f"Task 15 expected one {kind} duplicate form in legacy detail.")
+    source = source[:start] + source[finish:]
     source, count = re.subn(
-        r"\\s*DuplicateItemAction\\(\\{[\\s\\S]*?\\}\\),\\n", "\\n", source)
+        r"\s*DuplicateItemAction\(\{[\s\S]*?\}\),\n", "\n", source)
     if count != 1:
         raise SystemExit(f"Task 15 expected one {kind} duplicate action in legacy detail.")
-    source = require_replace(source, f"      {{{duplicate}.modal}}\\n", "",
+    source = require_replace(source, f"      {{{duplicate}.modal}}\n", "",
                              label=f"{kind} duplicate modal")
-    source = require_replace(source, "  DuplicateItemAction,\\n", "",
+    source = require_replace(source, "  DuplicateItemAction,\n", "",
                              label=f"{kind} duplicate import")
-    source = require_replace(source, "  useCreateApiFormModal,\\n", "",
+    source = require_replace(source, "  useCreateApiFormModal,\n", "",
                              label=f"{kind} duplicate hook import")
     return source
 
