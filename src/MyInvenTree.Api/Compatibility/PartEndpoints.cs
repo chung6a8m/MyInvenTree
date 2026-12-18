@@ -393,6 +393,12 @@ internal static class PartEndpoints
                 if (HttpMethods.IsPut(http.Request.Method) && !values.ContainsKey("name"))
                     return Error("name", "This field is required.");
                 PartInput.Apply(part, values, creating, settings);
+                // Sourcing may only point to purchaseable Parts. The shared category
+                // write lock also serializes this policy with Task 15 creates/edits.
+                if (!creating && !part.Purchaseable &&
+                    (await db.CatalogManufacturerParts.AnyAsync(x => x.PartId == part.Id, ct) ||
+                     await db.CatalogSupplierParts.AnyAsync(x => x.PartId == part.Id, ct)))
+                    return Error("purchaseable", "Cannot disable purchasing while sourcing links reference this Part.");
                 if (part.CategoryId is long category)
                 {
                     if (!access.Collection("view") || !categories.Graph.Contains(category)) return Error("category", "Invalid choice");
