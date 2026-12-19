@@ -80,3 +80,7 @@ Run 50365570197 captured 60 cases on synthetic merge SHA `d7d23c8916eda295af2e5b
 ### Authorization follow-up
 
 Primary sibling mutations require visible parent/object relationships and exact sibling change grants, checked inside the write transaction. If a required sibling is hidden or not changeable, reject the entire operation with generic 403; no partial writes or sibling identifiers are returned. This is a deliberate stricter target policy under D-P2-02, pending owner review. The regression suite now covers hidden sibling denial, visible sibling without change grant, authorized promotion and concurrent promotion by two actors. Browser acceptance, full differential comparison, and dedicated fault-injection rollback remain open.
+
+### Rollback verification follow-up
+
+HEAD b81030e passed all 13 PR workflows (Task 15 run 50427200505: 8 sourcing and 22 regression tests per profile, zero skips). The test-only PostgreSQL trigger added in d6260b7 rejects promotion with SQLSTATE 23514 after the first persistence phase. Regression 753e88a requires HTTP 400 and identical independent domain snapshots including grants and audit. The new test is pending CI; it does not establish rollback acceptance until executed successfully. Browser write acceptance and full differential comparison remain open.
