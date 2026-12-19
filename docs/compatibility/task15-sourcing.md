@@ -76,3 +76,7 @@ The PostgreSQL/HTTP suite covers ManufacturerPart lifecycle and required fields,
 ## Follow-up review evidence
 
 Run 50365570197 captured 60 cases on synthetic merge SHA `d7d23c8916eda295af2e5b64f0e9806f2387c72e` (merge of PR head `f33418b99075f7d3a5d443ed4f0eece6f7a54af5` into `571a7a33d94c8a7b8806a1120abcaf67e52bb3c0`). MPN null returned 400; explicit primary demotion left zero primary rows; linked manufacturer deletion cascaded upstream. Target retains restrictive deletion under D-P2-03. Primary sibling changes are treated as transactional aggregate side effects and audited separately; authorization policy for invisible siblings still requires review and tests. New target regressions cover null MPN, demotion, concurrent duplicate SKU and concurrent promotion. Two-actor concurrency, rollback, browser acceptance and full differential coverage remain open.
+
+### Authorization follow-up
+
+Primary sibling mutations require visible parent/object relationships and exact sibling change grants, checked inside the write transaction. If a required sibling is hidden or not changeable, reject the entire operation with generic 403; no partial writes or sibling identifiers are returned. This is a deliberate stricter target policy under D-P2-02, pending owner review. The regression suite now covers hidden sibling denial, visible sibling without change grant, authorized promotion and concurrent promotion by two actors. Browser acceptance, full differential comparison, and dedicated fault-injection rollback remain open.
