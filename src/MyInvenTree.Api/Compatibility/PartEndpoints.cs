@@ -111,7 +111,10 @@ internal static class PartEndpoints
         IResult result;
         if (options)
         {
-            var referenced = part is not null && await db.CatalogPartParameters.AnyAsync(p => p.PartId == part.Id, ct);
+            var referenced = part is not null &&
+                (await db.CatalogPartParameters.AnyAsync(p => p.PartId == part.Id, ct) ||
+                 await db.CatalogManufacturerParts.AnyAsync(p => p.PartId == part.Id, ct) ||
+                 await db.CatalogSupplierParts.AnyAsync(p => p.PartId == part.Id, ct));
             result = Metadata(http, access, part, settings, referenced);
         }
         else if (part is not null)
@@ -366,7 +369,9 @@ internal static class PartEndpoints
                     if (!PartRules.MayDelete(part!.Active, part.Locked, settings.EnableLocking))
                         return Error("non_field_errors", part.Locked && settings.EnableLocking ?
                             "Cannot delete this part as it is locked" : "Cannot delete this part as it is still active");
-                    if (await db.CatalogPartParameters.AnyAsync(p => p.PartId == id, ct))
+                    if (await db.CatalogPartParameters.AnyAsync(p => p.PartId == id, ct) ||
+                        await db.CatalogManufacturerParts.AnyAsync(p => p.PartId == id, ct) ||
+                        await db.CatalogSupplierParts.AnyAsync(p => p.PartId == id, ct))
                         return Error("non_field_errors", "Only unreferenced Parts can be deleted.");
                     // Never cascade to related catalog or future domain rows.
                     var grants = await db.AuthPermissionGrants.Where(g => g.Resource == Resource && g.ResourceId == resourceId).ToArrayAsync(ct);
@@ -388,6 +393,12 @@ internal static class PartEndpoints
                 if (HttpMethods.IsPut(http.Request.Method) && !values.ContainsKey("name"))
                     return Error("name", "This field is required.");
                 PartInput.Apply(part, values, creating, settings);
+                // Sourcing may only point to purchaseable Parts. The shared category
+                // write lock also serializes this policy with Task 15 creates/edits.
+                if (!creating && !part.Purchaseable &&
+                    (await db.CatalogManufacturerParts.AnyAsync(x => x.PartId == part.Id, ct) ||
+                     await db.CatalogSupplierParts.AnyAsync(x => x.PartId == part.Id, ct)))
+                    return Error("purchaseable", "Cannot disable purchasing while sourcing links reference this Part.");
                 if (part.CategoryId is long category)
                 {
                     if (!access.Collection("view") || !categories.Graph.Contains(category)) return Error("category", "Invalid choice");

@@ -12,7 +12,7 @@ public sealed class ParameterPersistenceTests
 {
     private const string Prior = "20261215054000_CatalogPartConstraints";
     private const string Current = "20261215103800_CatalogParameters";
-    private const string Latest = "20261216120000_CatalogCompanies";
+    private const string Latest = "20261216180000_CatalogSourcing";
     private static PostgreSqlContainer Container() => new PostgreSqlBuilder("postgres:17-bookworm")
         .WithDatabase("myinventree").WithUsername("myinventree").WithPassword(Guid.NewGuid().ToString("N")).Build();
     private static MyInvenTreeDbContext Context(string connection) =>

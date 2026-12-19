@@ -371,6 +371,52 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                     });
                 });
 
+
+            modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogManufacturerPart", b =>
+                {
+                    b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint").HasColumnName("id")
+                        .UseIdentityByDefaultColumn();
+                    b.Property<long>("PartId").HasColumnType("bigint").HasColumnName("part_id");
+                    b.Property<long?>("ManufacturerId").HasColumnType("bigint").HasColumnName("manufacturer_id");
+                    b.Property<string>("Mpn").HasMaxLength(100).UseCollation("C").HasColumnType("character varying(100)").HasColumnName("mpn");
+                    b.Property<string>("Description").HasMaxLength(250).HasColumnType("character varying(250)").HasColumnName("description");
+                    b.Property<string>("Link").HasMaxLength(2000).HasColumnType("character varying(2000)").HasColumnName("link");
+                    b.HasKey("Id").HasName("pk_catalog_manufacturer_parts");
+                    b.HasIndex("PartId", "ManufacturerId", "Mpn").IsUnique().HasDatabaseName("ux_catalog_manufacturer_parts_identity");
+                    b.HasIndex("ManufacturerId").HasDatabaseName("ix_catalog_manufacturer_parts_manufacturer");
+                    b.ToTable("catalog_manufacturer_parts", (string)null, t =>
+                    {
+                        t.HasCheckConstraint("ck_catalog_manufacturer_parts_id", "id BETWEEN 1 AND 9007199254740991");
+                    });
+                });
+
+            modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogSupplierPart", b =>
+                {
+                    b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint").HasColumnName("id")
+                        .UseIdentityByDefaultColumn();
+                    b.Property<long>("PartId").HasColumnType("bigint").HasColumnName("part_id");
+                    b.Property<long>("SupplierId").HasColumnType("bigint").HasColumnName("supplier_id");
+                    b.Property<long?>("ManufacturerPartId").HasColumnType("bigint").HasColumnName("manufacturer_part_id");
+                    b.Property<string>("Sku").IsRequired().HasMaxLength(100).UseCollation("C").HasColumnType("character varying(100)").HasColumnName("sku");
+                    b.Property<bool>("Active").HasColumnType("boolean").HasColumnName("active");
+                    b.Property<bool>("Primary").HasColumnType("boolean").HasColumnName("is_primary");
+                    b.Property<string>("Description").HasMaxLength(250).HasColumnType("character varying(250)").HasColumnName("description");
+                    b.Property<string>("Link").HasMaxLength(2000).HasColumnType("character varying(2000)").HasColumnName("link");
+                    b.Property<string>("Packaging").HasMaxLength(50).HasColumnType("character varying(50)").HasColumnName("packaging");
+                    b.Property<string>("PackQuantity").IsRequired().HasMaxLength(25).HasColumnType("character varying(25)").HasColumnName("pack_quantity");
+                    b.Property<decimal>("PackQuantityNative").ValueGeneratedOnAdd().HasPrecision(20, 10).HasColumnType("numeric(20,10)").HasDefaultValue(1m).HasColumnName("pack_quantity_native");
+                    b.HasKey("Id").HasName("pk_catalog_supplier_parts");
+                    b.HasIndex("PartId", "SupplierId", "Sku").IsUnique().HasDatabaseName("ux_catalog_supplier_parts_identity");
+                    b.HasIndex("PartId").IsUnique().HasFilter("is_primary = TRUE").HasDatabaseName("ux_catalog_supplier_parts_primary");
+                    b.HasIndex("SupplierId").HasDatabaseName("ix_catalog_supplier_parts_supplier");
+                    b.HasIndex("ManufacturerPartId").HasDatabaseName("ix_catalog_supplier_parts_manufacturer_part");
+                    b.ToTable("catalog_supplier_parts", (string)null, t =>
+                    {
+                        t.HasCheckConstraint("ck_catalog_supplier_parts_id", "id BETWEEN 1 AND 9007199254740991");
+                        t.HasCheckConstraint("ck_catalog_supplier_parts_pack_quantity_native", "pack_quantity_native > 0");
+                    });
+                });
+
             modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.AuthSession", b =>
                 {
                     b.Property<string>("SessionKeyHash")
@@ -624,6 +670,30 @@ namespace MyInvenTree.Infrastructure.Persistence.Migrations
                         .WithMany().HasForeignKey("UpdatedById")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_catalog_part_parameters_updated_by");
+                });
+
+
+            modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogManufacturerPart", b =>
+                {
+                    b.HasOne("MyInvenTree.Infrastructure.Persistence.CatalogPart", null)
+                        .WithMany().HasForeignKey("PartId").OnDelete(DeleteBehavior.Restrict).IsRequired()
+                        .HasConstraintName("fk_catalog_manufacturer_parts_part");
+                    b.HasOne("MyInvenTree.Infrastructure.Persistence.CatalogCompany", null)
+                        .WithMany().HasForeignKey("ManufacturerId").OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_catalog_manufacturer_parts_manufacturer");
+                });
+
+            modelBuilder.Entity("MyInvenTree.Infrastructure.Persistence.CatalogSupplierPart", b =>
+                {
+                    b.HasOne("MyInvenTree.Infrastructure.Persistence.CatalogPart", null)
+                        .WithMany().HasForeignKey("PartId").OnDelete(DeleteBehavior.Restrict).IsRequired()
+                        .HasConstraintName("fk_catalog_supplier_parts_part");
+                    b.HasOne("MyInvenTree.Infrastructure.Persistence.CatalogCompany", null)
+                        .WithMany().HasForeignKey("SupplierId").OnDelete(DeleteBehavior.Restrict).IsRequired()
+                        .HasConstraintName("fk_catalog_supplier_parts_supplier");
+                    b.HasOne("MyInvenTree.Infrastructure.Persistence.CatalogManufacturerPart", null)
+                        .WithMany().HasForeignKey("ManufacturerPartId").OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_catalog_supplier_parts_manufacturer_part");
                 });
 
 #pragma warning restore 612, 618

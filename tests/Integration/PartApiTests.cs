@@ -691,6 +691,18 @@ public sealed class PartApiTests
                 .SetAsync(opId, recipientId, action, companyId, enabled, ct);
         }
 
+
+        internal async Task<bool> ManageSourcingGrant(string op, string recipient, string resource,
+            string action, long? resourceId, bool enabled, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            var opId = await db.AuthUsers.Where(u => u.Username == op).Select(u => u.Id).SingleAsync(ct);
+            var recipientId = await db.AuthUsers.Where(u => u.Username == recipient).Select(u => u.Id).SingleAsync(ct);
+            return await new MyInvenTree.Infrastructure.Security.SourcingGrantManager(db, TimeProvider.System)
+                .SetAsync(opId, recipientId, resource, action, resourceId, enabled, ct);
+        }
+
         internal async Task<string[]> ResourceAuditOperations(string username, string resource, long pk, CancellationToken ct)
         {
             await using var scope = host.Services.CreateAsyncScope();
@@ -724,6 +736,32 @@ public sealed class PartApiTests
             var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
             return new Counts(await db.CatalogParts.CountAsync(ct), await db.AuthPermissionGrants.CountAsync(ct),
                 await db.CatalogAuditEvents.CountAsync(ct));
+        }
+
+        // Test-only database fault: fail the promotion phase after the previous
+        // primary slot has been cleared. The trigger is installed outside the request.
+        internal async Task SetSourcingPromotionFault(bool enabled, CancellationToken ct)
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<MyInvenTreeDbContext>();
+            if (enabled)
+                await db.Database.ExecuteSqlRawAsync("""
+                    CREATE FUNCTION task15_fail_promotion() RETURNS trigger LANGUAGE plpgsql AS $
+                    BEGIN
+                        IF NEW.is_primary AND NOT OLD.is_primary THEN
+                            RAISE EXCEPTION 'synthetic promotion failure' USING ERRCODE = '23514';
+                        END IF;
+                        RETURN NEW;
+                    END;
+                    $;
+                    CREATE TRIGGER task15_fail_promotion BEFORE UPDATE ON catalog_supplier_parts
+                    FOR EACH ROW EXECUTE FUNCTION task15_fail_promotion();
+                    """, ct);
+            else
+                await db.Database.ExecuteSqlRawAsync("""
+                    DROP TRIGGER IF EXISTS task15_fail_promotion ON catalog_supplier_parts;
+                    DROP FUNCTION IF EXISTS task15_fail_promotion();
+                    """, ct);
         }
 
         // Independent SQL observation of all domain tables, including new tables

@@ -19,6 +19,8 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
     public DbSet<CatalogCategoryParameterTemplate> CatalogCategoryParameterTemplates => Set<CatalogCategoryParameterTemplate>();
     public DbSet<CatalogPartParameter> CatalogPartParameters => Set<CatalogPartParameter>();
     public DbSet<CatalogCompany> CatalogCompanies => Set<CatalogCompany>();
+    public DbSet<CatalogManufacturerPart> CatalogManufacturerParts => Set<CatalogManufacturerPart>();
+    public DbSet<CatalogSupplierPart> CatalogSupplierParts => Set<CatalogSupplierPart>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -231,6 +233,59 @@ public sealed class MyInvenTreeDbContext(DbContextOptions<MyInvenTreeDbContext> 
         company.HasIndex(x => new { x.Name, x.Email }).IsUnique()
             .HasDatabaseName("ux_catalog_companies_name_email");
         company.HasIndex(x => new { x.Active, x.Name }).HasDatabaseName("ix_catalog_companies_active_name");
+
+
+        var manufacturerPart = modelBuilder.Entity<CatalogManufacturerPart>();
+        manufacturerPart.ToTable("catalog_manufacturer_parts", t =>
+        {
+            t.HasCheckConstraint("ck_catalog_manufacturer_parts_id", "id BETWEEN 1 AND 9007199254740991");
+        });
+        manufacturerPart.HasKey(x => x.Id).HasName("pk_catalog_manufacturer_parts");
+        manufacturerPart.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
+        manufacturerPart.Property(x => x.PartId).HasColumnName("part_id");
+        manufacturerPart.Property(x => x.ManufacturerId).HasColumnName("manufacturer_id");
+        manufacturerPart.Property(x => x.Mpn).HasColumnName("mpn").HasMaxLength(100).UseCollation("C");
+        manufacturerPart.Property(x => x.Description).HasColumnName("description").HasMaxLength(250);
+        manufacturerPart.Property(x => x.Link).HasColumnName("link").HasMaxLength(2000);
+        manufacturerPart.HasOne<CatalogPart>().WithMany().HasForeignKey(x => x.PartId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_manufacturer_parts_part");
+        manufacturerPart.HasOne<CatalogCompany>().WithMany().HasForeignKey(x => x.ManufacturerId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_manufacturer_parts_manufacturer");
+        manufacturerPart.HasIndex(x => new { x.PartId, x.ManufacturerId, x.Mpn }).IsUnique()
+            .HasDatabaseName("ux_catalog_manufacturer_parts_identity");
+        manufacturerPart.HasIndex(x => x.ManufacturerId).HasDatabaseName("ix_catalog_manufacturer_parts_manufacturer");
+
+        var supplierPart = modelBuilder.Entity<CatalogSupplierPart>();
+        supplierPart.ToTable("catalog_supplier_parts", t =>
+        {
+            t.HasCheckConstraint("ck_catalog_supplier_parts_id", "id BETWEEN 1 AND 9007199254740991");
+            t.HasCheckConstraint("ck_catalog_supplier_parts_pack_quantity_native", "pack_quantity_native > 0");
+        });
+        supplierPart.HasKey(x => x.Id).HasName("pk_catalog_supplier_parts");
+        supplierPart.Property(x => x.Id).HasColumnName("id").UseIdentityByDefaultColumn();
+        supplierPart.Property(x => x.PartId).HasColumnName("part_id");
+        supplierPart.Property(x => x.SupplierId).HasColumnName("supplier_id");
+        supplierPart.Property(x => x.ManufacturerPartId).HasColumnName("manufacturer_part_id");
+        supplierPart.Property(x => x.Sku).HasColumnName("sku").HasMaxLength(100).UseCollation("C").IsRequired();
+        supplierPart.Property(x => x.Active).HasColumnName("active");
+        supplierPart.Property(x => x.Primary).HasColumnName("is_primary");
+        supplierPart.Property(x => x.Description).HasColumnName("description").HasMaxLength(250);
+        supplierPart.Property(x => x.Link).HasColumnName("link").HasMaxLength(2000);
+        supplierPart.Property(x => x.Packaging).HasColumnName("packaging").HasMaxLength(50);
+        supplierPart.Property(x => x.PackQuantity).HasColumnName("pack_quantity").HasMaxLength(25).IsRequired();
+        supplierPart.Property(x => x.PackQuantityNative).HasColumnName("pack_quantity_native").HasPrecision(20, 10).HasDefaultValue(1m);
+        supplierPart.HasOne<CatalogPart>().WithMany().HasForeignKey(x => x.PartId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_supplier_parts_part");
+        supplierPart.HasOne<CatalogCompany>().WithMany().HasForeignKey(x => x.SupplierId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_supplier_parts_supplier");
+        supplierPart.HasOne<CatalogManufacturerPart>().WithMany().HasForeignKey(x => x.ManufacturerPartId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_catalog_supplier_parts_manufacturer_part");
+        supplierPart.HasIndex(x => new { x.PartId, x.SupplierId, x.Sku }).IsUnique()
+            .HasDatabaseName("ux_catalog_supplier_parts_identity");
+        supplierPart.HasIndex(x => x.PartId).IsUnique().HasFilter("is_primary = TRUE")
+            .HasDatabaseName("ux_catalog_supplier_parts_primary");
+        supplierPart.HasIndex(x => x.SupplierId).HasDatabaseName("ix_catalog_supplier_parts_supplier");
+        supplierPart.HasIndex(x => x.ManufacturerPartId).HasDatabaseName("ix_catalog_supplier_parts_manufacturer_part");
 
         var grant = modelBuilder.Entity<AuthPermissionGrant>();
         grant.ToTable("auth_permission_grants");
