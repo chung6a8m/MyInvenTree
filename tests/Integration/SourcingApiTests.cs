@@ -177,6 +177,18 @@ public sealed class SourcingApiTests
             Assert.True((await Body(secondRead, ct))["primary"]!.GetValue<bool>());
         }
 
+        // Fail the second persistence phase, after clearing the old primary.
+        // Compare independent SQL snapshots including audit and grants.
+        var beforeFault = await f.DomainSnapshot(ct);
+        await f.SetSourcingPromotionFault(true, ct);
+        try
+        {
+            using var failed = await f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), editor, ct, new { primary = true });
+            Status(HttpStatusCode.BadRequest, failed);
+            Assert.Equal(beforeFault, await f.DomainSnapshot(ct));
+        }
+        finally { await f.SetSourcingPromotionFault(false, ct); }
+
         // A second actor can edit the requested row but cannot implicitly edit a hidden sibling.
         await f.GrantResource("reader", "part", "view", null, ct);
         await f.GrantResource("reader", "part", "view", part, ct);
