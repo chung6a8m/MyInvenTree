@@ -177,6 +177,35 @@ public sealed class SourcingApiTests
             Assert.True((await Body(secondRead, ct))["primary"]!.GetValue<bool>());
         }
 
+        // A second actor can edit the requested row but cannot implicitly edit a hidden sibling.
+        await f.GrantResource("reader", "part", "view", null, ct);
+        await f.GrantResource("reader", "part", "view", part, ct);
+        await f.GrantResource("reader", "company", "view", null, ct);
+        await f.GrantResource("reader", "company", "view", supplierOne, ct);
+        await f.GrantResource("reader", "company", "view", manufacturer, ct);
+        await f.GrantResource("reader", ManufacturerResource, "view", null, ct);
+        await f.GrantResource("reader", ManufacturerResource, "view", manufacturerPart, ct);
+        await f.GrantResource("reader", SupplierResource, "view", null, ct);
+        await f.GrantResource("reader", SupplierResource, "view", first, ct);
+        await f.GrantResource("reader", SupplierResource, "change", first, ct);
+        var reader = await f.SignIn("reader", ct);
+        var beforeDeniedPromotion = await f.DomainSnapshot(ct);
+        using (var deniedPromotion = await f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), reader, ct, new { primary = true }))
+            Status(HttpStatusCode.Forbidden, deniedPromotion);
+        Assert.Equal(beforeDeniedPromotion, await f.DomainSnapshot(ct));
+        using (var hiddenSibling = await f.Send(HttpMethod.Get, Detail(SupplierRoute, second), reader, ct))
+            Status(HttpStatusCode.NotFound, hiddenSibling);
+
+        await f.GrantResource("reader", "company", "view", supplierTwo, ct);
+        await f.GrantResource("reader", SupplierResource, "view", second, ct);
+        using (var deniedWithoutChange = await f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), reader, ct, new { primary = true }))
+            Status(HttpStatusCode.Forbidden, deniedWithoutChange);
+        await f.GrantResource("reader", SupplierResource, "change", second, ct);
+        using (var allowedPromotion = await f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), reader, ct, new { primary = true }))
+            Status(HttpStatusCode.OK, allowedPromotion);
+        using (var restoreSecond = await f.Send(HttpMethod.Patch, Detail(SupplierRoute, second), editor, ct, new { primary = true }))
+            Status(HttpStatusCode.OK, restoreSecond);
+
         // Exercise reverse promotion order (lower ID promoted over higher ID).
         using (var reversePromote = await f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), editor, ct,
             new { primary = true }))
@@ -209,7 +238,7 @@ public sealed class SourcingApiTests
         }
         finally { foreach (var response in race) response.Dispose(); }
         var promotions = await Task.WhenAll(
-            f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), editor, ct, new { primary = true }),
+            f.Send(HttpMethod.Patch, Detail(SupplierRoute, first), reader, ct, new { primary = true }),
             f.Send(HttpMethod.Patch, Detail(SupplierRoute, second), editor, ct, new { primary = true }));
         try { foreach (var response in promotions) Status(HttpStatusCode.OK, response); }
         finally { foreach (var response in promotions) response.Dispose(); }
