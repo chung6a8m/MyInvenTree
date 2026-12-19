@@ -139,6 +139,9 @@ internal static class SourcingEndpoints
         return new Snapshot(parts, companies, manufacturerParts, supplierParts);
     }
 
+    private static bool CanChangeSibling(Snapshot snapshot, SourcingAccess access, long id) =>
+        snapshot.SupplierParts.Any(x => x.Id == id) && access.Object(SupplierResource, "change", id);
+
     private static Dictionary<string, object?> PartBrief(CatalogPart p) => new()
     {
         ["pk"] = p.Id, ["name"] = p.Name, ["full_name"] = p.Name,
@@ -725,6 +728,7 @@ internal static class SourcingEndpoints
                     {
                         var replacement = await db.CatalogSupplierParts.Where(x => x.PartId == supplierPart.PartId && x.Id != supplierPart.Id)
                             .OrderBy(x => x.Id).FirstOrDefaultAsync(ct);
+                        if (replacement is not null && !CanChangeSibling(snapshot, access, replacement.Id)) return Forbidden();
                         // Release the filtered unique index slot before promoting a replacement.
                         supplierPart.Primary = false;
                         var releaseError = await PersistAsync(db, ct);
@@ -874,6 +878,8 @@ internal static class SourcingEndpoints
                     oldPartReplacement = await db.CatalogSupplierParts.Where(x => x.PartId == oldId && x.Id != supplierPart!.Id)
                         .OrderBy(x => x.Id).FirstOrDefaultAsync(ct);
 
+                if (oldPartReplacement is not null && !CanChangeSibling(snapshot, access, oldPartReplacement.Id)) return Forbidden();
+
                 if (creating)
                 {
                     supplierPart = new CatalogSupplierPart { Sku = sku };
@@ -892,6 +898,7 @@ internal static class SourcingEndpoints
 
                 var otherRows = await db.CatalogSupplierParts.Where(x => x.PartId == partId && x.Id != supplierPart.Id).ToArrayAsync(ct);
                 if (!values.ContainsKey("primary") && creating && !otherRows.Any(x => x.Primary)) primary = true;
+                if (primary && otherRows.Any(x => x.Primary && !CanChangeSibling(snapshot, access, x.Id))) return Forbidden();
                 if (primary)
                     foreach (var other in otherRows.Where(x => x.Primary))
                     {
